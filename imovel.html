@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Detalhes do imóvel | CedroIpê Imóveis</title><link href="styles.css" rel="stylesheet"/><link href="crm.css" rel="stylesheet"/><link href="navigation-v13.css" rel="stylesheet"/><link href="v18-1.css" rel="stylesheet"/><link href="v31-public.css?v=34" rel="stylesheet"/><link href="v34-conversao.css?v=34" rel="stylesheet"/><link rel="stylesheet" href="ficha-v36.css?v=36"/><link rel="stylesheet" href="galeria-v40.css?v=40"/>
+<!-- HF-054-BEGIN -->
+<style id="hf054-consolidado">
+
+#catalogPager button[data-step], #slidePrev, #slideNext,
+.ci36-page .ci36-prev, .ci36-page .ci36-next,
+.ci36-page .header nav a[href*="index.html"] {
+ background:#087a50 !important; color:#fff !important;
+ border:1px solid #087a50 !important; font-weight:700;
+ opacity:1 !important; box-shadow:0 2px 8px #0003;
+}
+.ci36-page .ci36-prev,.ci36-page .ci36-next {width:44px;height:44px;}
+.ci36-page .header nav a[href*="index.html"] {display:inline-block;padding:8px 12px;border-radius:8px;}
+#catalogPager button[data-step]:not(:disabled):hover,#slidePrev:hover,#slideNext:hover,.ci36-page .ci36-prev:hover,.ci36-page .ci36-next:hover {background:#065c3d !important;}
+#catalogPager button[data-step]:disabled {background:#dcece4 !important;color:#245d48 !important;border-color:#afcfc0 !important;cursor:not-allowed;box-shadow:none;}
+#catalogPager button:focus-visible,#slidePrev:focus-visible,#slideNext:focus-visible,.ci36-page .ci36-prev:focus-visible,.ci36-page .ci36-next:focus-visible {outline:3px solid #d4ac58;outline-offset:3px;}
+.launch-content p,.ci36-info article:first-child p,.ci-detail-copy p {color:#146348 !important;}
+.featured-copy p {color:#146348 !important;}
+
+.compact-hero .quick-search{padding:12px;min-width:0}
+.compact-hero .quick-search .purpose-switch{gap:5px}
+.compact-hero .quick-search .purpose-switch button{padding:0 12px;min-height:40px;font-size:13px;white-space:nowrap}
+.compact-hero .quick-search .search-line{gap:6px;min-width:0;align-items:stretch}
+.compact-hero .quick-search .search-line input,.compact-hero .quick-search .search-line select{min-height:40px;padding:8px 9px;font-size:13px;min-width:0}
+.compact-hero .quick-search .search-line button{min-height:40px;padding:0 11px;font-size:13px;white-space:nowrap}
+@media(min-width:1050px){
+.compact-hero .hero-flex{grid-template-columns:minmax(0,1.19fr) minmax(0,.81fr);gap:24px}
+.compact-hero .hero-words{min-width:0}
+.compact-hero .quick-search{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px;align-items:center}
+.compact-hero .quick-search>label{grid-column:1/-1;margin:0}
+.compact-hero .quick-search .purpose-switch{margin:0;align-items:stretch}
+.compact-hero .quick-search .search-line{flex-wrap:nowrap;width:100%}
+.compact-hero .quick-search .search-line input{flex:1 1 0;min-width:0;width:0}
+.compact-hero .quick-search .search-line select{flex:0 0 83px;width:83px}
+.compact-hero .quick-search .search-line button{flex:0 0 auto}
+}
+@media(max-width:640px){
+.compact-hero .quick-search .search-line{flex-wrap:wrap}
+.compact-hero .quick-search .search-line input{flex:1 1 100%;width:100%}
+.compact-hero .quick-search .search-line select,.compact-hero .quick-search .search-line button{flex:1 1 40%;min-width:0}
+}
+
+/* HF-054: compact navigation, no separate desktop strip */
+.cedro-page-bar.v31-top-nav{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:4px!important;width:max-content!important;max-width:calc(100% - 16px)!important;padding:3px!important;border-radius:8px!important;box-shadow:none!important;z-index:79!important;}
+.cedro-page-bar.v31-top-nav button,.cedro-page-bar.v31-top-nav a{background:#087a50!important;color:#fff!important;border:1px solid #087a50!important;border-radius:6px!important;padding:5px 9px!important;font-size:11px!important;line-height:1.4!important;min-height:28px!important;white-space:nowrap!important;}
+.cedro-page-bar.v31-top-nav button:disabled{background:#dcece4!important;color:#245d48!important;opacity:1!important;cursor:not-allowed!important;}
+.cedro-page-bar.v31-top-nav .cedro-current{display:none!important;}
+@media(min-width:1050px){
+.cedro-page-bar.v31-top-nav{position:absolute!important;top:auto!important;bottom:auto!important;left:auto!important;right:max(12px,calc((100% - 1160px)/2))!important;transform:none!important;margin:4px 0 0!important;}
+}
+@media(max-width:1049px){.cedro-page-bar.v31-top-nav{position:relative!important;inset:auto!important;transform:none!important;margin:4px 8px 4px auto!important;}}
+@media(min-width:1050px){.compact-hero .quick-search .purpose-switch button,.compact-hero .quick-search .search-line button{font-size:12px!important;padding:0 8px!important}.compact-hero .quick-search .search-line select{flex-basis:78px;width:78px}.compact-hero .quick-search .search-line{display:flex;}}
+
+
+/* Servicos: somente area nova, sem alterar o catalogo. */
+#ci54-servicos{max-width:1160px;margin:32px auto;padding:20px 16px;scroll-margin-top:110px;color:#102747;box-sizing:border-box}
+#ci54-servicos h2{font-size:clamp(22px,3vw,30px);margin:0 0 8px;color:#102747}
+#ci54-servicos p{color:#146348;line-height:1.5}
+#ci54-servicos .ci54-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+#ci54-servicos article{border:1px solid #cdded5;border-radius:12px;padding:14px;background:#fff;display:flex;flex-direction:column;align-items:flex-start}
+#ci54-servicos h3{font-size:16px;margin:0;color:#102747}
+#ci54-servicos article p{font-size:13px;flex:1;margin:8px 0 12px}
+#ci54-servicos button{background:#087a50;color:#fff;border:1px solid #087a50;border-radius:8px;padding:9px 12px;cursor:pointer;font-weight:700;width:auto;min-height:40px}
+#ci54-servicos button:focus-visible,#ci54-servicos input:focus-visible,#ci54-servicos select:focus-visible{outline:3px solid #b49a60;outline-offset:2px}
+#ci54-servicos form{margin-top:16px;background:#f3f8f5;border:1px solid #cdded5;border-radius:12px;padding:16px;scroll-margin-top:110px}
+#ci54-servicos form[hidden]{display:none!important}
+#ci54-servicos .ci54-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+#ci54-servicos label{display:grid;gap:5px;font-size:13px;font-weight:600}
+#ci54-servicos input,#ci54-servicos select{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid #b8c9bf;border-radius:7px;background:white;color:#102747;font:inherit}
+.ci54-navlink{display:inline-flex!important;align-items:center;white-space:nowrap;font-size:13px;text-decoration:none;color:inherit;font-weight:700;padding:5px 8px;border-radius:6px}
+.ci54-navlink:focus-visible{outline:2px solid #b49a60}
+</style>
+<!-- HF-054-END -->
+</head><body class="ci36-page"><header class="header"><div class="container nav"><a class="logo" href="index.html"><span class="mark">C<span>73</span></span><span><b>CedroIpê Imóveis</b><small>COMPRA · VENDA · LOCAÇÃO</small></span></a><nav><a href="index.html#imoveis">← Voltar aos imóveis</a></nav><a class="nav-cta" href="https://wa.me/5511998105322" id="navZap" rel="noopener" target="_blank">Adeildo • Comercial | (11) 99810-5322</a><a class="nav-cta" href="https://wa.me/5511940382866" id="navZapTecnico">Tavares · Equipe técnica | CRECI-SP 317363 | (11) 94038-2866</a></div></header><p class="container" id="catalogStatus" role="status">Consultando catálogo...</p><main class="container detail" id="detalhe"><p>Carregando imóvel...</p></main><footer><div class="container footnote">Informações sujeitas a confirmação. CedroIpê Imóveis · CRECI 317363 · Tavares. <a href="privacidade.html">Privacidade</a></div></footer><script src="config.js?v=34"></script><script src="campanhas.js"></script><script src="data.js"></script><script src="site.js?v=40" type="module"></script><div class="lead-modal" hidden="" id="leadModal"><div class="lead-shade" data-close-lead=""></div><section aria-labelledby="leadTitle" aria-modal="true" class="lead-dialog" role="dialog"><button aria-label="Fechar" class="lead-close" data-close-lead="" type="button">×</button><span class="section-kicker">ATENDIMENTO PERSONALIZADO</span><h2 id="leadTitle">Fale sobre seu novo apartamento</h2><p>Deixe seus dados para registrarmos seu interesse. Em seguida, abriremos o WhatsApp.</p><form id="crmLeadForm"><label>Seu nome<input autocomplete="name" maxlength="120" minlength="2" name="nome" placeholder="Nome completo" required=""/></label><label>Seu WhatsApp<input autocomplete="tel" inputmode="tel" maxlength="20" name="telefone" placeholder="(11) 99999-9999" required=""/></label><label>Imóvel de interesse<input maxlength="140" name="empreendimento" placeholder="Apartamento ou região"/></label><label class="lead-check"><input name="consentimento" required="" type="checkbox"/> Autorizo o uso destes dados para contato sobre imóveis, conforme a <a href="privacidade.html">Política de Privacidade</a>.</label><div id="leadFeedback" role="status"></div><button class="lead-submit" type="submit">Salvar interesse e abrir WhatsApp →</button></form><p class="lead-foot">Se preferir, <a id="leadSkip" rel="noopener" target="_blank">continuar sem cadastro</a>. Nesse caso, não teremos seu telefone salvo.</p></section></div><script defer="" src="leads.js?v=34"></script><script defer="" src="simulador-v35.js?v=36"></script></body></html>
