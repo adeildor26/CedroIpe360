@@ -21,10 +21,37 @@ small{display:block;color:#526579}
 #login{max-width:420px;margin:30px auto}
 #kpi{padding:18px;background:#fff;border-radius:10px;font-weight:bold}
 @media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style><style id="CI360_V43">
+#painel .grid{display:block!important}
+#painel .grid>section{margin-bottom:18px}
+#painel #lista.ci43galeria{
+ display:grid!important;
+ grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+ gap:14px;max-height:none!important;overflow:visible!important
+}
+.ci43card{
+ border:1px solid #d6dfe9;border-top:4px solid #b99551;
+ border-radius:10px;background:white;padding:14px;
+ display:flex;flex-direction:column;gap:7px
+}
+.ci43card h3{margin:0 0 6px;color:#112840}
+.ci43card.selecionado{border-color:#157b65;background:#f4faf7}
+.ci43campo{padding:6px 0;border-bottom:1px solid #edf0f4}
+.ci43campo small{font-size:11px;color:#62748a}
+.ci43campo strong{display:block;font-size:13px;overflow-wrap:anywhere}
+.ci43card button{margin-top:auto!important;background:#112840!important;color:#fff!important;text-align:center!important}
+#kpi,#ficha{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+ gap:12px
+}
+#kpi .ci43campo{background:#f5f7fa;padding:12px;border-radius:7px}
+#kpi .ci43campo strong{font-size:24px;color:#112840}
+#ficha p{grid-column:1/-1;color:#62748a;font-size:13px}
+#sair{width:auto!important}
 </style>
 <header><b>CEDROIPE 360 | CRM</b><a href="acesso.html">Voltar</a></header>
 <main>
-<h2>Monitor de atendimentos WhatsApp</h2>
+<h2>Galeria inteligente de leads</h2>
 <p id="status">Verificando acesso...</p>
 <section id="login" hidden>
 <h3>Acesso administrativo</h3>

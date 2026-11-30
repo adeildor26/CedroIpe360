@@ -31,13 +31,75 @@ export async function onRequestGet({request,env}){
   if(!tenants.includes(tenant))return json({erro:'Imobiliaria nao autorizada'},403);
   const leads=[];
   for(let i=0;i<5000;i+=200){
-   const a=await db('leads',{select:'id,nome,telefone,status,consentimento,atribuido_a',imobiliaria_id:'eq.'+tenant,order:'id.asc',limit:'200',offset:String(i)});
+   const a=await db('leads',{select:'id,nome,telefone,status,consentimento,atribuido_a,criado_em,origem,empreendimento,mensagem',imobiliaria_id:'eq.'+tenant,order:'id.asc',limit:'200',offset:String(i)});
    leads.push(...a);
    if(a.length<200)break;
    if(i===4800)throw Error('Limite de carteira');
   }
   const id=p.get('lead');
-  if(!id)return json({leads});
+  // CI360_V43
+if(!id){
+ const norm=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+ const tipos=s=>{
+  const t=norm(s),a=[];
+  if(/\b(nao quero|nao procuro|nao tenho interesse)\b/.test(t))return a;
+  if(/\b(aluguel|alugar|locacao|locar)\b/.test(t))a.push('Locacao');
+  if(/\b(usado|usados|seminovo|revenda)\b/.test(t))a.push('Usados');
+  if(/\b(lancamento|na planta|em construcao)\b/.test(t))a.push('Lancamentos');
+  if(/\b(pronto para morar|mudanca imediata)\b/.test(t))a.push('Prontos');
+  if(/\b(vender meu|minha casa a venda|vender minha|anunciar meu)\b/.test(t))a.push('Venda propria');
+  if(/\b(investir|investimento|investidor)\b/.test(t))a.push('Investimento');
+  if(!a.length&&/\b(comprar|compra|aquisicao)\b/.test(t))a.push('Compra a qualificar');
+  return a;
+ };
+ const map=new Map(),freq=new Map(),sessions=[];
+ for(const l of leads){
+  const n=phone(l.telefone);
+  freq.set(n,(freq.get(n)||0)+1);
+ }
+ for(const l of leads){
+  const n=phone(l.telefone);
+  if(/^55\d{10,11}$/.test(n)&&freq.get(n)===1){
+   sessions.push('ci360-homologacao:'+tenant+':'+n);
+  }
+ }
+ for(let i=0;i<Math.min(sessions.length,300);i+=30){
+  const batch=sessions.slice(i,i+30);
+  try{
+   const rows=await db('ci360_agente_memoria',{
+    select:'session_id,id,message,criado_em',
+    session_id:'in.('+batch.join(',')+')',
+    order:'id.desc',limit:'1000'
+   });
+   for(const x of rows){
+    if(!batch.includes(x.session_id))continue;
+    const a=map.get(x.session_id)||{ultima:null,ia:null,texto:'',bloqueio:false};
+    const m=x.message||{},t=m.type||m.role;
+    const s=m.data?.content??m.content;
+    if(['human','user'].includes(t)&&typeof s==='string'){
+     if(!a.ultima){a.ultima=x.criado_em;a.texto=s}
+     if(/\b(sair|descadastrar|stop|nao quero mais contato|nao me contate|pare de enviar)\b/.test(norm(s)))a.bloqueio=true;
+    }
+    if(['ai','assistant'].includes(t)&&!a.ia)a.ia=x.criado_em;
+    map.set(x.session_id,a);
+   }
+  }catch{}
+ }
+ return json({leads:leads.map(l=>{
+  const n=phone(l.telefone);
+  const a=freq.get(n)===1?map.get('ci360-homologacao:'+tenant+':'+n):null;
+  const interesses=tipos(a?.texto||l.mensagem||'');
+  const bloqueado=l.consentimento!==true||a?.bloqueio===true||/descadastr|bloquead|sem interesse|nao deseja|concluid|vendido|encerrad|perdido/.test(norm(l.status));
+  const {mensagem,...publico}=l;
+  return {...publico,
+   interesses,
+   origem_classificacao:a?.texto?'Conversa registrada':'Mensagem cadastral',
+   ultima_interacao:a?.ultima||null,
+   ultima_resposta_ia:a?.ia||null,
+   campanha_bloqueada:bloqueado
+  };
+ })});
+}
   const l=leads.find(x=>x.id===id);
   if(!l)return json({erro:'Lead inexistente ou nao autorizado'},404);
   const n=phone(l.telefone);
