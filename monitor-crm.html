@@ -1,86 +1,86 @@
 <!doctype html>
 <html lang="pt-BR">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CEDROIPE | Monitor CRM</title>
+<title>CEDROIPE | CRM Inteligente V44</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#eef2f7;color:#172c43;font:15px system-ui}
-header{padding:20px;background:#112840;color:#e0bd76}
-header a{float:right;color:white}
-main{max-width:1500px;margin:auto;padding:20px}
-section{background:white;padding:16px;border-radius:10px}
-.grid{display:grid;grid-template-columns:minmax(250px,340px) minmax(0,1fr);gap:14px}
-input,select,button{padding:10px;font:inherit;border:1px solid #ccd5df;border-radius:6px;width:100%;margin:4px 0}
-button{cursor:pointer;background:#12334e;color:white}
-#lista button{background:#f0f4f9;color:#12334e;text-align:left}
-#lista,#chat{max-height:65vh;overflow:auto}
-.msg{padding:12px;margin:8px 0;border-radius:8px;background:#f2f3f5;white-space:pre-wrap;overflow-wrap:anywhere}
-.ia{background:#d9f5d7;margin-left:8%}
-small{display:block;color:#526579}
-#login{max-width:420px;margin:30px auto}
-#kpi{padding:18px;background:#fff;border-radius:10px;font-weight:bold}
-@media(max-width:700px){.grid{grid-template-columns:1fr}}
-</style><style id="CI360_V43">
-#painel .grid{display:block!important}
-#painel .grid>section{margin-bottom:18px}
-#painel #lista.ci43galeria{
- display:grid!important;
- grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
- gap:14px;max-height:none!important;overflow:visible!important
-}
-.ci43card{
- border:1px solid #d6dfe9;border-top:4px solid #b99551;
- border-radius:10px;background:white;padding:14px;
- display:flex;flex-direction:column;gap:7px
-}
-.ci43card h3{margin:0 0 6px;color:#112840}
-.ci43card.selecionado{border-color:#157b65;background:#f4faf7}
-.ci43campo{padding:6px 0;border-bottom:1px solid #edf0f4}
-.ci43campo small{font-size:11px;color:#62748a}
-.ci43campo strong{display:block;font-size:13px;overflow-wrap:anywhere}
-.ci43card button{margin-top:auto!important;background:#112840!important;color:#fff!important;text-align:center!important}
-#kpi,#ficha{
- display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
- gap:12px
-}
-#kpi .ci43campo{background:#f5f7fa;padding:12px;border-radius:7px}
-#kpi .ci43campo strong{font-size:24px;color:#112840}
-#ficha p{grid-column:1/-1;color:#62748a;font-size:13px}
-#sair{width:auto!important}
+*{box-sizing:border-box}body{margin:0;background:#eef2f6;color:#16324a;font:14px Arial,sans-serif}header{background:#112840;color:#fff;padding:20px}header h1{color:#e1bf79;margin:0 0 8px;font-size:23px}main{max-width:1500px;margin:auto;padding:20px}section,article{background:#fff;border:1px solid #dbe3eb;border-radius:10px;padding:16px;margin-bottom:14px}h2,h3{margin:0 0 12px}button,select,input{padding:10px;border:1px solid #cad4df;border-radius:6px;font:inherit}button{background:#16324a;color:white;cursor:pointer}button:hover{background:#23577b}a{color:#23577b}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.kpi{background:#f4f7fa;padding:12px;border-radius:8px}.kpi strong{display:block;font-size:24px;margin-top:8px}.card{border-top:4px solid #94a3b8;margin:0}.Quente{border-top-color:#dc2626}.Morno{border-top-color:#d97706}.Frio{border-top-color:#2563eb}.campo{padding:7px 0;border-bottom:1px solid #edf1f5;overflow-wrap:anywhere}.campo small{display:block;color:#64748b}.campo strong{display:block;margin-top:4px}.note{color:#64748b;font-size:12px}.alert{color:#a83232}.ok{color:#16774d}dialog{border:0;border-radius:12px;width:min(850px,95vw);max-height:90vh;overflow:auto;padding:20px}dialog::backdrop{background:#11284099}.msg{background:#f2f5f8;border-radius:8px;padding:10px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}[hidden]{display:none!important}#login{max-width:420px;margin:30px auto}#login input{display:block;width:100%;margin:10px 0}#busca{flex:1;min-width:180px}
 </style>
-<header><b>CEDROIPE 360 | CRM</b><a href="acesso.html">Voltar</a></header>
+<script src="config.js"></script>
+<script type="module" src="crm-inteligente-v44.js"></script>
+</head>
+<body>
+<header>
+<h1>CEDROIPE 360 | Inteligencia Comercial</h1>
+<div>Empresa: CEDROIPE | Regional: nao definida | Filial: nao definida</div>
+</header>
 <main>
-<h2>Galeria inteligente de leads</h2>
-<p id="status">Verificando acesso...</p>
-<section id="login" hidden>
-<h3>Acesso administrativo</h3>
-<form id="form">
-<input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
-<input id="senha" type="password" placeholder="Senha" autocomplete="current-password" required>
-<button>Entrar no CRM</button>
+<div class="bar">
+<a href="acesso.html">Central de gestao</a>
+<a href="monitor-crm-anterior.html">Monitor anterior</a>
+<button id="sair" hidden>Sair</button>
+</div>
+<p id="status" role="status"></p>
+<section id="login">
+<h2>Acesso administrativo</h2>
+<form id="entrar">
+<input id="email" type="email" placeholder="E-mail" required>
+<input id="senha" type="password" placeholder="Senha" required>
+<button>Entrar</button>
 </form>
 </section>
 <div id="painel" hidden>
-<p id="kpi"></p>
-<button id="sair">Encerrar sessao</button>
-<div class="grid">
 <section>
-<h3>Carteira de leads</h3>
-<select id="tenant"></select>
-<input id="busca" placeholder="Pesquisar nome ou telefone">
-<button id="atualizar">Atualizar agora</button>
-<div id="lista"></div>
-</section>
-<section>
-<h3 id="nome">Selecione um lead</h3>
-<p id="ficha"></p>
-<div id="chat"></div>
-<small>Historico da memoria da IA. Nao comprova entrega pelo WhatsApp.</small>
-</section>
+<h2>Saude da carteira comercial</h2>
+<div class="bar">
+<select id="periodo">
+<option value="0">Toda a carteira</option>
+<option value="7">Cadastrados nos ultimos 7 dias</option>
+<option value="30">Cadastrados nos ultimos 30 dias</option>
+<option value="90">Cadastrados nos ultimos 90 dias</option>
+</select>
+<button id="atualizar">Atualizar dados</button>
 </div>
+<div id="kpis" class="grid"></div>
+<h3 style="margin-top:18px">Diagnostico e prioridades</h3>
+<div id="alertas"></div>
+</section>
+<section>
+<h2>Galeria inteligente de leads</h2>
+<div class="bar">
+<input id="busca" placeholder="Nome, telefone, corretor ou imovel">
+<select id="temp">
+<option value="">Temperatura: todas</option>
+<option>Quente</option><option>Morno</option><option>Frio</option>
+<option>Nao classificado</option>
+</select>
+<select id="interesse">
+<option value="">Todos os interesses</option>
+<option>Lancamentos</option><option>Usados</option><option>Locacao</option>
+<option>Prontos</option><option>Venda propria</option><option>Investimento</option>
+<option>A classificar</option>
+</select>
+<select id="corretor"><option value="">Todos os corretores</option></select>
+</div>
+<div id="lista" class="grid"></div>
+</section>
+<section>
+<h2>Visitas registradas</h2>
+<div id="visitas"></div>
+</section>
+<section>
+<h2>Carteira por corretor</h2>
+<div id="equipe" class="grid"></div>
+</section>
 </div>
 </main>
-<script src="config.js"></script>
-<script type="module" src="monitor-crm.js"></script>
+<dialog id="detalhe">
+<button id="fechar">Fechar painel</button>
+<h2 id="nome"></h2>
+<div id="ficha" class="grid"></div>
+<h3>Historico registrado</h3>
+<div id="historico"></div>
+</dialog>
+</body>
 </html>
