@@ -6,4 +6,4 @@ document.getElementById('form').onsubmit=async e=>{e.preventDefault();if(!sb)ret
 document.getElementById('logout').onclick=async()=>{await sb?.auth.signOut();app.hidden=true;login.hidden=false};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));const summary=b.dataset.tab==='Resumo';cards.hidden=!summary;detail.hidden=summary;title.textContent=b.dataset.tab;desc.textContent='Área de '+b.dataset.tab+'. A ativação dos dados reais requer validar as estruturas e permissões existentes no Supabase.'});
 })();
-</script></body></html>
+</script><div id="CEDROIPE_MONITOR_V42" style="text-align:center;padding:20px"><a href="monitor-crm.html" style="display:inline-block;background:#112840;color:#fff;padding:15px 25px;border-radius:8px;text-decoration:none;font-weight:bold">CRM - Monitor de atendimentos WhatsApp</a></div></body></html>
