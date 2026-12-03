@@ -3,6 +3,8 @@
 (function(){
   const qs = new URLSearchParams(location.search);
   // A empresa escolhida pelo link vale para a navegação inteira na aba (detalhe do imóvel, simulador...)
+  // Link de campanha (utm/gclid/fbclid) sem empresa/vitrine abre o site padrão: zera a empresa lembrada na aba
+  if (!qs.get('empresa') && !qs.get('vitrine') && ['utm_source','utm_campaign','gclid','fbclid'].some(k => qs.get(k))) { try { sessionStorage.removeItem('ci360_empresa'); } catch (e) {} }
   let salvo = null; try { salvo = JSON.parse(sessionStorage.getItem('ci360_empresa') || 'null'); } catch (e) {}
   const tipo = qs.get('vitrine') ? 'vitrine' : qs.get('empresa') ? 'empresa' : (salvo && salvo.tipo);
   const pedido = qs.get('vitrine') || qs.get('empresa') || (salvo && salvo.valor);
