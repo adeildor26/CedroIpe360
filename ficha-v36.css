@@ -1,0 +1,35 @@
+/* CI360_V64 ficha do imóvel (recriada): carrossel, título, preço, dados, ações e informações */
+.detail{padding-top:18px;padding-bottom:40px}
+.ci36-hero{position:relative;border-radius:22px;overflow:hidden;background:#0f1f1b;margin:0 0 22px;box-shadow:0 18px 40px rgba(16,38,32,.12)}
+.ci36-stage{position:relative;height:clamp(260px,52vh,560px);display:flex;align-items:center;justify-content:center}
+.ci36-stage p{color:#dfe8e4}
+.ci36-photo{width:100%;height:100%;object-fit:cover;display:block}
+.ci36-prev,.ci36-next{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#12372b;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:2}
+.ci36-prev{left:14px}.ci36-next{right:14px}
+.ci36-controls{position:absolute;left:14px;bottom:14px;display:flex;gap:8px;align-items:center;z-index:2}
+.ci36-count,.ci36-pause{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;padding:6px 12px;font-size:.85rem}
+.ci36-pause{cursor:pointer}
+.ci36-heading{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end;margin:26px 0 16px}
+.ci36-heading h1{margin:4px 0;font-size:clamp(1.7rem,3.2vw,2.6rem);line-height:1.1}
+.ci36-heading p{margin:0;color:#5b6a64}
+.ci36-heading .kicker{letter-spacing:.12em;text-transform:uppercase;font-size:.78rem;font-weight:700}
+.ci36-price{background:#f3f8f5;border:1px solid #dce7e1;border-radius:16px;padding:14px 18px;text-align:right;min-width:220px}
+.ci36-price small{display:block;color:#5b6a64;font-size:.78rem}
+.ci36-price strong{display:block;font-size:1.6rem;margin:2px 0;color:#12372b}
+.ci36-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 18px}
+.ci36-facts div{background:#fff;border:1px solid #e2e9e5;border-radius:14px;padding:12px 14px}
+.ci36-facts small{display:block;color:#6a7872;font-size:.76rem}
+.ci36-facts strong{display:block;margin-top:2px;color:#12372b}
+.ci36-actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 26px}
+.ci36-actions .btn{flex:1 1 200px;text-align:center}
+.ci36-info{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px}
+.ci36-info article{background:#fff;border:1px solid #e2e9e5;border-radius:18px;padding:20px}
+.ci36-info h2{font-size:1.2rem;margin:0 0 8px}
+.ci40-gallery{margin:0 0 10px}
+@media (max-width:760px){
+  .ci36-stage{height:280px}
+  .ci36-heading{grid-template-columns:1fr}
+  .ci36-price{text-align:left;min-width:0}
+  .ci36-info{grid-template-columns:1fr}
+  .ci36-prev,.ci36-next{width:40px;height:40px;font-size:24px}
+}
