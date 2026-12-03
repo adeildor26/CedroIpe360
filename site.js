@@ -19,7 +19,9 @@ async function getImoveis(){
  try {
   const res=await fetch('/api/catalogo',{cache:'no-store'});
   if(!res.ok)throw Error('HTTP '+res.status);
-  const rows=await res.json();if(!Array.isArray(rows))throw Error('Resposta inválida');
+  let rows=await res.json();if(!Array.isArray(rows))throw Error('Resposta inválida');
+  const vit=new URLSearchParams(location.search).get('vitrine');
+  if(vit){const k=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');const f=rows.filter(r=>k(r.construtora)===k(vit));if(f.length)rows=f;}
   const items=rows.map(r=>({...r,id:String(r.id),finalidade:r.finalidade||(/alug|locaç/i.test(r.tipo||'')?'alugar':'comprar'),imagens:(r.midias||[]).length?r.midias.filter(m=>!isVideo(m.url)).map(m=>m.url):(Array.isArray(r.imagens)?r.imagens:[]),caracteristicas:Array.isArray(r.caracteristicas)?r.caracteristicas:[],status:(!r.status||/^[a-z_]+$/.test(r.status))?'Consulte disponibilidade':r.status}));
   if(status)status.textContent=items.length+' empreendimentos publicados no catálogo.';
   return items;
@@ -130,8 +132,23 @@ function renderLaunches(items){
  for(const v of [...new Set(items.map(i=>i.construtora).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')))construtora.add(new Option(v,v));
  // CI360_V52: link direto por construtora (?construtora=kazzas)
  const slugC=v=>clean(v).replace(/[^a-z0-9]+/g,'');
- const pedida=new URLSearchParams(location.search).get('construtora');
+ const qs=new URLSearchParams(location.search);
+ // CI360_V53: modo vitrine (?vitrine=kazzas) - apresentação de uma construtora parceira, fora do menu e sem indexação
+ const vitrine=qs.get('vitrine');
+ const pedida=vitrine||qs.get('construtora');
  if(pedida){const o=[...construtora.options].find(o=>o.value&&slugC(o.value)===slugC(pedida));if(o)construtora.value=o.value;}
+ const modoVitrine=!!(vitrine&&construtora.value);
+ if(modoVitrine){
+  const m=document.createElement('meta');m.name='robots';m.content='noindex,nofollow';document.head.append(m);
+  document.title=construtora.value+' | Vitrine de empreendimentos - CedroIpê Imóveis';
+  construtora.hidden=true;
+  const faixa=node('div',null,'ci53-vitrine');
+  faixa.innerHTML='<small>Vitrine de parceiro · CedroIpê 360</small><strong></strong><p>Empreendimentos comercializados com atendimento, simulação e acompanhamento da equipe CedroIpê Imóveis.</p>';
+  faixa.querySelector('strong').textContent='Empreendimentos '+construtora.value;
+  const st=document.createElement('style');st.textContent='.ci53-vitrine{margin:0 0 14px;padding:16px 20px;border-radius:14px;background:#0f3d2e;color:#fff}.ci53-vitrine small{opacity:.75;letter-spacing:.06em;text-transform:uppercase;font-size:11px}.ci53-vitrine strong{display:block;font-size:22px;margin:4px 0}.ci53-vitrine p{margin:0;opacity:.85;font-size:14px}';
+  document.head.append(st);
+  (title?.parentElement||grid).before(faixa);
+ }
  bairro.add(new Option('Todos os bairros',''));
  quartos.add(new Option('Todos os dormitorios',''));
  ordem.add(new Option('Ordenacao padrao',''));
@@ -166,7 +183,7 @@ function renderLaunches(items){
  reset.type='button';
  reset.onclick=()=>{
   category='todos';
-  construtora.value='';
+  if(!modoVitrine)construtora.value='';
   bairro.value='';
   quartos.value='';
   ordem.value='';
