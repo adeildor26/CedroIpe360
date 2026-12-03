@@ -20,6 +20,9 @@ async function getImoveis(){
   const res=await fetch('/api/catalogo',{cache:'no-store'});
   if(!res.ok)throw Error('HTTP '+res.status);
   let rows=await res.json();if(!Array.isArray(rows))throw Error('Resposta inválida');
+  // CI360_V54: catálogo da empresa do site (filtro por construtora e/ou bairro)
+  const emp=await (window.ci360Empresa||Promise.resolve(null)).catch(()=>null);
+  if(emp&&emp.site_filtro){const k=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');const fc=(emp.site_filtro.construtoras||[]).map(k),fb=(emp.site_filtro.bairros||[]).map(k);const f=rows.filter(r=>(!fc.length||fc.includes(k(r.construtora)))&&(!fb.length||fb.includes(k(r.bairro))));if(f.length)rows=f;}
   const vit=new URLSearchParams(location.search).get('vitrine');
   if(vit){const k=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');const f=rows.filter(r=>k(r.construtora)===k(vit));if(f.length)rows=f;}
   const items=rows.map(r=>({...r,id:String(r.id),finalidade:r.finalidade||(/alug|locaç/i.test(r.tipo||'')?'alugar':'comprar'),imagens:(r.midias||[]).length?r.midias.filter(m=>!isVideo(m.url)).map(m=>m.url):(Array.isArray(r.imagens)?r.imagens:[]),caracteristicas:Array.isArray(r.caracteristicas)?r.caracteristicas:[],status:(!r.status||/^[a-z_]+$/.test(r.status))?'Consulte disponibilidade':r.status}));
@@ -145,7 +148,7 @@ function renderLaunches(items){
   const faixa=node('div',null,'ci53-vitrine');
   faixa.innerHTML='<small>Vitrine de parceiro · CedroIpê 360</small><strong></strong><p>Empreendimentos comercializados com atendimento, simulação e acompanhamento da equipe CedroIpê Imóveis.</p>';
   faixa.querySelector('strong').textContent='Empreendimentos '+construtora.value;
-  const st=document.createElement('style');st.textContent='.ci53-vitrine{margin:0 0 14px;padding:16px 20px;border-radius:14px;background:#0f3d2e;color:#fff}.ci53-vitrine small{opacity:.75;letter-spacing:.06em;text-transform:uppercase;font-size:11px}.ci53-vitrine strong{display:block;font-size:22px;margin:4px 0}.ci53-vitrine p{margin:0;opacity:.85;font-size:14px}';
+  const st=document.createElement('style');st.textContent='.ci53-vitrine{margin:0 0 14px;padding:16px 20px;border-radius:14px;background:var(--ci-escura,#0f3d2e);color:#fff}.ci53-vitrine small{opacity:.75;letter-spacing:.06em;text-transform:uppercase;font-size:11px}.ci53-vitrine strong{display:block;font-size:22px;margin:4px 0}.ci53-vitrine p{margin:0;opacity:.85;font-size:14px}';
   document.head.append(st);
   (title?.parentElement||grid).before(faixa);
  }

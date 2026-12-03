@@ -1,0 +1,28 @@
+// CI360_V54: configuração pública do site de cada empresa (cores, nome, contato, filtro do catálogo).
+const BASE = 'https://wrumtnnumqnchbrjagil.supabase.co';
+const norm = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: {
+  'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60', 'X-Content-Type-Options': 'nosniff' } });
+
+export async function onRequestGet({ request, env }) {
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) return json({ erro: 'Configuracao indisponivel' }, 503);
+  const p = new URL(request.url).searchParams;
+  const slug = norm(p.get('slug')), host = String(p.get('host') || '').toLowerCase().replace(/^www\./, '');
+  if (!slug && !host) return json(null);
+  const q = new URLSearchParams({
+    select: 'imobiliaria_id,nome_exibicao,logo_url,cor_primaria,cor_escura,cor_destaque,whatsapp,creci,slogan,site_modo,site_filtro,dominio_personalizado,imobiliarias(slug,nome,tipo,status)',
+    site_ativo: 'eq.true'
+  });
+  const r = await fetch(BASE + '/rest/v1/tenant_configuracoes?' + q, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
+  if (!r.ok) return json({ erro: 'Consulta indisponivel' }, 502);
+  const rows = (await r.json()).filter(x => x.imobiliarias && x.imobiliarias.status === 'ativa');
+  const e = rows.find(x => slug && (norm(x.imobiliarias.slug) === slug || norm(x.nome_exibicao) === slug || norm(x.imobiliarias.nome) === slug))
+         || rows.find(x => host && String(x.dominio_personalizado || '').toLowerCase().replace(/^www\./, '') === host);
+  if (!e) return json(null);
+  return json({
+    slug: e.imobiliarias.slug, nome: e.nome_exibicao || e.imobiliarias.nome, tipo: e.imobiliarias.tipo,
+    logo_url: e.logo_url, cor_primaria: e.cor_primaria, cor_escura: e.cor_escura, cor_destaque: e.cor_destaque,
+    whatsapp: e.whatsapp, creci: e.creci, slogan: e.slogan, site_modo: e.site_modo, site_filtro: e.site_filtro || {}
+  });
+}
