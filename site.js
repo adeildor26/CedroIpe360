@@ -25,7 +25,8 @@ async function getImoveis(){
   // CI360_V54: catálogo da empresa do site (filtro por construtora e/ou bairro)
   const emp=await (window.ci360Empresa||Promise.resolve(null)).catch(()=>null);
   if(emp&&emp.site_filtro){const k=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');const fc=(emp.site_filtro.construtoras||[]).map(k),fb=(emp.site_filtro.bairros||[]).map(k);const f=rows.filter(r=>(!fc.length||fc.includes(k(r.construtora)))&&(!fb.length||fb.includes(k(r.bairro))));if(f.length)rows=f;}
-  const vit=new URLSearchParams(location.search).get('vitrine');
+  let vit=new URLSearchParams(location.search).get('vitrine');
+  if(!vit){try{const sv=JSON.parse(sessionStorage.getItem('ci360_empresa')||'null');if(sv&&sv.tipo==='vitrine')vit=sv.valor}catch(e){}}
   if(vit){const k=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');const f=rows.filter(r=>k(r.construtora)===k(vit));if(f.length)rows=f;}
   const items=rows.map(r=>({...r,id:String(r.id),finalidade:r.finalidade||(/alug|locaç/i.test(r.tipo||'')?'alugar':'comprar'),imagens:(r.midias||[]).length?r.midias.filter(m=>!isVideo(m.url)).map(m=>m.url):(Array.isArray(r.imagens)?r.imagens:[]),caracteristicas:Array.isArray(r.caracteristicas)?r.caracteristicas:[],status:(!r.status||/^[a-z_]+$/.test(r.status))?'Consulte disponibilidade':r.status}));
   if(status)status.textContent=items.length+' empreendimentos publicados no catálogo.';

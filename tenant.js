@@ -2,9 +2,13 @@
 // aplica as cores dela em todo o site e ajusta nome, contatos e catálogo.
 (function(){
   const qs = new URLSearchParams(location.search);
-  const pedido = qs.get('empresa') || qs.get('vitrine');
+  // A empresa escolhida pelo link vale para a navegação inteira na aba (detalhe do imóvel, simulador...)
+  let salvo = null; try { salvo = JSON.parse(sessionStorage.getItem('ci360_empresa') || 'null'); } catch (e) {}
+  const tipo = qs.get('vitrine') ? 'vitrine' : qs.get('empresa') ? 'empresa' : (salvo && salvo.tipo);
+  const pedido = qs.get('vitrine') || qs.get('empresa') || (salvo && salvo.valor);
+  if (qs.get('vitrine') || qs.get('empresa')) try { sessionStorage.setItem('ci360_empresa', JSON.stringify({ tipo, valor: pedido })); } catch (e) {}
   const host = location.hostname;
-  const ehVitrine = !!qs.get('vitrine');
+  const ehVitrine = tipo === 'vitrine';
 
   const hexToRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   const rgbToHex = ([r, g, b]) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
