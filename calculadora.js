@@ -22,7 +22,7 @@
   }
 
   const css = `
-  .ci-calc{border:1px solid rgba(0,0,0,.08);border-radius:16px;padding:14px 16px;margin:6px 0 16px;background:rgba(255,255,255,.7)}
+  .ci-calc{box-sizing:border-box;max-width:100%;overflow:hidden;border:1px solid rgba(0,0,0,.08);border-radius:16px;padding:14px 16px;margin:6px 0 16px;background:rgba(255,255,255,.7)}
   .ci-calc summary{font-weight:700;cursor:pointer;color:var(--ci-escura,#12372b);font-size:1.02rem}
   .ci-calc .ci-calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
   .ci-calc label{display:flex;flex-direction:column;font-size:.82rem;gap:4px}
@@ -31,10 +31,11 @@
   .ci-calc .ci-calc-sis button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--ci-primaria,#176b56);background:#fff;color:var(--ci-primaria,#176b56);font-weight:700;cursor:pointer}
   .ci-calc .ci-calc-sis button[aria-pressed=true]{background:var(--ci-primaria,#176b56);color:#fff}
   .ci-calc .ci-calc-res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
-  .ci-calc .ci-calc-res div{background:#f3f7f5;border-radius:12px;padding:10px}
+  .ci-calc .ci-calc-res div{min-width:0;background:#f3f7f5;border-radius:12px;padding:10px}.ci-calc *{box-sizing:border-box}.ci-calc input{width:100%;min-width:0}
   .ci-calc .ci-calc-res small{display:block;color:#5d6a64;font-size:.74rem}
   .ci-calc .ci-calc-res strong{font-size:1.05rem;color:var(--ci-escura,#12372b)}
-  .ci-calc table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.78rem}
+  .ci-calc table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.74rem;table-layout:fixed}
+  @media (max-width:520px){.ci-calc th:nth-child(4),.ci-calc td:nth-child(4){display:none}.ci-calc .ci-calc-res strong{font-size:.95rem}}
   .ci-calc th,.ci-calc td{padding:6px 4px;border-bottom:1px solid #e6ece9;text-align:right}
   .ci-calc th:first-child,.ci-calc td:first-child{text-align:left}
   .ci-calc .ci-calc-tab{max-height:240px;overflow:auto}
