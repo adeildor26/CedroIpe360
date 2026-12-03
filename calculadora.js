@@ -3,6 +3,7 @@
 (() => {
   'use strict';
   const brl = v => (Number.isFinite(v) ? v : 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 2 });
+  const n0 = v => Math.round(v || 0).toLocaleString('pt-BR');
   const num = v => { const n = Number(String(v || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
   function calcular({ valor, entrada, fgts, subsidio, anos, taxaAno, sistema }) {
@@ -34,9 +35,9 @@
   .ci-calc .ci-calc-res div{min-width:0;background:#f3f7f5;border-radius:12px;padding:10px}.ci-calc *{box-sizing:border-box}.ci-calc input{width:100%;min-width:0}
   .ci-calc .ci-calc-res small{display:block;color:#5d6a64;font-size:.74rem}
   .ci-calc .ci-calc-res strong{font-size:1.05rem;color:var(--ci-escura,#12372b)}
-  .ci-calc table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.74rem;table-layout:fixed}
+  .ci-calc table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.74rem;}
   @media (max-width:520px){.ci-calc th:nth-child(4),.ci-calc td:nth-child(4){display:none}.ci-calc .ci-calc-res strong{font-size:.95rem}}
-  .ci-calc th,.ci-calc td{padding:6px 4px;border-bottom:1px solid #e6ece9;text-align:right}
+  .ci-calc th{font-size:.68rem;color:#5d6a64}.ci-calc th,.ci-calc td{padding:6px 3px;white-space:nowrap;border-bottom:1px solid #e6ece9;text-align:right}
   .ci-calc th:first-child,.ci-calc td:first-child{text-align:left}
   .ci-calc .ci-calc-tab{max-height:240px;overflow:auto}
   .ci-calc .ci-calc-aviso{display:block;margin-top:10px;color:#6b7570;font-size:.72rem}`;
@@ -74,7 +75,7 @@
         <div style="grid-column:1/-1"><small>Total de juros no período</small><strong>${brl(r.juros)}</strong></div>`;
       const anosLinhas = [];
       for (let a = 0; a < r.n / 12; a++) { const l = r.linhas[a * 12]; if (l) anosLinhas.push({ a: a + 1, ...l }); }
-      tab.innerHTML = `<table><thead><tr><th>Ano</th><th>Parcela</th><th>Juros</th><th>Amortização</th><th>Saldo</th></tr></thead><tbody>${anosLinhas.map(l => `<tr><td>${l.a}º</td><td>${brl(l.parcela)}</td><td>${brl(l.j)}</td><td>${brl(l.amort)}</td><td>${brl(l.saldo)}</td></tr>`).join('')}</tbody></table>`;
+      tab.innerHTML = `<table><thead><tr><th>Ano</th><th>Parcela (R$)</th><th>Juros (R$)</th><th>Amortização (R$)</th><th>Saldo (R$)</th></tr></thead><tbody>${anosLinhas.map(l => `<tr><td>${l.a}º</td><td>${n0(l.parcela)}</td><td>${n0(l.j)}</td><td>${n0(l.amort)}</td><td>${n0(l.saldo)}</td></tr>`).join('')}</tbody></table>`;
     }
     box.addEventListener('input', atualizar);
     box.querySelectorAll('[data-sis]').forEach(b => b.addEventListener('click', () => {
