@@ -451,6 +451,8 @@ async function openDetailModal(i){
 
 async function initDetail(items){
  const id=new URLSearchParams(location.search).get('id')||new URLSearchParams(location.search).get('imovel');const el=$('#detalhe');let i=items.find(x=>String(x.id)===id);
+ // V63: link de campanha abre o imóvel mesmo se a lista não carregou ou veio filtrada nesta aba
+ if(!i&&id&&/^[0-9a-f-]{36}$/i.test(id)){for(let t=0;t<2&&!i;t++){try{const r=await fetch('/api/catalogo?id='+encodeURIComponent(id),{cache:'no-store'});const rows=r.ok?await r.json():[];const x=Array.isArray(rows)&&rows.find(y=>String(y.id)===id);if(x)i={...x,id:String(x.id),imagens:(x.midias||[]).filter(m=>!isVideo(m.url)).map(m=>m.url),caracteristicas:Array.isArray(x.caracteristicas)?x.caracteristicas:[],status:(!x.status||/^[a-z_]+$/.test(x.status))?'Consulte disponibilidade':x.status};}catch(e){}if(!i)await new Promise(ok=>setTimeout(ok,800));}if(i)items.push(i);}
  if(!i){el.innerHTML='<h1>Imóvel não encontrado ou catálogo indisponível</h1><a href="index.html#imoveis">Voltar ao catálogo</a>';return;}
  try{await carregarMidias(i)}catch(e){console.error(e)}
  document.title=i.titulo+' | '+marca();
