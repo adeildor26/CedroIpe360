@@ -9,7 +9,7 @@ html,body{max-width:100%;overflow-x:hidden}
   header.header nav a{font-size:.85rem}
   header.header .nav-cta{flex:0 0 auto;padding:7px 10px;font-size:0;line-height:1;border-radius:999px;max-width:none;white-space:nowrap}
   header.header #navZap::before{content:'WhatsApp';font-size:.82rem;font-weight:700}
-  header.header #navZapTecnico{display:none}
+  header.header #navZapTecnico,header.header .nav>a:not(.logo):not(#navZap){display:none!important}
   .lead-modal{padding:12px}
   .lead-dialog{width:100%;max-width:calc(100vw - 24px);padding:22px 18px}
   .ci36-hero,.ci40-gallery,.detail{max-width:100%}
