@@ -47,7 +47,11 @@
     });
   }
 
+  const lum = h => { const [r, g, b] = hexToRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  const contraste = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
   async function aplicarTema(cores) {
+    // Destaque precisa aparecer sobre a cor escura (ex.: botão ADM); se a empresa só tem tons parecidos, clareia o destaque
+    if (contraste(cores.destaque, cores.escura) < 3) cores = { ...cores, destaque: mix(cores.destaque, '#ffffff', 0.72) };
     const raiz = document.documentElement.style;
     raiz.setProperty('--ci-primaria', cores.primaria);
     raiz.setProperty('--ci-escura', cores.escura);
