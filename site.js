@@ -20,7 +20,7 @@ async function getImoveis(){
   const res=await fetch('/api/catalogo',{cache:'no-store'});
   if(!res.ok)throw Error('HTTP '+res.status);
   const rows=await res.json();if(!Array.isArray(rows))throw Error('Resposta inválida');
-  const items=rows.map(r=>({...r,id:String(r.id),finalidade:r.finalidade||(/alug|locaç/i.test(r.tipo||'')?'alugar':'comprar'),imagens:(r.midias||[]).length?r.midias.filter(m=>!isVideo(m.url)).map(m=>m.url):(Array.isArray(r.imagens)?r.imagens:[]),caracteristicas:Array.isArray(r.caracteristicas)?r.caracteristicas:[],status:r.status||'Consulte disponibilidade'}));
+  const items=rows.map(r=>({...r,id:String(r.id),finalidade:r.finalidade||(/alug|locaç/i.test(r.tipo||'')?'alugar':'comprar'),imagens:(r.midias||[]).length?r.midias.filter(m=>!isVideo(m.url)).map(m=>m.url):(Array.isArray(r.imagens)?r.imagens:[]),caracteristicas:Array.isArray(r.caracteristicas)?r.caracteristicas:[],status:(!r.status||/^[a-z_]+$/.test(r.status))?'Consulte disponibilidade':r.status}));
   if(status)status.textContent=items.length+' empreendimentos publicados no catálogo.';
   return items;
  }catch(e){if(status)status.textContent='Catálogo temporariamente indisponível. Tente novamente.';console.error(e);return [];}
@@ -121,10 +121,17 @@ function renderLaunches(items){
  }
 
  const controls=node('div',null,'ci46filters');
+ const construtora=node('select');
  const bairro=node('select');
  const quartos=node('select');
  const ordem=node('select');
 
+ construtora.add(new Option('Todas as construtoras',''));
+ for(const v of [...new Set(items.map(i=>i.construtora).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')))construtora.add(new Option(v,v));
+ // CI360_V52: link direto por construtora (?construtora=kazzas)
+ const slugC=v=>clean(v).replace(/[^a-z0-9]+/g,'');
+ const pedida=new URLSearchParams(location.search).get('construtora');
+ if(pedida){const o=[...construtora.options].find(o=>o.value&&slugC(o.value)===slugC(pedida));if(o)construtora.value=o.value;}
  bairro.add(new Option('Todos os bairros',''));
  quartos.add(new Option('Todos os dormitorios',''));
  ordem.add(new Option('Ordenacao padrao',''));
@@ -144,11 +151,13 @@ function renderLaunches(items){
  const nums=[...new Set(items.flatMap(bedrooms))].sort((a,b)=>a-b);
  for(const v of nums)quartos.add(new Option(v+' dormitorio(s)',String(v)));
 
+ construtora.setAttribute('aria-label','Construtora');
  bairro.setAttribute('aria-label','Bairro');
  quartos.setAttribute('aria-label','Dormitorios');
  ordem.setAttribute('aria-label','Ordenar por preco');
 
- for(const e of [bairro,quartos,ordem]){
+ construtora.addEventListener('change',()=>{const u=new URL(location.href);if(construtora.value)u.searchParams.set('construtora',slugC(construtora.value));else u.searchParams.delete('construtora');history.replaceState(null,'',u)});
+ for(const e of [construtora,bairro,quartos,ordem]){
   e.onchange=()=>{page=0;paint()};
   controls.append(e);
  }
@@ -157,6 +166,7 @@ function renderLaunches(items){
  reset.type='button';
  reset.onclick=()=>{
   category='todos';
+  construtora.value='';
   bairro.value='';
   quartos.value='';
   ordem.value='';
@@ -231,6 +241,7 @@ function renderLaunches(items){
  function paint(){
   let list=items.filter(i=>
    matches(i)&&
+   (!construtora.value||i.construtora===construtora.value)&&
    (!bairro.value||i.bairro===bairro.value)&&
    (!quartos.value||bedrooms(i).includes(Number(quartos.value)))
   );
@@ -253,7 +264,7 @@ function renderLaunches(items){
   const pages=Math.max(1,Math.ceil(total/size));
   page=Math.min(page,pages-1);
 
-  if(title)title.textContent=total+' op\u00e7\u00f5es de im\u00f3veis';
+  if(title)title.textContent=total+' op\u00e7\u00f5es de im\u00f3veis'+(construtora.value?' \u00b7 '+construtora.value:'');
   if(summary)summary.textContent='Selecione um empreendimento para conhecer os detalhes.';
 
   grid.replaceChildren();
@@ -329,6 +340,7 @@ function renderLaunches(items){
  }
 
  paint();
+ if(construtora.value)setTimeout(()=>(title||grid).scrollIntoView({behavior:'smooth',block:'start'}),400);
 }
 
 function initCatalog(items){

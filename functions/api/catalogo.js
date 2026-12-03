@@ -1,4 +1,4 @@
-// CI360_CATALOGO_V45
+// CI360_CATALOGO_V45 (V52: lista assina só a capa; galeria completa vem por ?id=)
 
 const BASE='https://wrumtnnumqnchbrjagil.supabase.co';
 const TENANT='b3e02226-6602-4775-8d7a-6155b2c0f993';
@@ -83,7 +83,7 @@ export async function onRequestGet({request,env}){
 
    return {
     row,
-    media:id?media:media.filter(m=>image.test(m.storage_path)).slice(0,8)
+    media:id?media:media.filter(m=>image.test(m.storage_path)).slice(0,1)
    };
   });
 
