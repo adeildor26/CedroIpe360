@@ -779,6 +779,12 @@ async function publicacoes(){
    if(cfg.metaConfigId)q.set('config_id',cfg.metaConfigId);else q.set('scope','pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,business_management');
    location.href='https://www.facebook.com/v27.0/dialog/oauth?'+q},con&&con.ativo?'sec':'ok'))}
  holder.append(caixa);
+ // V119: chave secreta do app da Meta, colada uma vez (fica guardada no cofre do servidor)
+ if(T===PLATAFORMA_ID&&CARGO==='administrador'&&!(con&&con.ativo)){const tem=await db.rpc('ci360_meta_app_segredo_existe');
+  if(!tem.error&&!tem.data){const bx=e('div','','notice');bx.append(e('b','Passo único: '),document.createTextNode('cole aqui a Chave secreta do app da Meta (developers.facebook.com › app CedroIpê 360 › Configurações › Básico › Chave secreta › Mostrar). '));
+   const inp=e('input');inp.type='password';inp.placeholder='Chave secreta (32 caracteres)';inp.autocomplete='off';inp.style.maxWidth='320px';
+   bx.append(inp,document.createTextNode(' '),button('Salvar chave',async()=>{const r=await db.rpc('ci360_meta_app_segredo_salvar',{p_segredo:inp.value});inp.value='';
+    if(r.error){aviso(r.error.message);return}aviso('Chave guardada. Agora clique em Conectar Facebook e Instagram.');render()},'ok'));holder.append(bx)}}
  const itens=data.itens||[];
  const cont=s=>itens.filter(x=>x.status===s).length;
  $('indicadores').replaceChildren();
