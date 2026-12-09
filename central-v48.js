@@ -17,7 +17,7 @@ const CARGO_AREAS={
  gerente:['executivo','equipes','leads','comercial','agenda','negociacoes','ia','conteudo','imoveis'],
  corretor:['executivo','leads','agenda','imoveis']};
 const NOME_CARGO={administrador:'Administração',diretoria:'Diretoria',superintendencia:'Superintendência',gerente:'Gerência',corretor:'Corretor'};
-const liberada=id=>{if(CARGO_AREAS[CARGO]&&!CARGO_AREAS[CARGO].includes(id))return false;const m=AREA_MOD[id];if(!m)return true;if(m==='plataforma')return ADMIN_PLATAFORMA;return MODS.has(m)};
+const liberada=id=>{if(CARGO_AREAS[CARGO]&&!CARGO_AREAS[CARGO].includes(id))return false;if(id==='executivo')return MODS.has('reports_dashboard')||MODS.has('leads_pipeline');const m=AREA_MOD[id];if(!m)return true;if(m==='plataforma')return ADMIN_PLATAFORMA;return MODS.has(m)};
 const Q='ci360_v48_homologacao';
 const $=id=>document.getElementById(id);
 const cfg=window.CONFIG||{};
@@ -694,7 +694,7 @@ async function painelInteligente(){
  for(const d of [7,30,90])topo.append(button(d+' dias',()=>{PERIODO=d;render()},PERIODO===d?'':'sec'));
  $('conteudo').append(topo);
  const {data,error}=await db.rpc('ci360_painel_inteligente',{p_empresa:T,p_dias:PERIODO});
- if(error){panel('Painel').append(e('p','Não foi possível carregar: '+error.message));return}
+ if(error||!data){panel('Painel').append(e('p','Não foi possível carregar: '+(error?.message||'sem resposta')));return}
  const n=data.numeros||{},a=data.atencao||{};
  kpiCard('Clientes novos',n.novos,n.novos_antes);
  kpiCard('Conversas no período',n.conversas,n.conversas_antes);
@@ -734,7 +734,7 @@ async function telaInteligente(k){
  for(const d of [7,30,90])topo.append(button(d+' dias',()=>{PERIODO=d;render()},PERIODO===d?'':'sec'));
  $('conteudo').append(topo);
  const {data,error}=await db.rpc('ci360_tela',{p_empresa:T,p_area:k,p_dias:PERIODO});
- if(error){panel('Painel').append(e('p','Não foi possível carregar: '+error.message));return}
+ if(error||!data){panel('Painel').append(e('p','Não foi possível carregar: '+(error?.message||'sem resposta')));return}
  for(const n of data.numeros||[]){
   const c=e('div','','kpi');c.append(e('span',n.rotulo),e('strong',fmt(n.valor,n.formato)??'—'));
   if(n.antes!=null&&n.valor!=null){const dlt=Number(n.valor)-Number(n.antes);const pct=Number(n.antes)?Math.round(dlt/Number(n.antes)*100):null;
@@ -907,6 +907,7 @@ async function entrar(){
  authorized=true;
  $('login').hidden=true;
  $('app').hidden=false;
+ if(!liberada(area)){const prim=groups.flatMap(g=>g[1]).find(a=>liberada(a[0]));if(prim){area=prim[0];tab=prim[2].split('|')[0]}}
  menu();await refresh();
 }
 
