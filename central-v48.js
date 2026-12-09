@@ -1,7 +1,8 @@
 import {createClient} from
 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-const T='b3e02226-6602-4775-8d7a-6155b2c0f993';
+// V103: a empresa vem do login (administrador ou gerente), não fica mais fixa na CedroIpê
+let T=null,EMPRESA='',CARGO='';
 const Q='ci360_v48_homologacao';
 const $=id=>document.getElementById(id);
 const cfg=window.CONFIG||{};
@@ -12,7 +13,7 @@ let catalogOK=false,authorized=false;
 const groups=[
  ['Gestão e Administração',[
   ['administracao','Administração Geral','Resumo|Usuários|Permissões|Auditoria'],
-  ['equipes','Gestão de Equipes','Resumo|Corretores|Metas|Desempenho'],
+  ['equipes','Gestão de Equipes','Corretores|Resumo|Metas|Desempenho'],
   ['juridico','Jurídico e Compliance','Resumo|LGPD|Garantias|Pendências'],
   ['saas','Gestão SaaS e Assinaturas','Resumo|Imobiliárias|Planos|Cobranças']
  ]],
@@ -60,9 +61,12 @@ const e=(tag,text='',cls='')=>{
  return n;
 };
 
-const button=(text,fn)=>{
+// V103 botões universais: mesma aparência em todas as telas.
+// kind: '' (principal), 'sec' (secundário), 'ok' (confirmar), 'perigo' (desativar/excluir)
+const button=(text,fn,kind='')=>{
  const b=e('button',text);
  b.type='button';
+ if(kind)b.classList.add('btn-'+kind);
  b.onclick=fn;
  return b;
 };
@@ -88,12 +92,13 @@ function metric(label,value){
 function menu(){
  $('menu').replaceChildren();
  const termo=$('buscaMenu').value.toLowerCase();
- $('menu').append(button('Painel Executivo',()=>open('executivo')));
+ if(CARGO!=='gerente')$('menu').append(button('Painel Executivo',()=>open('executivo')));
  for(const [nome,items] of groups){
   const d=e('details');
   d.append(e('summary',nome));
   let total=0;
   for(const a of items){
+   if(CARGO==='gerente'&&!['equipes'].includes(a[0]))continue;
    if(termo&&!(`${nome} ${a[1]}`.toLowerCase().includes(termo)))continue;
    const b=button(a[1],()=>open(a[0]));
    if(area===a[0])b.className='active';
@@ -377,6 +382,81 @@ function listaFila(rows,titulo){
  filtro.onchange=draw;p.append(filtro,holder);draw();
 }
 
+// ===== V103: Gestão de Equipes > Corretores (cada empresa cadastra os seus) =====
+const foneTela=t=>{const d=String(t||'').replace(/^55/,'');return d.length>=10?`(${d.slice(0,2)}) ${d.slice(2,-4)}-${d.slice(-4)}`:t||'—'};
+const quando=d=>d?new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}):'—';
+const tdTag=(t,ok)=>{const td=e('td');td.append(e('span',t,ok?'tag tag-ok':'tag'));return td};
+async function equipe(){
+ const p=panel('Corretores de '+EMPRESA);
+ p.append(e('p','Quem está no rodízio recebe, um de cada vez, os clientes que pedem para falar com um corretor no WhatsApp. O mesmo cliente volta sempre para o mesmo corretor.'));
+ const bar=e('div','','actions');
+ const form=e('form','','panel');form.hidden=true;
+ const holder=e('div','','scroll');
+ bar.append(button('+ Novo corretor',()=>editar(null)));
+ p.append(bar,form,holder);
+ let lista=[];
+ async function carregar(){
+  holder.replaceChildren(e('p','Carregando equipe...'));
+  const {data,error}=await db.rpc('ci360_equipe_listar',{p_empresa:T});
+  if(error){holder.replaceChildren(e('p','Não foi possível carregar: '+error.message));return}
+  lista=data||[];
+  $('indicadores').replaceChildren();
+  metric('Corretores ativos',lista.filter(x=>x.ativo).length);
+  metric('No rodízio',lista.filter(x=>x.ativo&&x.recebe_leads).length);
+  metric('Clientes distribuídos',lista.reduce((a,x)=>a+(x.clientes||0),0));
+  desenhar();
+ }
+ function desenhar(){
+  holder.replaceChildren();
+  if(!lista.length){holder.append(e('p','Nenhum corretor cadastrado. Clique em "+ Novo corretor".'));return}
+  if(!lista.some(x=>x.ativo&&x.recebe_leads))aviso('Ninguém no rodízio: os pedidos de corretor vão para o número padrão da central.');
+  const t=e('table');
+  const h=t.createTHead().insertRow();
+  for(const c of ['Nome','Função','CRECI','WhatsApp','Situação','Rodízio','Clientes','Último cliente',''])h.append(e('th',c));
+  const b=t.createTBody();
+  for(const r of lista){
+   const tr=b.insertRow();
+   tr.append(e('td',r.nome||'—'),e('td',r.funcao||'—'),e('td',r.creci||'—'),e('td',foneTela(r.telefone)),
+    tdTag(r.ativo?'Ativo':'Inativo',r.ativo),
+    tdTag(r.ativo&&r.recebe_leads?'Sim':'Não',r.ativo&&r.recebe_leads),
+    e('td',String(r.clientes||0)),e('td',quando(r.ultimo_lead_em)));
+   const td=e('td');const acts=e('div','','actions');acts.style.marginTop='0';
+   acts.append(button('Editar',()=>editar(r),'sec'));
+   if(r.ativo)acts.append(r.recebe_leads?button('Tirar do rodízio',()=>salvar(r,{recebe:false}),'sec'):button('Pôr no rodízio',()=>salvar(r,{recebe:true}),'ok'));
+   acts.append(r.ativo?button('Desativar',()=>{if(confirm('Desativar '+r.nome+'? Ele sai do rodízio e não recebe mais clientes.'))salvar(r,{ativo:false,recebe:false})},'perigo'):button('Reativar',()=>salvar(r,{ativo:true}),'ok'));
+   td.append(acts);tr.append(td);
+  }
+  holder.append(t);
+ }
+ async function salvar(r,mud={},campos=null){
+  const v=campos||{nome:r.nome,funcao:r.funcao,creci:r.creci,telefone:r.telefone};
+  const {error}=await db.rpc('ci360_equipe_salvar',{p_empresa:T,p_codigo:r?.codigo||null,
+   p_nome:v.nome,p_funcao:v.funcao||null,p_creci:v.creci||null,p_telefone:v.telefone,
+   p_ativo:mud.ativo??r?.ativo??true,p_recebe_leads:mud.recebe??r?.recebe_leads??true});
+  if(error){aviso('Não foi salvo: '+error.message);return false}
+  aviso('Equipe atualizada.');await carregar();return true;
+ }
+ function editar(r){
+  form.replaceChildren();form.hidden=false;
+  form.append(e('h3',r?'Editar '+r.nome:'Novo corretor'));
+  const nome=e('input');nome.required=true;nome.maxLength=120;nome.value=r?.nome||'';
+  const funcao=e('input');funcao.placeholder='Ex.: Corretor, Gerente';funcao.value=r?.funcao||'Corretor';
+  const creci=e('input');creci.placeholder='Opcional';creci.value=r?.creci||'';
+  const tel=e('input');tel.required=true;tel.inputMode='tel';tel.placeholder='(11) 99999-9999';tel.value=r?foneTela(r.telefone):'';
+  const rod=e('input');rod.type='checkbox';rod.checked=r?!!r.recebe_leads:true;rod.style.width='auto';
+  field(form,'Nome',nome);field(form,'Função',funcao);field(form,'CRECI',creci);field(form,'WhatsApp com DDD',tel);
+  const lb=e('label','','field');lb.style.display='flex';lb.style.gap='8px';lb.style.alignItems='center';
+  lb.append(rod,e('span','Entra no rodízio de clientes'));form.append(lb);
+  const ok=e('button','Salvar');ok.type='submit';ok.classList.add('btn-ok');
+  const acts=e('div','','actions');acts.append(ok,button('Cancelar',()=>{form.hidden=true},'sec'));form.append(acts);
+  form.onsubmit=async ev=>{ev.preventDefault();ok.disabled=true;
+   const feito=await salvar(r,{ativo:r?r.ativo:true,recebe:rod.checked},{nome:nome.value,funcao:funcao.value,creci:creci.value,telefone:tel.value});
+   ok.disabled=false;if(feito)form.hidden=true;};
+  nome.focus();
+ }
+ await carregar();
+}
+
 function render(){
  $('titulo').textContent=areas[area][1];
  $('breadcrumb').textContent='Central administrativa / '+areas[area][1];
@@ -466,6 +546,8 @@ function render(){
   return;
  }
 
+ if(area==='equipes'&&(tab==='Corretores'||(CARGO==='gerente'&&tab==='Resumo'))){equipe();return}
+
  if(area==='agenda')metric('Agendamentos CRM',counts.agenda);
  if(area==='equipes'||area==='administracao')metric('Vínculos ativos',counts.equipe);
 
@@ -498,20 +580,26 @@ async function entrar(){
  if(error||!data.user)return;
  user=data.user;
 
- const r=await db.from('tenant_usuarios')
- .select('imobiliaria_id,cargo,ativo')
- .eq('usuario_auth_id',user.id)
- .eq('imobiliaria_id',T)
- .eq('cargo','administrador')
- .eq('ativo',true);
-
+ const r=await db.rpc('ci360_minhas_empresas');
  if(r.error||!r.data?.length){
-  $('loginStatus').textContent='Acesso restrito ao administrador ativo da CEDROIPE.';
+  $('loginStatus').textContent='Acesso restrito ao administrador ou gerente ativo de uma empresa.';
   return;
+ }
+ // Mais de uma empresa: usa a escolhida antes nesta aba, senão a primeira
+ let escolha=null;try{escolha=sessionStorage.getItem('ci360_central_empresa')}catch{}
+ const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
+ T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
+ const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(CARGO==='gerente'?'Gerência':'Administração')+' · V103';
+ if(r.data.length>1){
+  const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
+  s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
+  $('refresh').before(s);
  }
  authorized=true;
  $('login').hidden=true;
  $('app').hidden=false;
+ if(CARGO==='gerente'){area='equipes';tab='Corretores'}
  menu();await refresh();
 }
 
