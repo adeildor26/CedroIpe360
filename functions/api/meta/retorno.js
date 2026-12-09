@@ -38,7 +38,7 @@ export async function onRequestGet({ request, env }) {
   const code = q.get('code'), estado = q.get('state');
   if (!code || !estado || !/^[0-9a-f]{48}$/.test(estado)) return erro('Link de retorno inválido. Clique de novo em "Conectar" na Central.');
   if (!env.META_APP_SECRET || !env.SUPABASE_SERVICE_ROLE_KEY) return erro('A conexão ainda não foi configurada no servidor (falta a chave secreta do app da Meta).');
-  const appId = env.META_APP_ID || '224847005906267';
+  const appId = env.META_APP_ID || '2248470059062674';
   const redirect = url.origin + '/api/meta/retorno';
   try {
     // código -> chave do usuário -> chave de longa duração
