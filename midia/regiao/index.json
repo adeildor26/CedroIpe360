@@ -1,0 +1,96 @@
+{
+ "arena-kazzas-itaquera-3": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Metrô Corinthians-Itaquera",
+   "dist": "em frente (2 min a pé)"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "em frente"
+  },
+  {
+   "arq": "ponto-parque.jpg",
+   "categoria": "08-Ponto-parque",
+   "nome": "Parque do Carmo",
+   "dist": "a 4,9 km"
+  }
+ ],
+ "kazzas-vila-das-merces": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Sacomã",
+   "dist": "a 2,8 km"
+  }
+ ],
+ "kazzas-santo-amaro": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Metrô Adolfo Pinheiro",
+   "dist": "a 230 m (2 min)"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "BoaVista Shopping",
+   "dist": "a 450 m"
+  }
+ ],
+ "kazzas-vila-carrao": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Metrô Penha (Linha Vermelha)",
+   "dist": "a 1,5 km"
+  },
+  {
+   "arq": "ponto-parque.jpg",
+   "categoria": "08-Ponto-parque",
+   "nome": "Parque CERET",
+   "dist": "a 2,7 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Anália Franco",
+   "dist": "a 3 km"
+  }
+ ]
+}
