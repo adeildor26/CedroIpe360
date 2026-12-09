@@ -27,9 +27,9 @@ const groups=[
   ['saas','Planos e Licenças','Licenças|Pacotes|Módulos']
  ]],
  ['Comercial e Atendimento',[
-  ['leads','Captação de Leads','Resumo|Carteira|Temperatura|Qualificação|Recuperação'],
+  ['leads','Captação de Leads','Funil|Resumo|Temperatura|Qualificação|Recuperação'],
   ['ia','Atendimento com IA','Resumo|WhatsApp|Íris e Ravi|Conversas|SLA'],
-  ['comercial','Gestão Comercial e Funil','Resumo|Funil|Oportunidades|Conversões'],
+  ['comercial','Gestão Comercial e Funil','Funil|Resumo|Oportunidades|Conversões'],
   ['agenda','Agenda e Visitas','Resumo|Visitas|Compromissos|Publicações'],
   ['negociacoes','Propostas e Negociações','Resumo|Propostas|Negociações|Fechamentos']
  ]],
@@ -568,6 +568,90 @@ async function licencas(){
  }
 }
 
+// ===== V105: Funil em kanban (arrastar e soltar entre etapas) =====
+const ETAPAS=['Novo','Em atendimento','Visita agendada','Proposta enviada','Ganho','Perdido','Descartado','Concluído'];
+const atras=d=>{if(!d)return '';const m=Math.round((Date.now()-new Date(d))/60000);return m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d'};
+async function funil(){
+ const p=panel('Funil de clientes');
+ const bar=e('div','','actions');
+ const busca=e('input');busca.placeholder='Buscar nome, telefone ou empreendimento';busca.style.maxWidth='340px';
+ const origem=select([['','Todas as origens']]);origem.style.width='auto';
+ bar.append(busca,origem,button('Atualizar',()=>carregar(),'sec'));
+ const board=e('div','','kanban');
+ p.append(e('p','Arraste o cartão para mudar a etapa. Clique no cartão para ver os detalhes e falar no WhatsApp.','muted'),bar,board);
+ let rows=[];const limite={};
+ async function carregar(){
+  board.replaceChildren(e('p','Carregando clientes...'));
+  const {data,error}=await db.rpc('ci360_funil_listar',{p_empresa:T});
+  if(error){board.replaceChildren(e('p','Não foi possível carregar: '+error.message));return}
+  rows=data||[];
+  const ors=[...new Set(rows.map(r=>r.origem).filter(Boolean))].sort();
+  const atual=origem.value;origem.replaceChildren(new Option('Todas as origens',''),...ors.map(o=>new Option(o,o)));origem.value=ors.includes(atual)?atual:'';
+  desenhar();
+ }
+ async function mover(id,etapa){
+  const r=rows.find(x=>x.id===id);if(!r||r.status===etapa)return;
+  const antes=r.status;r.status=etapa;desenhar();
+  const {error}=await db.rpc('ci360_funil_mover',{p_empresa:T,p_lead:id,p_status:etapa});
+  if(error){r.status=antes;desenhar();aviso('Não foi possível mover: '+error.message)}
+  else aviso(r.nome+' → '+etapa);
+ }
+ function desenhar(){
+  board.replaceChildren();
+  $('indicadores').replaceChildren();
+  metric('Clientes',rows.length);
+  metric('Novos',rows.filter(r=>r.status==='Novo').length);
+  metric('Em andamento',rows.filter(r=>['Em atendimento','Visita agendada','Proposta enviada'].includes(r.status)).length);
+  metric('Ganhos',rows.filter(r=>r.status==='Ganho').length);
+  const termo=busca.value.toLowerCase().trim();
+  const vis=rows.filter(r=>(!origem.value||r.origem===origem.value)&&(!termo||[r.nome,r.telefone,r.empreendimento].join(' ').toLowerCase().includes(termo)));
+  for(const et of ETAPAS){
+   const lista=vis.filter(r=>r.status===et);
+   if(et==='Concluído'&&!lista.length)continue;
+   const col=e('section','','kcol');col.dataset.etapa=et;
+   const head=e('header','','khead');head.append(e('b',et),e('span',String(lista.length),'tag'));col.append(head);
+   const body=e('div','','kbody');
+   col.ondragover=ev=>{ev.preventDefault();col.classList.add('alvo')};
+   col.ondragleave=()=>col.classList.remove('alvo');
+   col.ondrop=ev=>{ev.preventDefault();col.classList.remove('alvo');mover(ev.dataTransfer.getData('text/plain'),et)};
+   const max=limite[et]||40;
+   for(const r of lista.slice(0,max)){
+    const c=e('article','','kcard');c.draggable=true;
+    c.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',r.id);c.classList.add('arrastando')};
+    c.ondragend=()=>c.classList.remove('arrastando');
+    c.append(e('strong',r.nome||'Sem nome'));
+    if(r.empreendimento)c.append(e('small',r.empreendimento));
+    const meta=e('div','','kmeta');
+    meta.append(e('span',r.origem||'—'),e('span',atras(r.ultima_interacao_em||r.criado_em)));
+    c.append(meta);
+    if(r.corretor)c.append(e('small','Corretor: '+r.corretor));
+    if(!r.consentimento)c.append(e('span','Sem autorização de contato','tag tag-alerta'));
+    c.onclick=()=>detalhe(r);
+    body.append(c);
+   }
+   if(lista.length>max)body.append(button('Ver mais '+(lista.length-max),()=>{limite[et]=max+40;desenhar()},'sec'));
+   col.append(body);board.append(col);
+  }
+ }
+ function detalhe(r){
+  const d=e('dialog','','kdlg');
+  d.append(e('h3',r.nome||'Cliente'));
+  const linha=(l,v)=>{if(v){const x=e('p');x.append(e('b',l+': '),document.createTextNode(v));d.append(x)}};
+  linha('WhatsApp',foneTela(r.telefone));linha('Empreendimento',r.empreendimento);linha('Origem',r.origem);
+  linha('Corretor',r.corretor);linha('Chegou em',quando(r.criado_em));linha('Última conversa',quando(r.ultima_interacao_em));
+  linha('Mensagem',r.mensagem);
+  if(!r.consentimento)d.append(e('p','Este cliente não autorizou contato pelo site. Fale só se ele procurar a empresa.','notice'));
+  const et=select(ETAPAS.map(x=>[x,x]));et.value=r.status;et.style.width='auto';
+  const f=e('label','','field');f.append(e('span','Etapa'),et);d.append(f);
+  const acts=e('div','','actions');
+  const zap=e('a','Abrir WhatsApp');zap.className='btn-link';zap.href='https://wa.me/'+String(r.telefone||'').replace(/\D/g,'').replace(/^(?!55)/,'55');zap.target='_blank';zap.rel='noopener';
+  acts.append(button('Salvar etapa',async()=>{await mover(r.id,et.value);d.close()},'ok'),zap,button('Fechar',()=>d.close(),'sec'));
+  d.append(acts);d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+ }
+ busca.oninput=desenhar;origem.onchange=desenhar;
+ await carregar();
+}
+
 function render(){
  $('titulo').textContent=areas[area][1];
  $('breadcrumb').textContent='Central administrativa / '+areas[area][1];
@@ -595,6 +679,7 @@ function render(){
   metric('Agendados',n(x=>x.status==='agendado'));
  }
 
+ if((area==='leads'||area==='comercial')&&tab==='Funil'){funil();return}
  if(area==='leads'||area==='comercial'||area==='ia'){
   metric('Leads cadastrados',counts.leads);
   metric('Consentimentos',counts.consent);
@@ -702,7 +787,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(CARGO==='gerente'?'Gerência':'Administração')+' · V104';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(CARGO==='gerente'?'Gerência':'Administração')+' · V105';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};

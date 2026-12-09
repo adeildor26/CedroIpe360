@@ -84,3 +84,19 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0}
 label.chk input{width:auto}
 label.chk input:disabled+span{color:#176b49;font-weight:600}
 .muted{color:#67788b;font-size:13px}
+
+/* V105 kanban */
+.kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding:12px 2px 6px;align-items:start}
+.kcol{background:#eef3f7;border-radius:10px;padding:8px;min-height:180px;transition:background .15s}
+.kcol.alvo{background:#dcebe4;outline:2px dashed #16845b}
+.khead{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 10px;background:none;border:0}
+.kbody{display:grid;gap:8px}
+.kcard{background:white;border:1px solid #dce4eb;border-radius:8px;padding:10px;cursor:grab;display:grid;gap:4px;font-size:13px}
+.kcard:hover{border-color:#16334e;box-shadow:0 2px 8px #15213a14}
+.kcard.arrastando{opacity:.45}
+.kcard small{color:#67788b}
+.kmeta{display:flex;justify-content:space-between;color:#67788b;font-size:12px}
+.tag-alerta{background:#fff3dc;color:#89550d;justify-self:start}
+.kdlg{border:0;border-radius:12px;width:min(560px,94vw);padding:22px}
+.kdlg::backdrop{background:#10263d99}
+a.btn-link{display:inline-block;padding:9px 13px;border-radius:7px;background:#16845b;color:white;text-decoration:none}
