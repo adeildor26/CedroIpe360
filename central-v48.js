@@ -801,15 +801,17 @@ async function publicacoes(){
   ok.disabled=false;if(r.error){aviso('Não salvou: '+r.error.message);return}aviso('Vídeo salvo. Agora escolha a data e agende.');render()};
  nova.append(f);holder.append(nova);
  // V114: aprovar todos os rascunhos e o sistema escolhe os horários (10h, 14h, 19h)
- const pend=itens.filter(x=>['rascunho','erro','cancelado'].includes(x.status));
- if(pend.length){const bl=e('div','','actions');bl.append(button('Aprovar '+pend.length+' e agendar automático',async()=>{
-   if(!confirm('Aprovar '+pend.length+' vídeo(s)? O sistema confere cada um e agenda nos próximos horários livres (10h, 14h e 19h).'))return;
+ const pend=itens.filter(x=>['rascunho','erro'].includes(x.status));
+ if(pend.length){const bl=e('div','','actions');bl.append(button('Aprovar os '+pend.length+' nas datas marcadas',async()=>{
+   if(!confirm('Aprovar '+pend.length+' vídeo(s)? Cada um sai na data e hora que está marcada nele.'))return;
    const r=await db.rpc('ci360_publicacoes_agendar_lote',{p_empresa:T,p_ids:pend.map(x=>x.id)});
    if(r.error){aviso('Não foi possível: '+r.error.message);return}
    aviso(r.data.agendados+' agendado(s)'+((r.data.falhas||[]).length?' · '+r.data.falhas.length+' com problema (veja no vídeo)':'')+'.');render()},'ok'),
-   e('small','Cada vídeo é conferido antes (arquivo, conexão, Instagram ligado, legenda e hashtags).','muted'));holder.append(bl)}
+   e('small','Assista, confira a data e aprove. Cada vídeo é conferido antes de sair (arquivo, conexão, legenda).','muted'));holder.append(bl)}
  const grid=e('div','','grid pubs');
- for(const it of itens){
+ const velhos=itens.filter(x=>x.status==='cancelado');
+ const mostrar=itens.filter(x=>x.status!=='cancelado').sort((a,b)=>{const o=s=>({rascunho:0,erro:1,agendado:2}[s]??3);return o(a.status)-o(b.status)||String(a.agendado_em||'').localeCompare(String(b.agendado_em||''))});
+ for(const it of mostrar){
   const c=e('article','','panel pub');
   if(it.video_path){const v=e('video');v.src=SUPA_PUB+it.video_path;v.controls=true;v.preload='metadata';v.playsInline=true;c.append(v)}
   const st=ST_PUB[it.status]||[it.status,''];
@@ -831,8 +833,9 @@ async function publicacoes(){
    if(it.agendado_em){const d=new Date(it.agendado_em);quandoIn.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}
    const bar=e('div','','actions');
    const salvar=(status,ag)=>async()=>{const r=await db.rpc('ci360_publicacao_salvar',{p_empresa:T,p_id:it.id,p_titulo:it.titulo,p_legenda:it.legenda,p_video_path:it.video_path,p_canais:it.canais,p_agendado_em:ag,p_status:status});
-    if(r.error){aviso('Não salvou: '+r.error.message);return}aviso(status==='agendado'?'Agendado: o sistema publica sozinho na hora marcada.':'Atualizado.');render()};
-   bar.append(quandoIn,button(it.status==='agendado'?'Mudar horário':'Agendar',()=>{if(!quandoIn.value){aviso('Escolha dia e hora.');return}
+    if(r.error){aviso('Não salvou: '+r.error.message);return}aviso(status==='agendado'?'Aprovado: sai sozinho na data marcada.':'Atualizado.');render()};
+   if(it.status==='rascunho'&&it.agendado_em)c.append(e('small','📅 Sai em '+quando(it.agendado_em)+' — assista e aprove','tag tag-ok'));
+   bar.append(quandoIn,button(it.status==='agendado'?'Mudar horário':'✔ Aprovar',()=>{if(!quandoIn.value){aviso('Escolha dia e hora.');return}
      const d=new Date(quandoIn.value);if(d<new Date(Date.now()-60000)){aviso('Escolha um horário futuro.');return}salvar('agendado',d.toISOString())()},'ok'),
     button('Publicar agora',()=>{if(confirm('Publicar "'+it.titulo+'" agora? Vai para as redes em até 5 minutos.'))salvar('agendado',new Date().toISOString())()},'sec'));
    if(it.status==='agendado')bar.append(button('Cancelar',salvar('cancelado',null),'perigo'));
@@ -840,6 +843,9 @@ async function publicacoes(){
   }
   grid.append(c);
  }
+ if(velhos.length){const dv=e('details','','panel');dv.append(e('summary','Cancelados ('+velhos.length+')'));const gv=e('div','','grid pubs');
+  for(const it of velhos){const c=e('article','','panel pub');if(it.video_path){const v=e('video');v.src=SUPA_PUB+it.video_path;v.controls=true;v.preload='none';v.playsInline=true;c.append(v)}c.append(e('b',it.titulo));gv.append(c)}
+  dv.append(gv);setTimeout(()=>holder.append(dv))}
  if(!itens.length)holder.append(e('p','Nenhum vídeo ainda. A fábrica de vídeos coloca os vídeos aqui automaticamente.','muted'));
  holder.append(grid);
 }
