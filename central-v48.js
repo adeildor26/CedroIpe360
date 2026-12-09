@@ -775,7 +775,7 @@ async function publicacoes(){
  else caixa.append(e('b','Facebook e Instagram não conectados. '),document.createTextNode('Os vídeos ficam em rascunho até conectar.'));
  if(['administrador','diretoria'].includes(CARGO)){caixa.append(document.createTextNode(' '),button(con&&con.ativo?'Reconectar':'Conectar Facebook e Instagram',async()=>{
    const r=await db.rpc('ci360_meta_iniciar',{p_empresa:T});if(r.error){aviso('Não foi possível iniciar: '+r.error.message);return}
-   const q=new URLSearchParams({client_id:cfg.metaAppId||'224847005906267',redirect_uri:location.origin+'/api/meta/retorno',state:r.data,response_type:'code'});
+   const q=new URLSearchParams({client_id:cfg.metaAppId||'2248470059062674',redirect_uri:location.origin+'/api/meta/retorno',state:r.data,response_type:'code'});
    if(cfg.metaConfigId)q.set('config_id',cfg.metaConfigId);else q.set('scope','pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,business_management');
    location.href='https://www.facebook.com/v27.0/dialog/oauth?'+q},con&&con.ativo?'sec':'ok'))}
  holder.append(caixa);
