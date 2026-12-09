@@ -3,6 +3,15 @@ import {createClient} from
 
 // V103: a empresa vem do login (administrador ou gerente), não fica mais fixa na CedroIpê
 let T=null,EMPRESA='',CARGO='';
+// V104: módulos contratados. Cada área do menu depende de um módulo; 'plataforma' = só a administração da CedroIpê
+const PLATAFORMA_ID='b3e02226-6602-4775-8d7a-6155b2c0f993';
+let MODS=new Set(),ADMIN_PLATAFORMA=false;
+const AREA_MOD={administracao:'users_permissions',equipes:'users_permissions',juridico:'documents_contracts',saas:'plataforma',
+ leads:'leads_pipeline',ia:'ai_assistant',comercial:'leads_pipeline',agenda:'tasks_calendar',negociacoes:'real_estate_operations',
+ marketing:'digital_presence',studio:'digital_presence',redes:'digital_presence',conteudo:'reports_dashboard',
+ imoveis:'real_estate_operations',parceiros:'real_estate_operations',mercado:'real_estate_operations',posvenda:'crm',
+ documentos:'documents_contracts',financeiro:'finance',integracoes:'integrations'};
+const liberada=id=>{const m=AREA_MOD[id];if(!m)return true;if(m==='plataforma')return ADMIN_PLATAFORMA;return MODS.has(m)};
 const Q='ci360_v48_homologacao';
 const $=id=>document.getElementById(id);
 const cfg=window.CONFIG||{};
@@ -15,7 +24,7 @@ const groups=[
   ['administracao','Administração Geral','Resumo|Usuários|Permissões|Auditoria'],
   ['equipes','Gestão de Equipes','Corretores|Resumo|Metas|Desempenho'],
   ['juridico','Jurídico e Compliance','Resumo|LGPD|Garantias|Pendências'],
-  ['saas','Gestão SaaS e Assinaturas','Resumo|Imobiliárias|Planos|Cobranças']
+  ['saas','Planos e Licenças','Licenças|Pacotes|Módulos']
  ]],
  ['Comercial e Atendimento',[
   ['leads','Captação de Leads','Resumo|Carteira|Temperatura|Qualificação|Recuperação'],
@@ -99,6 +108,7 @@ function menu(){
   let total=0;
   for(const a of items){
    if(CARGO==='gerente'&&!['equipes'].includes(a[0]))continue;
+   if(!liberada(a[0]))continue;
    if(termo&&!(`${nome} ${a[1]}`.toLowerCase().includes(termo)))continue;
    const b=button(a[1],()=>open(a[0]));
    if(area===a[0])b.className='active';
@@ -111,8 +121,9 @@ function menu(){
  }
 }
 
-function open(id,t='Resumo'){
- area=id;tab=t;menu();render();
+function open(id,t){
+ if(!liberada(id)){aviso('Este módulo não está contratado para '+EMPRESA+'.');return}
+ area=id;tab=t||areas[id][2].split('|')[0];menu();render();
 }
 
 async function count(table,filter){
@@ -457,6 +468,106 @@ async function equipe(){
  await carregar();
 }
 
+// ===== V104: Planos e Licenças (venda por módulo avulso e por pacote) =====
+const brl=v=>v==null||v===''?'a definir':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const numOuNulo=v=>{const t=String(v??'').trim().replace(/\./g,'').replace(',','.');if(!t)return null;const n=Number(t);return Number.isFinite(n)&&n>=0?n:NaN};
+const STATUS=[['teste','Teste grátis'],['ativa','Ativa (em dia)'],['atrasada','Atrasada (ainda liberada)'],['suspensa','Suspensa (bloqueada)'],['cancelada','Cancelada (bloqueada)']];
+let LIC=null;
+async function licencas(){
+ const p=panel('Planos e Licenças');
+ const holder=e('div');p.append(holder);
+ holder.append(e('p','Carregando...'));
+ const {data,error}=await db.rpc('ci360_licencas_painel');
+ if(error){holder.replaceChildren(e('p','Não foi possível carregar: '+error.message));return}
+ LIC=data;holder.replaceChildren();
+ const nomeMod=Object.fromEntries((LIC.modulos||[]).map(m=>[m.code,m.nome]));
+ const recarregar=async msg=>{aviso(msg||'');render()};
+ const chk=(code,checked,disabled)=>{const l=e('label','','chk');const c=e('input');c.type='checkbox';c.value=code;c.checked=checked;c.disabled=!!disabled;l.append(c,e('span',nomeMod[code]||code));return l};
+
+ if(tab==='Módulos'){
+  holder.append(e('p','Preço mensal de cada módulo vendido avulso. Deixe em branco enquanto não definir.'));
+  const t=e('table');const h=t.createTHead().insertRow();for(const c of ['Módulo','Tipo','Para que serve','Preço mensal',''])h.append(e('th',c));
+  const b=t.createTBody();
+  for(const m of LIC.modulos||[]){
+   const tr=b.insertRow();const inp=e('input');inp.inputMode='decimal';inp.placeholder='a definir';inp.value=m.preco??'';inp.style.maxWidth='130px';
+   const td=e('td');td.append(inp);
+   const bt=e('td');bt.append(button('Salvar',async()=>{const v=numOuNulo(inp.value);if(Number.isNaN(v)){aviso('Preço inválido.');return}
+    const r=await db.rpc('ci360_licencas_preco_modulo',{p_modulo:m.code,p_preco:v});aviso(r.error?'Não salvou: '+r.error.message:'Preço de '+m.nome+' salvo.')},'sec'));
+   tr.append(e('td',m.nome),e('td',m.tipo==='universal'?'Base':'Opcional'),e('td',m.descricao||''),td,bt);
+  }
+  const w=e('div','','scroll');w.append(t);holder.append(w);return;
+ }
+
+ if(tab==='Pacotes'){
+  holder.append(e('p','Pacotes juntam vários módulos por um preço. Uma empresa pode ter um pacote e ainda comprar módulos avulsos.'));
+  const lista=[...(LIC.planos||[]),{id:null,nome:'',descricao:'',preco:null,ativo:true,modulos:[]}];
+  const grid=e('div','','grid');
+  for(const pl of lista){
+   const card=e('form','','panel');
+   card.append(e('h3',pl.id?pl.nome:'+ Novo pacote'));
+   const nome=e('input');nome.value=pl.nome;nome.placeholder='Nome do pacote';
+   const preco=e('input');preco.inputMode='decimal';preco.placeholder='a definir';preco.value=pl.preco??'';
+   const desc=e('input');desc.value=pl.descricao||'';desc.placeholder='Descrição curta';
+   const ativo=e('input');ativo.type='checkbox';ativo.checked=pl.ativo!==false;ativo.style.width='auto';
+   field(card,'Nome',nome);field(card,'Preço mensal (R$)',preco);field(card,'Descrição',desc);
+   const box=e('div','','chks');for(const m of LIC.modulos||[])box.append(chk(m.code,(pl.modulos||[]).includes(m.code)));
+   card.append(e('strong','Módulos do pacote'),box);
+   const la=e('label','','chk');la.append(ativo,e('span','Pacote à venda'));card.append(la);
+   const ok=e('button',pl.id?'Salvar pacote':'Criar pacote');ok.type='submit';ok.classList.add('btn-ok');card.append(e('div','','actions'));card.lastChild.append(ok);
+   card.onsubmit=async ev=>{ev.preventDefault();const v=numOuNulo(preco.value);if(Number.isNaN(v)){aviso('Preço inválido.');return}
+    const mods=[...box.querySelectorAll('input:checked')].map(x=>x.value);ok.disabled=true;
+    const r=await db.rpc('ci360_licencas_salvar_pacote',{p_id:pl.id,p_nome:nome.value,p_descricao:desc.value,p_preco:v,p_modulos:mods,p_ativo:ativo.checked});
+    ok.disabled=false;if(r.error){aviso('Não salvou: '+r.error.message);return}await recarregar('Pacote salvo.')};
+   grid.append(card);
+  }
+  holder.append(grid);return;
+ }
+
+ // Licenças por empresa
+ holder.append(e('p','Escolha o pacote de cada empresa e marque os módulos avulsos. O menu e o acesso da empresa mudam na hora. Suspensa ou cancelada bloqueia sem apagar dados.'));
+ for(const emp of LIC.empresas||[]){
+  const card=e('section','','panel');
+  card.append(e('h3',emp.nome+(emp.tipo?' · '+(emp.tipo==='construtora'?'Construtora':'Imobiliária'):'')));
+  if(emp.plataforma){card.append(e('p','Dona da plataforma: todos os módulos liberados, sem cobrança.'));holder.append(card);continue}
+  const a=emp.assinatura||{};
+  const plano=select([['','Sem pacote'],...(LIC.planos||[]).filter(x=>x.ativo||x.id===a.plano_id).map(x=>[x.id,x.nome+' ('+brl(x.preco)+')'])]);plano.value=a.plano_id||'';
+  const st=select(STATUS);st.value=a.status||'teste';
+  const fim=e('input');fim.type='date';if(a.fim)fim.value=String(a.fim).slice(0,10);
+  const pc=e('input');pc.inputMode='decimal';pc.placeholder='preço do pacote';pc.value=a.preco??'';
+  const linha=e('div','','grid');
+  for(const [l,c] of [['Pacote',plano],['Situação',st],['Válido até (vazio = sem prazo)',fim],['Preço combinado (R$)',pc]]){const f=e('label','','field');f.append(e('span',l),c);linha.append(f)}
+  card.append(linha);
+  const doPacote=new Set(((LIC.planos||[]).find(x=>x.id===a.plano_id)||{}).modulos||[]);
+  const extras=new Map((emp.extras||[]).map(x=>[x.code,x]));
+  const box=e('div','','chks');
+  for(const m of LIC.modulos||[]){
+   const noPac=doPacote.has(m.code);const l=chk(m.code,noPac||extras.has(m.code),noPac);
+   if(noPac)l.title='Já vem no pacote';else if(extras.get(m.code)?.origem==='cortesia')l.append(e('small',' (cortesia)'));
+   box.append(l);
+  }
+  card.append(e('strong','Módulos avulsos (os do pacote aparecem marcados e travados)'),box);
+  card.append(e('p','Liberados agora: '+((emp.efetivos||[]).map(c=>nomeMod[c]||c).join(', ')||'nenhum'),'muted'));
+  const salvar=button('Salvar licença',async()=>{
+   salvar.disabled=true;
+   const v=numOuNulo(pc.value);if(Number.isNaN(v)){aviso('Preço inválido.');salvar.disabled=false;return}
+   const fimIso=fim.value?new Date(fim.value+'T23:59:59-03:00').toISOString():null;
+   let r=await db.rpc('ci360_licencas_assinatura',{p_empresa:emp.id,p_plano:plano.value||null,p_status:st.value,p_fim:fimIso,p_preco:v});
+   if(!r.error){
+    for(const c of box.querySelectorAll('input:not(:disabled)')){
+     const tinha=extras.has(c.value);if(tinha===c.checked)continue;
+     r=await db.rpc('ci360_licencas_avulso',{p_empresa:emp.id,p_modulo:c.value,p_ativo:c.checked,p_origem:extras.get(c.value)?.origem||'avulso',p_preco:null,p_fim:null});
+     if(r.error)break;
+    }
+   }
+   salvar.disabled=false;
+   if(r.error){aviso('Não salvou: '+r.error.message);return}
+   await recarregar('Licença de '+emp.nome+' salva.');
+  },'ok');
+  const acts=e('div','','actions');acts.append(salvar);card.append(acts);
+  holder.append(card);
+ }
+}
+
 function render(){
  $('titulo').textContent=areas[area][1];
  $('breadcrumb').textContent='Central administrativa / '+areas[area][1];
@@ -546,6 +657,7 @@ function render(){
   return;
  }
 
+ if(area==='saas'){licencas();return}
  if(area==='equipes'&&(tab==='Corretores'||(CARGO==='gerente'&&tab==='Resumo'))){equipe();return}
 
  if(area==='agenda')metric('Agendamentos CRM',counts.agenda);
@@ -590,12 +702,15 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(CARGO==='gerente'?'Gerência':'Administração')+' · V103';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(CARGO==='gerente'?'Gerência':'Administração')+' · V104';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
   $('refresh').before(s);
  }
+ ADMIN_PLATAFORMA=T===PLATAFORMA_ID&&CARGO==='administrador';
+ const mm=await db.rpc('ci360_meus_modulos',{p_empresa:T});
+ MODS=new Set(mm.data||[]);
  authorized=true;
  $('login').hidden=true;
  $('app').hidden=false;

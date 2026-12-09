@@ -77,3 +77,10 @@ button.btn-perigo{background:white;color:#b3323d;border:1px solid #e9c0c4}
 button.btn-perigo:hover{background:#fdecee}
 .tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;background:#edf1f6;color:#526276}
 .tag-ok{background:#e6f5ed;color:#176b49}
+
+/* V104 licenças */
+.chks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;margin:8px 0 12px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+label.chk input{width:auto}
+label.chk input:disabled+span{color:#176b49;font-weight:600}
+.muted{color:#67788b;font-size:13px}
