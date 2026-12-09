@@ -769,7 +769,16 @@ async function publicacoes(){
  if(error||!data){holder.replaceChildren(e('p','Não foi possível carregar: '+(error?.message||'sem resposta')));return}
  holder.replaceChildren();
  const con=data.conexao;
- holder.append(e('p',con&&con.ativo?('Conectado: Página '+(con.pagina||'—')+' · Instagram '+(con.instagram||'—')+'. Agende e o sistema posta sozinho na hora marcada.'):'Facebook/Instagram ainda não conectados: os vídeos ficam em rascunho até a conexão.',con&&con.ativo?'muted':'notice'));
+ // V113: conexão com um clique (login da Meta); a chave fica guardada no servidor
+ const caixa=e('div',con&&con.ativo?'':'', con&&con.ativo?'panel':'notice');caixa.style.marginTop='0';
+ if(con&&con.ativo){caixa.append(e('b','✅ Conectado'),document.createTextNode(' · Facebook: '+(con.pagina||con.pagina_id||'—')+' · Instagram: '+(con.instagram?'@'+con.instagram:(con.instagram_id?'ligado':'não ligado'))+'. Agende e o sistema posta sozinho.'))}
+ else caixa.append(e('b','Facebook e Instagram não conectados. '),document.createTextNode('Os vídeos ficam em rascunho até conectar.'));
+ if(['administrador','diretoria'].includes(CARGO)){caixa.append(document.createTextNode(' '),button(con&&con.ativo?'Reconectar':'Conectar Facebook e Instagram',async()=>{
+   const r=await db.rpc('ci360_meta_iniciar',{p_empresa:T});if(r.error){aviso('Não foi possível iniciar: '+r.error.message);return}
+   const q=new URLSearchParams({client_id:cfg.metaAppId||'224847005906267',redirect_uri:location.origin+'/api/meta/retorno',state:r.data,response_type:'code'});
+   if(cfg.metaConfigId)q.set('config_id',cfg.metaConfigId);else q.set('scope','pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,business_management');
+   location.href='https://www.facebook.com/v27.0/dialog/oauth?'+q},con&&con.ativo?'sec':'ok'))}
+ holder.append(caixa);
  const itens=data.itens||[];
  const cont=s=>itens.filter(x=>x.status===s).length;
  $('indicadores').replaceChildren();
@@ -1006,7 +1015,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V112';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V113';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
@@ -1018,6 +1027,8 @@ async function entrar(){
  authorized=true;
  $('login').hidden=true;
  $('app').hidden=false;
+ if(location.hash.startsWith('#meta=ok')){const pg=decodeURIComponent((location.hash.match(/pagina=([^&]*)/)||[])[1]||'');history.replaceState(null,'',location.pathname);
+  if(liberada('redes')){area='redes';tab='Publicações'}setTimeout(()=>aviso('Facebook e Instagram conectados'+(pg?' ('+pg+')':'')+'. Já pode agendar as publicações.'),400)}
  if(!liberada(area)){const prim=groups.flatMap(g=>g[1]).find(a=>liberada(a[0]));if(prim){area=prim[0];tab=prim[2].split('|')[0]}}
  menu();await refresh();
 }

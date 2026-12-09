@@ -8,6 +8,7 @@ window.CONFIG = {
   responsavel: 'Adeildo',
   supabaseUrl: 'https://wrumtnnumqnchbrjagil.supabase.co', // Ex.: https://projeto.supabase.co
   supabaseAnonKey: 'sb_publishable_C06NhqTYVXrkv0a3yh7Rtg_N-V2AYwV', // Chave pública (anon/publishable), NÃO service_role
+  metaAppId: '224847005906267', // App público da Meta (CedroIpê 360). A chave secreta fica só no Cloudflare (META_APP_SECRET).
   googleAnalyticsId: '',
   googleAdsId: '',
   googleAdsConversionLabel: '',
