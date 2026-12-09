@@ -41,7 +41,7 @@ const groups=[
  ]],
  ['Marketing e Divulgação',[
   ['marketing','Marketing e Campanhas','Resumo|Criar campanha|Campanhas|Aprovações|Agenda|Tráfego pago'],
-  ['studio','Studio de Vídeos','Resumo|Criar roteiro|Biblioteca|Produção|Aprovações|Agenda'],
+  ['studio','Studio de Vídeos','Criar vídeos|Resumo|Criar roteiro|Biblioteca|Produção|Aprovações|Agenda'],
   ['redes','Redes Sociais','Publicações|Resumo|Facebook|Instagram|WhatsApp|YouTube|TikTok|Pinterest|Interações|Agenda'],
   ['conteudo','Inteligência de Conteúdo','Resumo|Orgânico|Cliques|Retenção|Interações|Conversões']
  ]],
@@ -821,6 +821,52 @@ async function publicacoes(){
  holder.append(grid);
 }
 
+// ===== V112: Criar vídeos pela Central (fábrica com a Íris) =====
+async function fabrica(){
+ const p=panel('Criar vídeos com a Íris');
+ p.append(e('p','Escolha até 5 empreendimentos e as durações. A fábrica monta os Reels verticais com fotos reais, narração e legenda, e coloca tudo em Redes Sociais > Publicações para você conferir e agendar. Cada vídeo leva cerca de 1 a 2 minutos.','muted'));
+ const st=e('div');p.append(st);
+ const desenharStatus=async()=>{
+  const r=await db.rpc('ci360_fabrica_status',{p_empresa:T});
+  st.replaceChildren();
+  for(const ped of (r.data||[]).slice(0,3)){
+   const nomes={pendente:'Na fila (começa em até 2 min)',gerando:'Gerando vídeos…',pronto:'Pronto',erro:'Erro'};
+   const box=e('div','','notice');box.append(e('b','Lote de '+quando(ped.criado_em)+': '+(nomes[ped.status]||ped.status)),
+    document.createTextNode(' · '+(ped.status==='pronto'?ped.gerados+' de '+ped.total+' vídeos':ped.total+' vídeos')+(ped.erro?' · '+ped.erro:'')));
+   if(ped.status==='pronto')box.append(document.createTextNode(' '),button('Ver em Publicações',()=>open('redes','Publicações'),'sec'));
+   st.append(box);
+  }
+  return (r.data||[]).some(x=>['pendente','gerando'].includes(x.status));
+ };
+ const ativo=await desenharStatus();
+ const {data:imv,error}=await db.rpc('ci360_fabrica_imoveis',{p_empresa:T});
+ if(error){p.append(e('p','Não foi possível carregar: '+error.message));return}
+ const f=e('form');
+ f.append(e('strong','Empreendimentos (até 5)'));
+ const box=e('div','','chks');
+ for(const i of (imv||[]).filter(x=>x.fotos>=3)){const l=e('label','','chk');const c=e('input');c.type='checkbox';c.value=i.id;c.style.width='auto';
+  c.onchange=()=>{if(box.querySelectorAll('input:checked').length>5){c.checked=false;aviso('Escolha no máximo 5.')}};
+  l.append(c,e('span',i.titulo+' · '+(i.bairro||'')+' ('+i.fotos+' fotos)'));box.append(l)}
+ if(!box.childElementCount)box.append(e('p','Nenhum empreendimento com fotos suficientes (mínimo 3).','muted'));
+ f.append(box,e('strong','Durações'));
+ const dur=e('div','','chks');for(const d of [10,20,30]){const l=e('label','','chk');const c=e('input');c.type='checkbox';c.value=d;c.checked=true;c.style.width='auto';l.append(c,e('span',d+' segundos'));dur.append(l)}
+ f.append(dur);
+ const dist=select([['alternar','Dividir: metade Facebook, metade Instagram'],['ambos','Cada vídeo no Facebook e no Instagram'],['facebook','Só Facebook'],['instagram','Só Instagram']]);
+ field(f,'Onde postar',dist);
+ const resumo=e('p','','muted');const calc=()=>{const n=box.querySelectorAll('input:checked').length*dur.querySelectorAll('input:checked').length;resumo.textContent=n?n+' vídeos serão gerados.':''};
+ f.addEventListener('change',calc);f.append(resumo);
+ const ok=e('button','Gerar vídeos');ok.type='submit';ok.classList.add('btn-ok');ok.disabled=ativo;f.append(ok);
+ if(ativo)f.append(e('p','Já há um lote em andamento. Aguarde terminar para pedir outro.','muted'));
+ f.onsubmit=async ev=>{ev.preventDefault();
+  const ids=[...box.querySelectorAll('input:checked')].map(x=>x.value),ds=[...dur.querySelectorAll('input:checked')].map(x=>+x.value);
+  if(!ids.length||!ds.length){aviso('Escolha empreendimentos e durações.');return}
+  ok.disabled=true;const r=await db.rpc('ci360_fabrica_pedir',{p_empresa:T,p_imoveis:ids,p_duracoes:ds,p_distribuicao:dist.value});
+  if(r.error){ok.disabled=false;aviso('Não foi possível pedir: '+r.error.message);return}
+  aviso('Pedido feito! A fábrica começa em até 2 minutos. Esta tela se atualiza sozinha.');render()};
+ p.append(f);
+ if(ativo){const t=setInterval(async()=>{if(area!=='studio'||tab!=='Criar vídeos'){clearInterval(t);return}if(!(await desenharStatus())){clearInterval(t);render()}},20000)}
+}
+
 function render(){
  $('titulo').textContent=areas[area][1];
  $('breadcrumb').textContent='Central administrativa / '+areas[area][1];
@@ -836,6 +882,7 @@ function render(){
  }
 
  if(area==='redes'&&tab==='Publicações'){publicacoes();return}
+ if(area==='studio'&&tab==='Criar vídeos'){fabrica();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
@@ -959,7 +1006,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V111';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V112';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
