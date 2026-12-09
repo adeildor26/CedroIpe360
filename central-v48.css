@@ -100,3 +100,22 @@ label.chk input:disabled+span{color:#176b49;font-weight:600}
 .kdlg{border:0;border-radius:12px;width:min(560px,94vw);padding:22px}
 .kdlg::backdrop{background:#10263d99}
 a.btn-link{display:inline-block;padding:9px 13px;border-radius:7px;background:#16845b;color:white;text-decoration:none}
+
+/* V106 tela inteligente */
+.kpi small{display:block;margin-top:6px;font-size:12px}
+.kpi small.up{color:#176b49}.kpi small.down{color:#b3323d}
+.alertas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.alerta{border:1px solid #dce4eb;border-radius:10px;padding:12px;display:grid;gap:4px;background:#fafcfd}
+.alerta strong{font-size:26px;color:#8a9aab}
+.alerta.ativo{border-color:#e7c27a;background:#fff8ea}.alerta.ativo strong{color:#a5600b}
+.alerta small{color:#67788b}
+.alerta button{justify-self:start;margin-top:4px}
+svg.chart{width:100%;height:auto}
+svg.chart .bar{fill:#16845b}svg.chart .bar:hover{fill:#0f5e41}
+svg.chart .grid{stroke:#e5ebf0}svg.chart .ax{font-size:11px;fill:#67788b}
+.hbars{display:grid;gap:8px}
+.hbar{display:grid;grid-template-columns:minmax(90px,38%) 1fr 36px;gap:8px;align-items:center;font-size:13px}
+.hbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trilho{background:#eef3f7;border-radius:6px;height:12px;overflow:hidden}
+.trilho i{display:block;height:100%;background:#16334e;border-radius:6px}
+.hbar b{text-align:right}

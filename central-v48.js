@@ -11,7 +11,9 @@ const AREA_MOD={administracao:'users_permissions',equipes:'users_permissions',ju
  marketing:'digital_presence',studio:'digital_presence',redes:'digital_presence',conteudo:'reports_dashboard',
  imoveis:'real_estate_operations',parceiros:'real_estate_operations',mercado:'real_estate_operations',posvenda:'crm',
  documentos:'documents_contracts',financeiro:'finance',integracoes:'integrations'};
-const liberada=id=>{const m=AREA_MOD[id];if(!m)return true;if(m==='plataforma')return ADMIN_PLATAFORMA;return MODS.has(m)};
+// V106: o que cada cargo vê (além do módulo contratado)
+const CARGO_AREAS={gerente:['executivo','equipes','leads','comercial','agenda','negociacoes','ia','conteudo']};
+const liberada=id=>{if(CARGO_AREAS[CARGO]&&!CARGO_AREAS[CARGO].includes(id))return false;const m=AREA_MOD[id];if(!m)return true;if(m==='plataforma')return ADMIN_PLATAFORMA;return MODS.has(m)};
 const Q='ci360_v48_homologacao';
 const $=id=>document.getElementById(id);
 const cfg=window.CONFIG||{};
@@ -101,13 +103,12 @@ function metric(label,value){
 function menu(){
  $('menu').replaceChildren();
  const termo=$('buscaMenu').value.toLowerCase();
- if(CARGO!=='gerente')$('menu').append(button('Painel Executivo',()=>open('executivo')));
+ if(liberada('executivo'))$('menu').append(button('Painel Executivo',()=>open('executivo')));
  for(const [nome,items] of groups){
   const d=e('details');
   d.append(e('summary',nome));
   let total=0;
   for(const a of items){
-   if(CARGO==='gerente'&&!['equipes'].includes(a[0]))continue;
    if(!liberada(a[0]))continue;
    if(termo&&!(`${nome} ${a[1]}`.toLowerCase().includes(termo)))continue;
    const b=button(a[1],()=>open(a[0]));
@@ -652,6 +653,69 @@ async function funil(){
  await carregar();
 }
 
+// ===== V106: Tela inteligente (bater o olho): números com comparação, gráficos e alertas =====
+let PERIODO=30;
+const NS='http://www.w3.org/2000/svg';
+const svg=(tag,at={})=>{const n=document.createElementNS(NS,tag);for(const k in at)n.setAttribute(k,at[k]);return n};
+function kpiCard(label,valor,antes,dica){
+ const c=e('div','','kpi');c.append(e('span',label),e('strong',valor==null?'—':String(valor)));
+ if(antes!=null&&valor!=null){const dlt=valor-antes;const pct=antes?Math.round(dlt/antes*100):null;
+  const t=dlt===0?'igual ao período anterior':(dlt>0?'▲ ':'▼ ')+Math.abs(dlt)+(pct!=null?' ('+Math.abs(pct)+'%)':'')+' vs período anterior';
+  c.append(e('small',t,dlt>0?'up':dlt<0?'down':'muted'))}
+ else if(dica)c.append(e('small',dica,'muted'));
+ $('indicadores').append(c);
+}
+function graficoDias(serie){
+ const W=760,H=180,pad=24,max=Math.max(1,...serie.map(x=>x.n)),bw=(W-pad*2)/serie.length;
+ const g=svg('svg',{viewBox:`0 0 ${W} ${H+24}`,class:'chart',role:'img','aria-label':'Clientes novos por dia'});
+ for(const f of [0,.5,1]){const y=H-(H-pad)*f;g.append(svg('line',{x1:pad,x2:W-pad,y1:y,y2:y,class:'grid'}));
+  const t=svg('text',{x:2,y:y+4,class:'ax'});t.textContent=Math.round(max*f);g.append(t)}
+ serie.forEach((x,i)=>{const h=(H-pad)*x.n/max;const r=svg('rect',{x:pad+i*bw+2,y:H-h,width:Math.max(2,bw-4),height:h,rx:3,class:'bar'});
+  const tt=svg('title');tt.textContent=x.dia.split('-').reverse().join('/')+': '+x.n+' cliente(s)';r.append(tt);g.append(r);
+  const passo=Math.ceil(serie.length/8);if(i%passo===0&&serie.length-1-i>=passo/2||i===serie.length-1){const t=svg('text',{x:pad+i*bw+bw/2,y:H+16,class:'ax','text-anchor':'middle'});t.textContent=x.dia.slice(8)+'/'+x.dia.slice(5,7);g.append(t)}});
+ return g;
+}
+function barras(itens,vazio){
+ const box=e('div','','hbars');
+ if(!itens.length){box.append(e('p',vazio,'muted'));return box}
+ const max=Math.max(...itens.map(x=>x.n));
+ for(const x of itens){const r=e('div','','hbar');r.append(e('span',x.nome));const tr=e('div','','trilho');const b=e('i');b.style.width=Math.max(3,x.n/max*100)+'%';tr.append(b);r.append(tr,e('b',String(x.n)));box.append(r)}
+ return box;
+}
+async function painelInteligente(){
+ const topo=e('div','','actions');topo.style.margin='0 0 6px';
+ for(const d of [7,30,90])topo.append(button(d+' dias',()=>{PERIODO=d;render()},PERIODO===d?'':'sec'));
+ $('conteudo').append(topo);
+ const {data,error}=await db.rpc('ci360_painel_inteligente',{p_empresa:T,p_dias:PERIODO});
+ if(error){panel('Painel').append(e('p','Não foi possível carregar: '+error.message));return}
+ const n=data.numeros||{},a=data.atencao||{};
+ kpiCard('Clientes novos',n.novos,n.novos_antes);
+ kpiCard('Conversas no período',n.conversas,n.conversas_antes);
+ kpiCard('Em andamento',n.em_andamento,null,'atendimento, visita ou proposta');
+ kpiCard('Vendas (Ganho)',n.ganhos,n.ganhos_antes);
+ kpiCard('1ª resposta (média)',n.resposta_media_min==null?null:n.resposta_media_min+' min',null,n.resposta_media_min==null?'sem dados no período':'tempo até a 1ª resposta');
+ // Precisa de atenção
+ const at=panel('Precisa de atenção agora');
+ const grid=e('div','','alertas');
+ const alerta=(qtd,titulo,texto,acao)=>{const c=e('article','','alerta'+(qtd>0?' ativo':''));c.append(e('strong',String(qtd??0)),e('b',titulo),e('small',texto));
+  if(qtd>0&&acao)c.append(button('Ver no funil',acao,'sec'));grid.append(c)};
+ const irFunil=()=>open('leads','Funil');
+ alerta(a.sem_resposta_24h,'Sem resposta há +24h','Clientes novos que autorizaram contato e ninguém respondeu.',irFunil);
+ alerta(a.parados_7d,'Parados há +7 dias','Em atendimento, visita ou proposta sem conversa recente.',irFunil);
+ alerta(a.contato_vencido,'Retorno vencido','Data de próximo contato já passou.',irFunil);
+ alerta(a.sem_autorizacao,'Sem autorização','Novos sem consentimento: só fale se ele procurar a empresa.',null);
+ at.append(grid);
+ const g1=panel('Clientes novos por dia · últimos '+data.dias+' dias');g1.append(graficoDias(data.por_dia||[]));
+ const dois=e('div','','grid');
+ const etapas=Object.entries(data.por_etapa||{}).map(([nome,n])=>({nome,n})).sort((x,y)=>ETAPAS.indexOf(x.nome)-ETAPAS.indexOf(y.nome));
+ for(const [t,it,v] of [['Funil por etapa',etapas,'Sem clientes.'],['De onde vêm (período)',data.por_origem||[],'Sem clientes no período.'],['Distribuição por corretor (período)',data.por_corretor||[],'Nenhum cliente distribuído pelo rodízio no período.']]){
+  const pp=e('section','','panel');pp.append(e('h2',t),barras(it,v));dois.append(pp)}
+ $('conteudo').append(dois);
+ const ac=panel('Acesso rápido');const bar=e('div','','actions');
+ for(const id of ['leads','equipes','marketing','imoveis','saas','integracoes'])if(liberada(id))bar.append(button(areas[id][1],()=>open(id),'sec'));
+ ac.append(bar);
+}
+
 function render(){
  $('titulo').textContent=areas[area][1];
  $('breadcrumb').textContent='Central administrativa / '+areas[area][1];
@@ -668,6 +732,7 @@ function render(){
 
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
+ if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
  if(area==='executivo'){
   metric('Leads',counts.leads);
   metric('Empreendimentos',catalogOK?catalog.length:null);
@@ -787,7 +852,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(CARGO==='gerente'?'Gerência':'Administração')+' · V105';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(CARGO==='gerente'?'Gerência':'Administração')+' · V106';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
@@ -799,7 +864,6 @@ async function entrar(){
  authorized=true;
  $('login').hidden=true;
  $('app').hidden=false;
- if(CARGO==='gerente'){area='equipes';tab='Corretores'}
  menu();await refresh();
 }
 
