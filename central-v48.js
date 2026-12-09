@@ -42,7 +42,7 @@ const groups=[
  ['Marketing e Divulgação',[
   ['marketing','Marketing e Campanhas','Resumo|Criar campanha|Campanhas|Aprovações|Agenda|Tráfego pago'],
   ['studio','Studio de Vídeos','Resumo|Criar roteiro|Biblioteca|Produção|Aprovações|Agenda'],
-  ['redes','Redes Sociais','Resumo|Facebook|Instagram|WhatsApp|YouTube|TikTok|Pinterest|Interações|Agenda'],
+  ['redes','Redes Sociais','Publicações|Resumo|Facebook|Instagram|WhatsApp|YouTube|TikTok|Pinterest|Interações|Agenda'],
   ['conteudo','Inteligência de Conteúdo','Resumo|Orgânico|Cliques|Retenção|Interações|Conversões']
  ]],
  ['Operações Imobiliárias',[
@@ -758,6 +758,69 @@ async function telaInteligente(k){
  if(caixa.childElementCount)$('conteudo').append(caixa);
 }
 
+// ===== V111: Publicações automáticas (Facebook e Instagram) =====
+const SUPA_PUB='https://wrumtnnumqnchbrjagil.supabase.co/storage/v1/object/public/ci360-publicacoes/';
+const ST_PUB={rascunho:['Rascunho',''],agendado:['Agendado','tag-ok'],publicando:['Publicando…','tag-alerta'],aguardando_instagram:['Instagram processando…','tag-alerta'],
+ publicado:['Publicado','tag-ok'],parcial:['Publicado em parte','tag-alerta'],erro:['Erro','tag-erro'],cancelado:['Cancelado','']};
+async function publicacoes(){
+ const p=panel('Publicações automáticas');
+ const holder=e('div');p.append(holder);holder.append(e('p','Carregando...'));
+ const {data,error}=await db.rpc('ci360_publicacoes_listar',{p_empresa:T});
+ if(error||!data){holder.replaceChildren(e('p','Não foi possível carregar: '+(error?.message||'sem resposta')));return}
+ holder.replaceChildren();
+ const con=data.conexao;
+ holder.append(e('p',con&&con.ativo?('Conectado: Página '+(con.pagina||'—')+' · Instagram '+(con.instagram||'—')+'. Agende e o sistema posta sozinho na hora marcada.'):'Facebook/Instagram ainda não conectados: os vídeos ficam em rascunho até a conexão.',con&&con.ativo?'muted':'notice'));
+ const itens=data.itens||[];
+ const cont=s=>itens.filter(x=>x.status===s).length;
+ $('indicadores').replaceChildren();
+ for(const [l,v] of [['Rascunhos',cont('rascunho')],['Agendados',cont('agendado')],['Publicados',cont('publicado')+cont('parcial')],['Com erro',cont('erro')]])metric(l,v);
+ // novo vídeo
+ const nova=e('details','','panel');nova.append(e('summary','+ Subir vídeo para publicar'));
+ const f=e('form');const tit=e('input');tit.required=true;tit.placeholder='Título interno';const leg=e('textarea');leg.placeholder='Legenda do post';
+ const arq=e('input');arq.type='file';arq.accept='video/mp4,video/quicktime';arq.required=true;
+ const cf=e('input');cf.type='checkbox';cf.checked=true;cf.style.width='auto';const ci=e('input');ci.type='checkbox';ci.checked=true;ci.style.width='auto';
+ field(f,'Título',tit);field(f,'Legenda',leg);field(f,'Vídeo (MP4 vertical, até 50 MB)',arq);
+ const ch=e('div','','chks');const l1=e('label','','chk');l1.append(cf,e('span','Facebook'));const l2=e('label','','chk');l2.append(ci,e('span','Instagram (Reels)'));ch.append(l1,l2);f.append(ch);
+ const ok=e('button','Salvar como rascunho');ok.type='submit';ok.classList.add('btn-ok');f.append(ok);
+ f.onsubmit=async ev=>{ev.preventDefault();const file=arq.files[0];if(!file)return;if(file.size>52428800){aviso('Vídeo maior que 50 MB.');return}
+  ok.disabled=true;aviso('Enviando vídeo...');
+  const path=T+'/'+crypto.randomUUID()+'.'+(file.name.split('.').pop()||'mp4').toLowerCase();
+  const up=await db.storage.from('ci360-publicacoes').upload(path,file,{contentType:file.type||'video/mp4'});
+  if(up.error){ok.disabled=false;aviso('Falha no envio: '+up.error.message);return}
+  const canais=[cf.checked&&'facebook',ci.checked&&'instagram'].filter(Boolean);
+  const r=await db.rpc('ci360_publicacao_salvar',{p_empresa:T,p_id:null,p_titulo:tit.value,p_legenda:leg.value,p_video_path:path,p_canais:canais,p_agendado_em:null,p_status:'rascunho'});
+  ok.disabled=false;if(r.error){aviso('Não salvou: '+r.error.message);return}aviso('Vídeo salvo. Agora escolha a data e agende.');render()};
+ nova.append(f);holder.append(nova);
+ const grid=e('div','','grid pubs');
+ for(const it of itens){
+  const c=e('article','','panel pub');
+  if(it.video_path){const v=e('video');v.src=SUPA_PUB+it.video_path;v.controls=true;v.preload='metadata';v.playsInline=true;c.append(v)}
+  const st=ST_PUB[it.status]||[it.status,''];
+  const h=e('div','','kmeta');h.append(e('b',it.titulo),e('span',st[0],'tag '+st[1]));c.append(h);
+  c.append(e('small',(it.canais||[]).map(x=>x==='facebook'?'Facebook':'Instagram').join(' + ')+(it.agendado_em?' · '+quando(it.agendado_em):''),'muted'));
+  const lg=e('details');lg.append(e('summary','Legenda'));const pre=e('p',it.legenda||'(sem legenda)');pre.style.whiteSpace='pre-wrap';lg.append(pre);c.append(lg);
+  if(it.erro)c.append(e('p',it.erro,'notice'));
+  const res=it.resultado||{};
+  if(res.facebook?.id)c.append(e('small','Facebook: post '+res.facebook.id,'muted'));
+  if(res.instagram?.id)c.append(e('small','Instagram: post '+res.instagram.id,'muted'));
+  if(['rascunho','erro','cancelado','agendado'].includes(it.status)){
+   const quandoIn=e('input');quandoIn.type='datetime-local';
+   if(it.agendado_em){const d=new Date(it.agendado_em);quandoIn.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}
+   const bar=e('div','','actions');
+   const salvar=(status,ag)=>async()=>{const r=await db.rpc('ci360_publicacao_salvar',{p_empresa:T,p_id:it.id,p_titulo:it.titulo,p_legenda:it.legenda,p_video_path:it.video_path,p_canais:it.canais,p_agendado_em:ag,p_status:status});
+    if(r.error){aviso('Não salvou: '+r.error.message);return}aviso(status==='agendado'?'Agendado: o sistema publica sozinho na hora marcada.':'Atualizado.');render()};
+   bar.append(quandoIn,button(it.status==='agendado'?'Mudar horário':'Agendar',()=>{if(!quandoIn.value){aviso('Escolha dia e hora.');return}
+     const d=new Date(quandoIn.value);if(d<new Date(Date.now()-60000)){aviso('Escolha um horário futuro.');return}salvar('agendado',d.toISOString())()},'ok'),
+    button('Publicar agora',()=>{if(confirm('Publicar "'+it.titulo+'" agora? Vai para as redes em até 5 minutos.'))salvar('agendado',new Date().toISOString())()},'sec'));
+   if(it.status==='agendado')bar.append(button('Cancelar',salvar('cancelado',null),'perigo'));
+   c.append(bar);
+  }
+  grid.append(c);
+ }
+ if(!itens.length)holder.append(e('p','Nenhum vídeo ainda. A fábrica de vídeos coloca os vídeos aqui automaticamente.','muted'));
+ holder.append(grid);
+}
+
 function render(){
  $('titulo').textContent=areas[area][1];
  $('breadcrumb').textContent='Central administrativa / '+areas[area][1];
@@ -772,6 +835,7 @@ function render(){
   $('submenus').append(b);
  }
 
+ if(area==='redes'&&tab==='Publicações'){publicacoes();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
@@ -895,7 +959,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V108';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V111';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
