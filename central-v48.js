@@ -847,7 +847,7 @@ async function publicacoes(){
 // ===== V112: Criar vídeos pela Central (fábrica com a Íris) =====
 async function fabrica(){
  const p=panel('Criar vídeos com a Íris');
- p.append(e('p','Escolha até 5 empreendimentos e as durações. A fábrica monta os Reels verticais com fotos reais, narração e legenda, e coloca tudo em Redes Sociais > Publicações para você conferir e agendar. Cada vídeo leva cerca de 1 a 2 minutos.','muted'));
+ p.append(e('p','Escolha até 5 empreendimentos e as durações. A fábrica monta os Reels verticais com fotos reais, narração e legenda, e coloca tudo em Redes Sociais > Publicações para você conferir e agendar. Cada vídeo leva de 3 a 15 minutos; a fábrica faz um por vez. Os prontos já aparecem em Publicações enquanto os outros são gerados.','muted'));
  const st=e('div');p.append(st);
  const desenharStatus=async()=>{
   const r=await db.rpc('ci360_fabrica_status',{p_empresa:T});
@@ -855,8 +855,8 @@ async function fabrica(){
   for(const ped of (r.data||[]).slice(0,3)){
    const nomes={pendente:'Na fila (começa em até 2 min)',gerando:'Gerando vídeos…',pronto:'Pronto',erro:'Erro'};
    const box=e('div','','notice');box.append(e('b','Lote de '+quando(ped.criado_em)+': '+(nomes[ped.status]||ped.status)),
-    document.createTextNode(' · '+(ped.status==='pronto'?ped.gerados+' de '+ped.total+' vídeos':ped.total+' vídeos')+(ped.erro?' · '+ped.erro:'')));
-   if(ped.status==='pronto')box.append(document.createTextNode(' '),button('Ver em Publicações',()=>open('redes','Publicações'),'sec'));
+    document.createTextNode(' · '+(ped.prontos??ped.gerados??0)+' de '+ped.total+' vídeos prontos'+(ped.ultimo&&ped.status!=='pronto'?' · último às '+new Date(ped.ultimo).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')+(ped.erro?' · '+ped.erro:'')));
+   if(ped.prontos>0||ped.status==='pronto')box.append(document.createTextNode(' '),button('Ver em Publicações',()=>open('redes','Publicações'),'sec'));
    st.append(box);
   }
   return (r.data||[]).some(x=>['pendente','gerando'].includes(x.status));
