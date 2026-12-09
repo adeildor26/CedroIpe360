@@ -12,7 +12,11 @@ const AREA_MOD={administracao:'users_permissions',equipes:'users_permissions',ju
  imoveis:'real_estate_operations',parceiros:'real_estate_operations',mercado:'real_estate_operations',posvenda:'crm',
  documentos:'documents_contracts',financeiro:'finance',integracoes:'integrations'};
 // V106: o que cada cargo vê (além do módulo contratado)
-const CARGO_AREAS={gerente:['executivo','equipes','leads','comercial','agenda','negociacoes','ia','conteudo']};
+const CARGO_AREAS={
+ superintendencia:['executivo','equipes','leads','comercial','agenda','negociacoes','ia','conteudo','imoveis','marketing','redes'],
+ gerente:['executivo','equipes','leads','comercial','agenda','negociacoes','ia','conteudo','imoveis'],
+ corretor:['executivo','leads','agenda','imoveis']};
+const NOME_CARGO={administrador:'Administração',diretoria:'Diretoria',superintendencia:'Superintendência',gerente:'Gerência',corretor:'Corretor'};
 const liberada=id=>{if(CARGO_AREAS[CARGO]&&!CARGO_AREAS[CARGO].includes(id))return false;const m=AREA_MOD[id];if(!m)return true;if(m==='plataforma')return ADMIN_PLATAFORMA;return MODS.has(m)};
 const Q='ci360_v48_homologacao';
 const $=id=>document.getElementById(id);
@@ -127,6 +131,7 @@ function open(id,t){
  area=id;tab=t||areas[id][2].split('|')[0];menu();render();
 }
 
+let MEUS_IMOVEIS=null;
 async function count(table,filter){
  try{
   let q=db.from(table).select('id',{count:'exact',head:true})
@@ -170,6 +175,8 @@ async function refresh(){
    const data=await res.json();
    if(!Array.isArray(data))throw Error('Formato inválido');
    catalog=data;catalogOK=true;
+   // V108: corretor vê só os imóveis da carteira dele
+   if(CARGO==='corretor'){const m=await db.rpc('ci360_meus_imoveis',{p_empresa:T});MEUS_IMOVEIS=new Set((m.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]));catalog=catalog.filter(i=>MEUS_IMOVEIS.has(String(i.id)))}
   }catch{}
   await loadQueue();
  }finally{
@@ -888,7 +895,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(CARGO==='gerente'?'Gerência':'Administração')+' · V107';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V108';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
