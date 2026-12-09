@@ -1,12 +1,9 @@
 {
  "arena-kazzas-itaquera-3": [
   {
-   "arq": "mapa.jpg",
-   "categoria": "06-Mapa"
-  },
-  {
-   "arq": "perto.jpg",
-   "categoria": "07-Perto"
+   "arq": "ia-mapa.jpg",
+   "categoria": "06-Mapa",
+   "ia": true
   },
   {
    "arq": "ponto-metro.jpg",
@@ -15,16 +12,32 @@
    "dist": "em frente (2 min a pé)"
   },
   {
-   "arq": "ponto-shopping.jpg",
+   "arq": "ia-shopping.jpg",
    "categoria": "08-Ponto-shopping",
+   "ia": true,
    "nome": "Shopping Metrô Itaquera",
    "dist": "em frente"
   },
   {
-   "arq": "ponto-parque.jpg",
+   "arq": "ia-parque.jpg",
    "categoria": "08-Ponto-parque",
+   "ia": true,
    "nome": "Parque do Carmo",
    "dist": "a 4,9 km"
+  },
+  {
+   "arq": "ia-mapa2.jpg",
+   "categoria": "06-Mapa2",
+   "ia": true
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ia-familia.jpg",
+   "categoria": "09-Familia",
+   "ia": true
   }
  ],
  "kazzas-vila-das-merces": [
