@@ -716,6 +716,41 @@ async function painelInteligente(){
  ac.append(bar);
 }
 
+// ===== V107: motor das telas inteligentes (um formato para todas as áreas) =====
+const TELA={'ia|Resumo':'ia','ia|SLA':'ia','agenda|Resumo':'agenda','negociacoes|Resumo':'negociacoes','imoveis|Resumo':'imoveis',
+ 'marketing|Resumo':'marketing','marketing|Tráfego pago':'marketing','redes|Resumo':'marketing','conteudo|*':'marketing',
+ 'equipes|Resumo':'equipes','equipes|Desempenho':'equipes','documentos|Resumo':'documentos','juridico|Resumo':'documentos',
+ 'financeiro|Resumo':'financeiro','leads|Resumo':'leads','leads|Temperatura':'leads','leads|Recuperação':'leads','comercial|Resumo':'leads','comercial|Conversões':'leads'};
+const fmt=(v,f)=>v==null?null:f==='brl'?Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):f==='pct'?String(v).replace('.',',')+'%':f==='min'?v+' min':Number(v).toLocaleString('pt-BR');
+async function telaInteligente(k){
+ const topo=e('div','','actions');topo.style.margin='0 0 6px';
+ for(const d of [7,30,90])topo.append(button(d+' dias',()=>{PERIODO=d;render()},PERIODO===d?'':'sec'));
+ $('conteudo').append(topo);
+ const {data,error}=await db.rpc('ci360_tela',{p_empresa:T,p_area:k,p_dias:PERIODO});
+ if(error){panel('Painel').append(e('p','Não foi possível carregar: '+error.message));return}
+ for(const n of data.numeros||[]){
+  const c=e('div','','kpi');c.append(e('span',n.rotulo),e('strong',fmt(n.valor,n.formato)??'—'));
+  if(n.antes!=null&&n.valor!=null){const dlt=Number(n.valor)-Number(n.antes);const pct=Number(n.antes)?Math.round(dlt/Number(n.antes)*100):null;
+   c.append(e('small',dlt===0?'igual ao período anterior':(dlt>0?'▲ ':'▼ ')+fmt(Math.abs(dlt),n.formato)+(pct!=null?' ('+Math.abs(pct)+'%)':'')+' vs período anterior',dlt>0?'up':dlt<0?'down':'muted'))}
+  else if(n.dica)c.append(e('small',n.dica,'muted'));
+  $('indicadores').append(c);
+ }
+ if((data.alertas||[]).length){
+  const at=panel('Precisa de atenção agora');const grid=e('div','','alertas');
+  for(const a of data.alertas){const c=e('article','','alerta'+(a.qtd>0?' ativo':''));c.append(e('strong',String(a.qtd??0)),e('b',a.titulo),e('small',a.texto));
+   if(a.qtd>0&&a.ir&&liberada(a.ir)&&a.ir!==area)c.append(button('Abrir '+areas[a.ir][1],()=>open(a.ir,a.ir==='leads'?'Funil':undefined),'sec'));
+   grid.append(c)}
+  at.append(grid);
+ }
+ const caixa=e('div','','grid');
+ for(const g of data.graficos||[]){
+  if(g.tipo==='dias'){const pp=panel(g.titulo+' · últimos '+data.dias+' dias');
+   if(!(g.itens||[]).some(x=>x.n>0))pp.append(e('p','Nenhum registro no período. Quando houver movimento, o gráfico aparece aqui.','muted'));else pp.append(graficoDias(g.itens));}
+  else{const pp=e('section','','panel');pp.append(e('h2',g.titulo),barras(g.itens||[],g.vazio||'Sem dados.'));caixa.append(pp)}
+ }
+ if(caixa.childElementCount)$('conteudo').append(caixa);
+}
+
 function render(){
  $('titulo').textContent=areas[area][1];
  $('breadcrumb').textContent='Central administrativa / '+areas[area][1];
@@ -745,6 +780,7 @@ function render(){
  }
 
  if((area==='leads'||area==='comercial')&&tab==='Funil'){funil();return}
+ {const k=TELA[area+'|'+tab]||TELA[area+'|*'];if(k&&tab!=='Funil'&&tab!=='Corretores'&&tab!=='Catálogo'&&!(area==='marketing'&&tab==='Criar campanha')&&!(area==='studio')){telaInteligente(k);return}}
  if(area==='leads'||area==='comercial'||area==='ia'){
   metric('Leads cadastrados',counts.leads);
   metric('Consentimentos',counts.consent);
@@ -765,7 +801,7 @@ function render(){
 
  if(tab==='Criar campanha'){formDraft('campanha');return}
  if(tab==='Criar roteiro'){formDraft('video');return}
- if(area==='imoveis'||tab==='Biblioteca'){catalogo();return}
+ if((area==='imoveis'&&tab!=='Resumo')||tab==='Biblioteca'){catalogo();return}
 
  if(tab==='Aprovações'||tab==='Pendências'){
   listaFila(fila.filter(x=>x.status==='revisao'),'Fila de revisão');return;
@@ -852,7 +888,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(CARGO==='gerente'?'Gerência':'Administração')+' · V106';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(CARGO==='gerente'?'Gerência':'Administração')+' · V107';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
