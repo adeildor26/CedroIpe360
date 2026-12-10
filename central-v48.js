@@ -790,21 +790,47 @@ async function publicacoes(){
  $('indicadores').replaceChildren();
  for(const [l,v] of [['Rascunhos',cont('rascunho')],['Agendados',cont('agendado')],['Publicados',cont('publicado')+cont('parcial')],['Com erro',cont('erro')]])metric(l,v);
  // novo vídeo
- const nova=e('details','','panel');nova.append(e('summary','+ Subir vídeo para publicar'));
+ const nova=e('details','','panel');nova.append(e('summary','+ Nova publicação em vídeo'));
  const f=e('form');const tit=e('input');tit.required=true;tit.placeholder='Título interno';const leg=e('textarea');leg.placeholder='Legenda do post';
  const arq=e('input');arq.type='file';arq.accept='video/mp4,video/quicktime';arq.required=true;
  const cf=e('input');cf.type='checkbox';cf.checked=true;cf.style.width='auto';const ci=e('input');ci.type='checkbox';ci.checked=true;ci.style.width='auto';
+ const empresaDaPostagem=T;
+ const biblioteca=new Map();
+ for(const item of itens){
+  if(['agendado','publicado','parcial'].includes(item.status)&&item.video_path?.startsWith(empresaDaPostagem+'/')&&/\.mp4$/i.test(item.video_path)&&!item.validacao?.erros?.length&&!biblioteca.has(item.video_path))biblioteca.set(item.video_path,item);
+ }
+ const reutilizar=select([['','Subir novo arquivo'],...Array.from(biblioteca,([path,item])=>[path,item.titulo])]);
+ const previa=e('video');previa.controls=true;previa.preload='none';previa.playsInline=true;previa.hidden=true;
+ reutilizar.onchange=()=>{
+  const item=biblioteca.get(reutilizar.value);
+  arq.required=!item;arq.disabled=!!item;previa.hidden=!item;
+  if(item){tit.value=item.titulo;leg.value=item.legenda||'';previa.src=SUPA_PUB+item.video_path;}
+  else {previa.removeAttribute('src');previa.load();}
+ };
+ if(biblioteca.size){field(f,'Reaproveitar MP4 aprovado',reutilizar);f.append(previa);}
  field(f,'Título',tit);field(f,'Legenda',leg);field(f,'Vídeo (MP4 vertical, até 50 MB)',arq);
  const ch=e('div','','chks');const l1=e('label','','chk');l1.append(cf,e('span','Facebook'));const l2=e('label','','chk');l2.append(ci,e('span','Instagram (Reels)'));ch.append(l1,l2);f.append(ch);
  const ok=e('button','Salvar como rascunho');ok.type='submit';ok.classList.add('btn-ok');f.append(ok);
- f.onsubmit=async ev=>{ev.preventDefault();const file=arq.files[0];if(!file)return;if(file.size>52428800){aviso('Vídeo maior que 50 MB.');return}
-  ok.disabled=true;aviso('Enviando vídeo...');
-  const path=T+'/'+crypto.randomUUID()+'.'+(file.name.split('.').pop()||'mp4').toLowerCase();
-  const up=await db.storage.from('ci360-publicacoes').upload(path,file,{contentType:file.type||'video/mp4'});
-  if(up.error){ok.disabled=false;aviso('Falha no envio: '+up.error.message);return}
+ f.onsubmit=async ev=>{ev.preventDefault();if(ok.disabled)return;
+  const midia=biblioteca.get(reutilizar.value);const file=arq.files[0];
+  if(!midia&&!file)return;if(!midia&&file.size>52428800){aviso('Vídeo maior que 50 MB.');return}
   const canais=[cf.checked&&'facebook',ci.checked&&'instagram'].filter(Boolean);
-  const r=await db.rpc('ci360_publicacao_salvar',{p_empresa:T,p_id:null,p_titulo:tit.value,p_legenda:leg.value,p_video_path:path,p_canais:canais,p_agendado_em:null,p_status:'rascunho'});
-  ok.disabled=false;if(r.error){aviso('Não salvou: '+r.error.message);return}aviso('Vídeo salvo. Agora escolha a data e agende.');render()};
+  if(!canais.length){aviso('Escolha Facebook e/ou Instagram.');return}
+  ok.disabled=true;
+  try{
+  let path=midia?.video_path;
+  if(!path){
+   aviso('Enviando vídeo...');
+   path=empresaDaPostagem+'/'+crypto.randomUUID()+'.'+(file.name.split('.').pop()||'mp4').toLowerCase();
+   const up=await db.storage.from('ci360-publicacoes').upload(path,file,{contentType:file.type||'video/mp4'});
+   if(up.error){aviso('Falha no envio: '+up.error.message);return}
+  }
+  const r=await db.rpc('ci360_publicacao_salvar',{p_empresa:empresaDaPostagem,p_id:null,p_titulo:tit.value,p_legenda:leg.value,p_video_path:path,p_canais:canais,p_agendado_em:null,p_status:'rascunho'});
+  if(r.error){aviso('Não salvou: '+r.error.message);return}
+  aviso(midia?'Rascunho criado com o MP4 da biblioteca. Confira e aprove antes de agendar.':'Vídeo salvo. Agora escolha a data e agende.');render();
+  }catch{aviso('Não foi possível salvar o rascunho. Tente novamente.');}
+  finally{ok.disabled=false;}
+ };
  nova.append(f);holder.append(nova);
  // V114: aprovar todos os rascunhos e o sistema escolhe os horários (10h, 14h, 19h)
  const pend=itens.filter(x=>['rascunho','erro'].includes(x.status));
