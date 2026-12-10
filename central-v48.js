@@ -786,17 +786,15 @@ async function publicacoes(){
    bx.append(inp,document.createTextNode(' '),button('Salvar chave',async()=>{const r=await db.rpc('ci360_meta_app_segredo_salvar',{p_segredo:inp.value});inp.value='';
     if(r.error){aviso(r.error.message);return}aviso('Chave guardada. Agora clique em Conectar Facebook e Instagram.');render()},'ok'));holder.append(bx)}}
  const itens=data.itens||[];
- const cont=s=>itens.filter(x=>x.status===s).length;
- $('indicadores').replaceChildren();
- for(const [l,v] of [['Rascunhos',cont('rascunho')],['Agendados',cont('agendado')],['Publicados',cont('publicado')+cont('parcial')],['Com erro',cont('erro')]])metric(l,v);
- // novo vídeo
+ // subir vídeo próprio (fica no fim da tela, recolhido)
  const nova=e('details','','panel');nova.append(e('summary','+ Subir vídeo para publicar'));
- const f=e('form');const tit=e('input');tit.required=true;tit.placeholder='Título interno';const leg=e('textarea');leg.placeholder='Legenda do post';
+ {const f=e('form');const tit=e('input');tit.required=true;tit.placeholder='Título interno';const leg=e('textarea');leg.placeholder='Legenda do post';
  const arq=e('input');arq.type='file';arq.accept='video/mp4,video/quicktime';arq.required=true;
+ const fm=e('select');for(const [v,t] of [['reels','Reels'],['feed','Feed'],['story','Story']]){const o=e('option',t);o.value=v;fm.append(o)}
  const cf=e('input');cf.type='checkbox';cf.checked=true;cf.style.width='auto';const ci=e('input');ci.type='checkbox';ci.checked=true;ci.style.width='auto';
- field(f,'Título',tit);field(f,'Legenda',leg);field(f,'Vídeo (MP4 vertical, até 50 MB)',arq);
- const ch=e('div','','chks');const l1=e('label','','chk');l1.append(cf,e('span','Facebook'));const l2=e('label','','chk');l2.append(ci,e('span','Instagram (Reels)'));ch.append(l1,l2);f.append(ch);
- const ok=e('button','Salvar como rascunho');ok.type='submit';ok.classList.add('btn-ok');f.append(ok);
+ field(f,'Título',tit);field(f,'Legenda',leg);field(f,'Vídeo (MP4 vertical, até 50 MB)',arq);field(f,'Formato',fm);
+ const ch=e('div','','chks');const l1=e('label','','chk');l1.append(cf,e('span','Facebook'));const l2=e('label','','chk');l2.append(ci,e('span','Instagram'));ch.append(l1,l2);f.append(ch);
+ const ok=e('button','Salvar para aprovar');ok.type='submit';ok.classList.add('btn-ok');f.append(ok);
  f.onsubmit=async ev=>{ev.preventDefault();const file=arq.files[0];if(!file)return;if(file.size>52428800){aviso('Vídeo maior que 50 MB.');return}
   ok.disabled=true;aviso('Enviando vídeo...');
   const path=T+'/'+crypto.randomUUID()+'.'+(file.name.split('.').pop()||'mp4').toLowerCase();
@@ -804,55 +802,105 @@ async function publicacoes(){
   if(up.error){ok.disabled=false;aviso('Falha no envio: '+up.error.message);return}
   const canais=[cf.checked&&'facebook',ci.checked&&'instagram'].filter(Boolean);
   const r=await db.rpc('ci360_publicacao_salvar',{p_empresa:T,p_id:null,p_titulo:tit.value,p_legenda:leg.value,p_video_path:path,p_canais:canais,p_agendado_em:null,p_status:'rascunho'});
-  ok.disabled=false;if(r.error){aviso('Não salvou: '+r.error.message);return}aviso('Vídeo salvo. Agora escolha a data e agende.');render()};
- nova.append(f);holder.append(nova);
- // V114: aprovar todos os rascunhos e o sistema escolhe os horários (10h, 14h, 19h)
- const pend=itens.filter(x=>['rascunho','erro'].includes(x.status));
- if(pend.length){const bl=e('div','','actions');bl.append(button('Aprovar os '+pend.length+' nas datas marcadas',async()=>{
-   if(!confirm('Aprovar '+pend.length+' vídeo(s)? Cada um sai na data e hora que está marcada nele.'))return;
-   const r=await db.rpc('ci360_publicacoes_agendar_lote',{p_empresa:T,p_ids:pend.map(x=>x.id)});
+  if(!r.error&&fm.value!=='reels')await db.rpc('ci360_publicacao_formato',{p_empresa:T,p_id:r.data,p_formato:fm.value});
+  ok.disabled=false;if(r.error){aviso('Não salvou: '+r.error.message);return}aviso('Vídeo salvo em A aprovar, com data sugerida.');PUBF.aba='aprovar';render()};
+ nova.append(f);}
+ // V120: navegação por abas (A aprovar / Aprovados / Publicados / Com erro / Cancelados / Biblioteca) + filtros por dia, formato e rede
+ const F=PUBF;
+ const diaSP=d=>d?new Date(d).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}):'';
+ const hoje=diaSP(new Date()),amanha=diaSP(new Date(Date.now()+864e5));
+ const ABAS=[['aprovar','A aprovar',x=>x.status==='rascunho'],['aprovados','Aprovados',x=>x.status==='agendado'],
+  ['publicados','Publicados',x=>['publicado','parcial','publicando','aguardando_instagram'].includes(x.status)],['erro','Com erro',x=>x.status==='erro'],['cancelados','Cancelados',x=>x.status==='cancelado']];
+ const passaFiltro=x=>{const d=diaSP(x.agendado_em||x.publicado_em||x.criado_em);
+  if(F.dia==='hoje'&&d!==hoje)return false;if(F.dia==='amanha'&&d!==amanha)return false;
+  if(F.dia==='atrasados'&&!(x.status==='rascunho'&&x.agendado_em&&new Date(x.agendado_em)<new Date()))return false;
+  if(F.dia==='data'&&F.data&&d!==F.data)return false;
+  if(F.formato&&(x.formato||'reels')!==F.formato)return false;if(F.rede&&!(x.canais||[]).includes(F.rede))return false;return true};
+ $('indicadores').replaceChildren();
+ for(const [k,l,fn] of ABAS.slice(0,4))metric(l,itens.filter(fn).length);
+ // barra de abas
+ const nav=e('div','','pubnav');
+ const abaBtn=(k,l,n)=>{const b=e('button',l+(n!=null?' ('+n+')':''),'pubaba'+(F.aba===k?' ativa':''));b.type='button';b.onclick=()=>{F.aba=k;render()};return b};
+ for(const [k,l,fn] of ABAS)nav.append(abaBtn(k,l,itens.filter(x=>fn(x)&&passaFiltro(x)).length));
+ nav.append(abaBtn('biblioteca','📚 Biblioteca',null));
+ holder.append(nav);
+ // filtros
+ const fil=e('div','','pubfiltros');
+ const sel=(op,val,on)=>{const s=e('select');for(const [v,t] of op){const o=e('option',t);o.value=v;s.append(o)}s.value=val;s.onchange=()=>on(s.value);return s};
+ const dt=e('input');dt.type='date';dt.value=F.data||hoje;dt.style.display=F.dia==='data'?'':'none';dt.onchange=()=>{F.data=dt.value;render()};
+ fil.append(e('span','Dia:','muted'),sel([['todos','Todos'],['hoje','Hoje'],['amanha','Amanhã'],['atrasados','Não aprovados com hora vencida'],['data','Escolher data…']],F.dia,v=>{F.dia=v;if(v==='data'&&!F.data)F.data=hoje;render()}),dt,
+  e('span','Formato:','muted'),sel([['','Todos'],['reels','Reels'],['feed','Feed'],['story','Story']],F.formato,v=>{F.formato=v;render()}),
+  e('span','Rede:','muted'),sel([['','Todas'],['facebook','Facebook'],['instagram','Instagram']],F.rede,v=>{F.rede=v;render()}));
+ if(F.aba!=='biblioteca')holder.append(fil);
+ if(F.aba==='biblioteca'){await biblioteca(holder);holder.append(nova);return}
+ const aba=ABAS.find(a=>a[0]===F.aba)||ABAS[0];
+ const lista=itens.filter(x=>aba[2](x)&&passaFiltro(x)).sort((a,b)=>String(a.agendado_em||'9').localeCompare(String(b.agendado_em||'9'))*(F.aba==='publicados'||F.aba==='cancelados'?-1:1));
+ // ação em lote da aba
+ if(F.aba==='aprovar'&&lista.length){const bl=e('div','','actions');bl.append(button('✔ Aprovar os '+lista.length+' desta lista',async()=>{
+   if(!confirm('Aprovar '+lista.length+' vídeo(s)? Cada um sai na data e hora marcada; se a hora já passou, o sistema coloca no próximo horário livre.'))return;
+   const r=await db.rpc('ci360_publicacoes_agendar_lote',{p_empresa:T,p_ids:lista.map(x=>x.id)});
    if(r.error){aviso('Não foi possível: '+r.error.message);return}
-   aviso(r.data.agendados+' agendado(s)'+((r.data.falhas||[]).length?' · '+r.data.falhas.length+' com problema (veja no vídeo)':'')+'.');render()},'ok'),
-   e('small','Assista, confira a data e aprove. Cada vídeo é conferido antes de sair (arquivo, conexão, legenda).','muted'));holder.append(bl)}
+   aviso(r.data.agendados+' aprovado(s) — foram para a aba Aprovados'+((r.data.falhas||[]).length?' · '+r.data.falhas.length+' com problema':'')+'.');render()},'ok'),
+   e('small','Assista e aprove. Aprovado sai daqui e vai para a aba Aprovados.','muted'));holder.append(bl)}
  const grid=e('div','','grid pubs');
- const velhos=itens.filter(x=>x.status==='cancelado');
- const mostrar=itens.filter(x=>x.status!=='cancelado').sort((a,b)=>{const o=s=>({rascunho:0,erro:1,agendado:2}[s]??3);return o(a.status)-o(b.status)||String(a.agendado_em||'').localeCompare(String(b.agendado_em||''))});
- for(const it of mostrar){
+ for(const it of lista){
   const c=e('article','','panel pub');
-  if(it.video_path){const v=e('video');v.src=SUPA_PUB+it.video_path;v.controls=true;v.preload='metadata';v.playsInline=true;c.append(v)}
+  if(it.video_path){const v=e('video');v.src=SUPA_PUB+it.video_path+'#t=0.5';v.controls=true;v.preload='metadata';v.playsInline=true;c.append(v)}
   const st=ST_PUB[it.status]||[it.status,''];
   const h=e('div','','kmeta');h.append(e('b',it.titulo),e('span',st[0],'tag '+st[1]));c.append(h);
-  c.append(e('small',(it.canais||[]).map(x=>x==='facebook'?'Facebook':'Instagram').join(' + ')+(it.agendado_em?' · '+quando(it.agendado_em):''),'muted'));
+  const FMT={reels:'Reels',feed:'Feed',story:'Story'};
+  const linha=e('div','','pubinfo');linha.append(e('span',FMT[it.formato||'reels'],'tag'),e('span',(it.canais||[]).map(x=>x==='facebook'?'Facebook':'Instagram').join(' + ')),e('span',it.agendado_em?'📅 '+quando(it.agendado_em):'sem data'));
+  if(it.status==='rascunho'&&it.agendado_em&&new Date(it.agendado_em)<new Date())linha.append(e('span','hora vencida','tag tag-alerta'));
+  c.append(linha);
   const lg=e('details');lg.append(e('summary','Legenda'));const pre=e('p',it.legenda||'(sem legenda)');pre.style.whiteSpace='pre-wrap';lg.append(pre);c.append(lg);
   if(it.erro)c.append(e('p',it.erro,'notice'));
-  const val=it.validacao||{};for(const x of (val.erros||[]))c.append(e('small','✖ '+x,'tag tag-erro'));for(const x of (val.avisos||[]))c.append(e('small','⚠ '+x,'tag tag-alerta'));
+  const val=it.validacao||{};for(const x of (val.erros||[]))c.append(e('small','✖ '+x,'tag tag-erro'));
   const links=e('div','','actions');links.style.marginTop='0';
   if(it.link_facebook){const a=e('a','Ver no Facebook ↗','btn-link');a.href=it.link_facebook;a.target='_blank';a.rel='noopener';links.append(a)}
   if(it.link_instagram){const a=e('a','Ver no Instagram ↗','btn-link');a.href=it.link_instagram;a.target='_blank';a.rel='noopener';links.append(a)}
   if(links.childElementCount)c.append(links);
   if(it.verificado_em)c.append(e('small','✔ Conferido na rede em '+quando(it.verificado_em),'muted'));
-  const res=it.resultado||{};
-  if(res.facebook?.id)c.append(e('small','Facebook: post '+res.facebook.id,'muted'));
-  if(res.instagram?.id)c.append(e('small','Instagram: post '+res.instagram.id,'muted'));
-  if(['rascunho','erro','cancelado','agendado'].includes(it.status)){
+  if(['rascunho','erro','agendado'].includes(it.status)){
    const quandoIn=e('input');quandoIn.type='datetime-local';
    if(it.agendado_em){const d=new Date(it.agendado_em);quandoIn.value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}
+   const fmt=sel([['reels','Reels'],['feed','Feed'],['story','Story']],it.formato||'reels',async v=>{const r=await db.rpc('ci360_publicacao_formato',{p_empresa:T,p_id:it.id,p_formato:v});if(r.error)aviso(r.error.message);else{it.formato=v;aviso('Formato: '+FMT[v])}});
    const bar=e('div','','actions');
    const salvar=(status,ag)=>async()=>{const r=await db.rpc('ci360_publicacao_salvar',{p_empresa:T,p_id:it.id,p_titulo:it.titulo,p_legenda:it.legenda,p_video_path:it.video_path,p_canais:it.canais,p_agendado_em:ag,p_status:status});
-    if(r.error){aviso('Não salvou: '+r.error.message);return}aviso(status==='agendado'?'Aprovado: sai sozinho na data marcada.':'Atualizado.');render()};
-   if(it.status==='rascunho'&&it.agendado_em)c.append(e('small','📅 Sai em '+quando(it.agendado_em)+' — assista e aprove','tag tag-ok'));
-   bar.append(quandoIn,button(it.status==='agendado'?'Mudar horário':'✔ Aprovar',()=>{if(!quandoIn.value){aviso('Escolha dia e hora.');return}
-     const d=new Date(quandoIn.value);if(d<new Date(Date.now()-60000)){aviso('Escolha um horário futuro.');return}salvar('agendado',d.toISOString())()},'ok'),
-    button('Publicar agora',()=>{if(confirm('Publicar "'+it.titulo+'" agora? Vai para as redes em até 5 minutos.'))salvar('agendado',new Date().toISOString())()},'sec'));
-   if(it.status==='agendado')bar.append(button('Cancelar',salvar('cancelado',null),'perigo'));
-   c.append(bar);
+    if(r.error){aviso('Não salvou: '+r.error.message);return}aviso(status==='agendado'?'Aprovado: foi para a aba Aprovados e sai sozinho na hora marcada.':status==='cancelado'?'Cancelado.':'Atualizado.');render()};
+   bar.append(quandoIn,fmt,button(it.status==='agendado'?'Mudar horário':'✔ Aprovar',()=>{if(!quandoIn.value){aviso('Escolha dia e hora.');return}
+     const d=new Date(quandoIn.value);if(d<new Date(Date.now()-60000)){aviso('Essa hora já passou. Escolha um horário futuro.');return}salvar('agendado',d.toISOString())()},'ok'));
+   const mais=e('details','','pubmais');mais.append(e('summary','Mais'));const bm=e('div','','actions');
+   bm.append(button('Publicar agora',()=>{if(confirm('Publicar "'+it.titulo+'" agora? Vai para as redes em até 5 minutos.'))salvar('agendado',new Date().toISOString())()},'sec'),
+    button('Guardar na biblioteca',async()=>{const r=await db.rpc('ci360_biblioteca_guardar',{p_empresa:T,p_pub:it.id});aviso(r.error?r.error.message:'Guardado na biblioteca para reusar.')},'sec'),
+    button('Cancelar',salvar('cancelado',null),'perigo'));
+   mais.append(bm);c.append(bar,mais);
   }
   grid.append(c);
  }
- if(velhos.length){const dv=e('details','','panel');dv.append(e('summary','Cancelados ('+velhos.length+')'));const gv=e('div','','grid pubs');
-  for(const it of velhos){const c=e('article','','panel pub');if(it.video_path){const v=e('video');v.src=SUPA_PUB+it.video_path;v.controls=true;v.preload='none';v.playsInline=true;c.append(v)}c.append(e('b',it.titulo));gv.append(c)}
-  dv.append(gv);setTimeout(()=>holder.append(dv))}
- if(!itens.length)holder.append(e('p','Nenhum vídeo ainda. A fábrica de vídeos coloca os vídeos aqui automaticamente.','muted'));
+ if(!lista.length)holder.append(e('p',itens.length?'Nada nesta aba com estes filtros.':'Nenhum vídeo ainda. A fábrica coloca os vídeos aqui automaticamente.','muted'));
+ holder.append(grid);
+ holder.append(nova);
+}
+const PUBF={aba:'aprovar',dia:'todos',data:'',formato:'',rede:''};
+// V120: biblioteca de vídeos prontos para reusar (economiza a fábrica)
+async function biblioteca(holder){
+ const r=await db.rpc('ci360_biblioteca_listar',{p_empresa:T});
+ if(r.error){holder.append(e('p','Não foi possível carregar a biblioteca: '+r.error.message));return}
+ const lista=r.data||[];
+ holder.append(e('p','Vídeos que já foram publicados (ou que você guardou). Todo dia o sistema reusa os que não saíram nos últimos 7 dias e a fábrica gera só o que falta. Você também pode escolher e reusar agora: eles voltam para "A aprovar" com data marcada.','muted'));
+ const escolhidos=new Set();
+ const bl=e('div','','actions');const bt=button('Reusar selecionados',async()=>{if(!escolhidos.size){aviso('Marque os vídeos.');return}
+  const x=await db.rpc('ci360_biblioteca_reusar',{p_empresa:T,p_ids:[...escolhidos]});if(x.error){aviso(x.error.message);return}
+  aviso(x.data+' vídeo(s) voltaram para A aprovar, com data marcada.');PUBF.aba='aprovar';render()},'ok');bl.append(bt);holder.append(bl);
+ const grid=e('div','','grid pubs');
+ for(const b of lista){const c=e('article','','panel pub');
+  const v=e('video');v.src=SUPA_PUB+b.video_path;v.controls=true;v.preload='none';v.playsInline=true;c.append(v);
+  const ck=e('input');ck.type='checkbox';ck.style.width='auto';ck.onchange=()=>ck.checked?escolhidos.add(b.id):escolhidos.delete(b.id);
+  const lb=e('label','','chk');lb.append(ck,e('b',b.titulo));c.append(lb);
+  c.append(e('small',({reels:'Reels',feed:'Feed',story:'Story'}[b.formato]||'Reels')+' · usado '+b.usos+'x'+(b.ultimo_uso?' · último '+quando(b.ultimo_uso):''),'muted'));
+  c.append(button('Tirar da biblioteca',async()=>{const x=await db.rpc('ci360_biblioteca_remover',{p_empresa:T,p_id:b.id});if(x.error)aviso(x.error.message);else render()},'perigo'));
+  grid.append(c)}
+ if(!lista.length)holder.append(e('p','A biblioteca está vazia. Os vídeos entram nela sozinhos depois de publicados.','muted'));
  holder.append(grid);
 }
 

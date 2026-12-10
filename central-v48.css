@@ -126,3 +126,14 @@ svg.chart .grid{stroke:#e5ebf0}svg.chart .ax{font-size:11px;fill:#67788b}
 .pub video{width:100%;aspect-ratio:9/16;max-height:420px;background:#0b1a2a;border-radius:8px;object-fit:contain}
 .pub .actions input{width:auto;flex:1;min-width:150px}
 .tag-erro{background:#fdecee;color:#9f2935}
+
+/* V120 Publicações: abas e filtros */
+.pubnav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.pubaba{background:#fff;color:#16324f;border:1px solid #c9d3df;border-radius:18px;padding:6px 12px;font-size:13px;cursor:pointer}
+.pubaba.ativa{background:#16324f;color:#fff;border-color:#16324f}
+.pubfiltros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.pubfiltros select,.pubfiltros input{width:auto;min-width:120px}
+.pubinfo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:#4a5b6e}
+.pub video{max-height:340px}
+.pub .actions select{width:auto}
+.pubmais summary{font-size:12px;color:#4a5b6e;cursor:pointer}
