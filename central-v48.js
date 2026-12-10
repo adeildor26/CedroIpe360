@@ -776,7 +776,7 @@ async function publicacoes(){
  if(['administrador','diretoria'].includes(CARGO)){caixa.append(document.createTextNode(' '),button(con&&con.ativo?'Reconectar':'Conectar Facebook e Instagram',async()=>{
    const r=await db.rpc('ci360_meta_iniciar',{p_empresa:T});if(r.error){aviso('Não foi possível iniciar: '+r.error.message);return}
    const q=new URLSearchParams({client_id:cfg.metaAppId||'2248470059062674',redirect_uri:location.origin+'/api/meta/retorno',state:r.data,response_type:'code'});
-   if(cfg.metaConfigId)q.set('config_id',cfg.metaConfigId);else q.set('scope','pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,business_management');
+   if(cfg.metaConfigId)q.set('config_id',cfg.metaConfigId);else q.set('scope','pages_show_list,pages_read_engagement,pages_manage_posts,pages_read_user_content,pages_manage_engagement,pages_messaging,instagram_basic,instagram_content_publish,instagram_manage_comments,instagram_manage_messages,business_management');
    location.href='https://www.facebook.com/v27.0/dialog/oauth?'+q},con&&con.ativo?'sec':'ok'))}
  holder.append(caixa);
  // V119: chave secreta do app da Meta, colada uma vez (fica guardada no cofre do servidor)
@@ -904,6 +904,23 @@ async function biblioteca(holder){
  holder.append(grid);
 }
 
+
+// V121: comentários das redes (quem comentou QUERO recebe resposta e link do WhatsApp; vira lead quando manda a mensagem)
+async function comentarios(){
+ const p=panel('Comentários das redes');
+ p.append(e('p','A cada 5 minutos o sistema lê os comentários dos posts publicados. Quem comenta QUERO (ou pergunta valor, entrada, FGTS…) recebe resposta no comentário e uma mensagem privada com o link do WhatsApp. Quando a pessoa manda a mensagem, o atendimento cria o lead no CRM com a origem do comentário.','muted'));
+ const r=await db.rpc('ci360_comentarios_listar',{p_empresa:T});
+ if(r.error){p.append(e('p','Não foi possível carregar: '+r.error.message));return}
+ const lista=r.data||[];
+ $('indicadores').replaceChildren();
+ metric('Comentários',lista.length);metric('Pediram informação',lista.filter(x=>x.quero).length);metric('Respondidos',lista.filter(x=>x.status==='respondido'||x.status==='virou_lead').length);metric('Viraram lead',lista.filter(x=>x.status==='virou_lead').length);
+ const ST={novo:'Novo',registrado:'Só registrado',responder:'Respondendo…',respondido:'Respondido',falhou:'Falhou',virou_lead:'Virou lead'};
+ const t=e('table');const th=e('tr');for(const h of ['Quando','Rede','Pessoa','Comentário','Empreendimento','Situação'])th.append(e('th',h));t.append(th);
+ for(const c of lista){const tr=e('tr');tr.append(e('td',quando(c.comentado_em||c.criado_em)),e('td',c.rede==='facebook'?'Facebook':'Instagram'),e('td',c.autor_nome||'—'),e('td',c.texto||''),e('td',c.empreendimento||''));
+  const sit=e('td');sit.append(e('span',ST[c.status]||c.status,'tag '+(c.status==='falhou'?'tag-erro':c.status==='virou_lead'||c.status==='respondido'?'tag-ok':'')));if(c.erro)sit.append(e('small',' '+c.erro,'muted'));tr.append(sit);t.append(tr)}
+ if(!lista.length)p.append(e('p','Nenhum comentário lido ainda.','muted'));else{const w=e('div','','tabela');w.append(t);p.append(w)}
+}
+
 // ===== V112: Criar vídeos pela Central (fábrica com a Íris) =====
 async function fabrica(){
  const p=panel('Criar vídeos com a Íris');
@@ -964,7 +981,7 @@ function render(){
   $('submenus').append(b);
  }
 
- if(area==='redes'&&tab==='Publicações'){publicacoes();return}
+ if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
  if(area==='studio'&&tab==='Criar vídeos'){fabrica();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
