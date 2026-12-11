@@ -920,6 +920,17 @@ async function comentarios(){
  for(const c of lista){const tr=e('tr');tr.append(e('td',quando(c.comentado_em||c.criado_em)),e('td',c.rede==='facebook'?'Facebook':'Instagram'),e('td',c.autor_nome||'—'),e('td',c.texto||''),e('td',c.empreendimento||''));
   const sit=e('td');sit.append(e('span',ST[c.status]||c.status,'tag '+(c.status==='falhou'?'tag-erro':c.status==='virou_lead'||c.status==='respondido'?'tag-ok':'')));if(c.erro)sit.append(e('small',' '+c.erro,'muted'));tr.append(sit);t.append(tr)}
  if(!lista.length)p.append(e('p','Nenhum comentário lido ainda.','muted'));else{const w=e('div','','tabela');w.append(t);p.append(w)}
+ // V130: mensagens recebidas no Direct (Instagram) e Messenger
+ const q=panel('Mensagens no Direct e Messenger');
+ q.append(e('p','A cada 5 minutos o sistema lê as mensagens novas. Responde automaticamente (1 vez por pessoa a cada 12h) com o link do WhatsApp da Iris. Se a pessoa escrever o telefone, o lead já entra no CRM.','muted'));
+ const rm=await db.rpc('ci360_mensagens_listar',{p_empresa:T});
+ const ms=rm.data||[];
+ metric('Mensagens no direct',ms.length);metric('Direct que virou lead',ms.filter(x=>x.status==='virou_lead').length);
+ const STM={novo:'Nova',registrado:'Registrada',responder:'Respondendo…',respondido:'Respondida',falhou:'Falhou',virou_lead:'Virou lead'};
+ const t2=e('table');const h2=e('tr');for(const h of ['Quando','Rede','Pessoa','Mensagem','Telefone','Situação'])h2.append(e('th',h));t2.append(h2);
+ for(const m of ms){const tr=e('tr');tr.append(e('td',quando(m.recebido_em||m.criado_em)),e('td',m.rede==='facebook'?'Messenger':'Instagram'),e('td',m.autor_nome||'—'),e('td',m.texto||''),e('td',m.telefone||'—'));
+  const sit=e('td');sit.append(e('span',STM[m.status]||m.status,'tag '+(m.status==='falhou'?'tag-erro':m.status==='virou_lead'||m.status==='respondido'?'tag-ok':'')));if(m.erro)sit.append(e('small',' '+m.erro,'muted'));tr.append(sit);t2.append(tr)}
+ if(!ms.length)q.append(e('p','Nenhuma mensagem nova no direct ainda.','muted'));else{const w=e('div','','tabela');w.append(t2);q.append(w)}
 }
 
 // ===== V127: Tecnologia > Redes sociais — conectar as redes de cada cliente pedindo só o login =====
@@ -1151,7 +1162,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V128';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V130';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
