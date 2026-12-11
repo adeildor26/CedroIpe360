@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Conectar suas redes | CedroIpê 360</title>
+<style>
+body{margin:0;background:#f3f5f8;font:16px "Segoe UI",Arial,sans-serif;color:#16283e}
+main{max-width:520px;margin:6vh auto;background:#fff;border:1px solid #dce4eb;border-radius:14px;padding:28px}
+h1{font-size:22px;margin:0 0 8px;color:#0f3d2e}p{color:#4d5f73;line-height:1.5}
+ol{color:#4d5f73;line-height:1.6;padding-left:20px}
+.b{display:block;width:100%;border:0;border-radius:9px;padding:15px;background:#1877f2;color:#fff;font-size:17px;font-weight:700;cursor:pointer;margin-top:16px}
+.b:disabled{opacity:.6}.erro{color:#b42318;font-weight:600}small{color:#7a8a9b}
+</style></head>
+<body><main>
+<h1 id="t">Conectar Facebook e Instagram</h1>
+<p id="msg">Carregando…</p>
+<ol id="passos" hidden>
+ <li>Toque no botão azul e entre com o <b>seu Facebook</b> (o mesmo que administra a sua Página).</li>
+ <li>Deixe marcadas a <b>sua Página</b> e o <b>seu Instagram</b> e toque em <b>Continuar</b> / <b>Salvar</b>.</li>
+ <li>Pronto. O sistema faz o resto: os vídeos só são postados depois de aprovados.</li>
+</ol>
+<button class="b" id="go" hidden>Entrar com o Facebook</button>
+<p><small>Sua senha é digitada só no Facebook. A CedroIpê não vê nem guarda sua senha. Você pode remover o acesso quando quiser em Facebook › Configurações › Integrações comerciais.</small></p>
+</main>
+<script src="config.js"></script>
+<script>
+(async()=>{
+ const cfg=window.CONFIG||{}, msg=document.getElementById('msg'), go=document.getElementById('go');
+ const token=new URLSearchParams(location.search).get('c')||'';
+ const falha=t=>{msg.textContent=t;msg.className='erro'};
+ if(!/^[0-9a-f]{32}$/.test(token))return falha('Link inválido. Peça um novo link para a equipe CedroIpê.');
+ try{
+  const r=await fetch(cfg.supabaseUrl+'/rest/v1/rpc/ci360_meta_convite_iniciar',{method:'POST',
+   headers:{'Content-Type':'application/json',apikey:cfg.supabaseAnonKey,Authorization:'Bearer '+cfg.supabaseAnonKey},
+   body:JSON.stringify({p_token:token})});
+  const d=await r.json();
+  if(!r.ok)return falha(d.message||'Não foi possível abrir o link.');
+  document.getElementById('t').textContent='Conectar as redes de '+(d.empresa||'sua empresa');
+  msg.textContent='Leva menos de 1 minuto:';
+  document.getElementById('passos').hidden=false;go.hidden=false;
+  go.onclick=()=>{
+   go.disabled=true;
+   document.cookie='ci360_convite=1; path=/api/meta; max-age=1800; secure; samesite=lax';
+   const q=new URLSearchParams({client_id:cfg.metaAppId||'2248470059062674',redirect_uri:location.origin+'/api/meta/retorno',state:d.estado,response_type:'code'});
+   if(cfg.metaConfigId)q.set('config_id',cfg.metaConfigId);
+   else q.set('scope','pages_show_list,pages_read_engagement,pages_manage_posts,pages_read_user_content,pages_manage_engagement,pages_messaging,instagram_basic,instagram_content_publish,instagram_manage_comments,instagram_manage_messages,business_management');
+   location.href='https://www.facebook.com/v27.0/dialog/oauth?'+q;
+  };
+ }catch(e){falha('Sem conexão. Tente de novo em instantes.')}
+})();
+</script>
+</body></html>

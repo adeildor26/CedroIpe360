@@ -13,7 +13,7 @@ h1{font-size:21px;margin:0 0 10px}p{color:#4d5f73}label{display:flex;gap:10px;al
 small{color:#67788b}button,a.b{display:inline-block;border:0;border-radius:7px;padding:11px 16px;background:#16845b;color:#fff;font-weight:600;cursor:pointer;text-decoration:none;margin-top:12px}</style></head>
 <body><main><h1>${esc(titulo)}</h1>${corpo}</main></body></html>`, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' } });
 
-const erro = msg => pagina('Não foi possível conectar', `<p>${esc(msg)}</p><a class="b" href="/central-v48.html">Voltar para a Central</a>`, 400);
+const erro = msg => pagina('Não foi possível conectar', `<p>${esc(msg)}</p><p><small>Se você recebeu um link da equipe CedroIpê, abra o link de novo e tente outra vez.</small></p>`, 400);
 
 const FUNC = BASE + '/functions/v1/meta-conectar';
 async function servidor(corpo) {
@@ -22,7 +22,17 @@ async function servidor(corpo) {
   if (d.erro) throw new Error(d.erro);
   return d;
 }
-const volta = (origem, pag) => Response.redirect(origem + '/central-v48.html#meta=ok&pagina=' + encodeURIComponent(pag || ''), 302);
+// V127: quem veio pelo link do cliente (conectar.html) vê a tela de "Pronto"; a equipe volta para a Central
+const doCliente = req => /(?:^|;\s*)ci360_convite=1/.test(req.headers.get('Cookie') || '');
+const volta = (req, pag) => {
+  const origem = new URL(req.url).origin;
+  if (doCliente(req)) {
+    const r = pagina('Pronto! Redes conectadas ✅', `<p>A Página <b>${esc(pag || '')}</b> foi conectada com sucesso.</p><p>A partir de agora a equipe prepara os vídeos e eles só são postados depois de aprovados. Pode fechar esta tela.</p>`);
+    r.headers.append('Set-Cookie', 'ci360_convite=; path=/api/meta; max-age=0; secure; samesite=lax');
+    return r;
+  }
+  return Response.redirect(origem + '/central-v48.html#meta=ok&pagina=' + encodeURIComponent(pag || ''), 302);
+};
 
 export async function onRequestGet({ request }) {
   const url = new URL(request.url);
@@ -32,7 +42,7 @@ export async function onRequestGet({ request }) {
   if (!code || !estado || !/^[0-9a-f]{48}$/.test(estado)) return erro('Link de retorno inválido. Clique de novo em "Conectar" na Central.');
   try {
     const d = await servidor({ code, state: estado, redirect_uri: url.origin + '/api/meta/retorno' });
-    if (d.acao === 'salvo') return volta(url.origin, d.pagina);
+    if (d.acao === 'salvo') return volta(request, d.pagina);
     const lista = (d.paginas || []).map((p, i) => `<label><input type="radio" name="pagina" value="${esc(p.id)}" ${i === 0 ? 'checked' : ''}>
       <span><b>${esc(p.nome)}</b><br><small>${p.instagram_usuario ? 'Instagram @' + esc(p.instagram_usuario) : 'Sem Instagram ligado (só Facebook)'}</small></span></label>`).join('');
     return pagina('Escolha a Página de ' + (d.empresa || 'sua empresa'), `<p>Sua conta administra mais de uma Página. Qual delas é da <b>${esc(d.empresa || 'empresa')}</b>?</p>
@@ -46,6 +56,6 @@ export async function onRequestPost({ request }) {
   const f = await request.formData();
   const estado = String(f.get('state') || ''), pag = String(f.get('pagina') || '');
   if (!/^[0-9a-f]{48}$/.test(estado) || !/^\d{5,25}$/.test(pag)) return erro('Escolha inválida. Clique de novo em "Conectar" na Central.');
-  try { const d = await servidor({ state: estado, pagina: pag }); return volta(new URL(request.url).origin, d.pagina); }
+  try { const d = await servidor({ state: estado, pagina: pag }); return volta(request, d.pagina); }
   catch (e) { return erro(e.message || 'Erro inesperado.'); }
 }

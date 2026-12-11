@@ -921,6 +921,50 @@ async function comentarios(){
  if(!lista.length)p.append(e('p','Nenhum comentário lido ainda.','muted'));else{const w=e('div','','tabela');w.append(t);p.append(w)}
 }
 
+// ===== V127: Tecnologia > Redes sociais — conectar as redes de cada cliente pedindo só o login =====
+async function redesSociais(){
+ const p=panel('Gerenciamento de redes sociais');
+ p.append(e('p','Cada empresa conecta o próprio Facebook e Instagram uma vez. O cliente só entra com o Facebook dele no link que você manda; o sistema guarda a autorização no cofre e posta sozinho os vídeos aprovados. Ninguém da equipe vê ou guarda a senha do cliente.','muted'));
+ const r=await db.rpc('ci360_redes_status');
+ if(r.error){p.append(e('p','Não foi possível carregar: '+r.error.message));return}
+ const lista=r.data||[];
+ $('indicadores').replaceChildren();
+ metric('Empresas',lista.length);metric('Conectadas',lista.filter(x=>x.conectado).length);metric('Aguardando cliente',lista.filter(x=>!x.conectado&&x.convite).length);
+ const escopo='pages_show_list,pages_read_engagement,pages_manage_posts,pages_read_user_content,pages_manage_engagement,pages_messaging,instagram_basic,instagram_content_publish,instagram_manage_comments,instagram_manage_messages,business_management';
+ const linkDe=tk=>location.origin+'/conectar.html?c='+tk;
+ const textoCliente=(emp,tk)=>'Olá! Para começarmos a postar os vídeos da '+emp+' nas suas redes, toque no link abaixo e entre com o seu Facebook (leva 1 minuto). Deixe marcadas a sua Página e o seu Instagram e toque em Continuar. Sua senha fica só no Facebook.\n\n'+linkDe(tk);
+ for(const x of lista){
+  const box=e('div','','panel');box.style.marginTop='12px';
+  box.append(e('h3',x.empresa));
+  const linha=(rede,ok,txt)=>{const d=e('div');d.style.cssText='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e6ebf0;padding:8px 0';
+   const a=e('div');a.append(e('b',rede),e('br'),e('small',txt,'muted'));d.append(a,e('span',ok?'Conectado':'Aguardando autorização','tag '+(ok?'tag-ok':'')));return d};
+  box.append(linha('Facebook',x.conectado,x.conectado?(x.pagina||x.pagina_id):'Página ainda não autorizada'));
+  box.append(linha('Instagram',x.conectado&&!!x.instagram_id,x.conectado?(x.instagram?'@'+x.instagram:'Instagram não ligado à Página'):'Conta ainda não autorizada'));
+  for(const fut of ['YouTube','TikTok','Pinterest']){const d=linha(fut,false,'Expansão futura');d.lastChild.textContent='Fase 2';box.append(d)}
+  const info=e('p','','muted');
+  if(x.conectado)info.textContent='Conectado'+(x.conectado_em?' em '+quando(x.conectado_em):'')+' · '+x.publicados+' publicados · '+x.aguardando+' aguardando aprovação.';
+  else if(x.convite)info.textContent='Link enviado ao cliente — vale até '+quando(x.convite.expira_em)+(x.convite.aberto_em?' · o cliente já abriu o link em '+quando(x.convite.aberto_em):' · o cliente ainda não abriu.');
+  else info.textContent='Ainda não conectado. Gere o link e mande para o cliente pelo WhatsApp.';
+  box.append(info);
+  const acoes=e('div','','grid');
+  const gerar=async()=>{const g=await db.rpc('ci360_meta_convite_criar',{p_empresa:x.empresa_id});if(g.error){aviso(g.error.message);return null}return g.data.token};
+  const tk0=x.convite&&x.convite.token;
+  acoes.append(button(x.conectado?'Pedir nova autorização ao cliente':'Enviar link ao cliente (WhatsApp)',async()=>{
+   const tk=(!x.conectado&&tk0)||await gerar();if(!tk)return;
+   window.open('https://wa.me/?text='+encodeURIComponent(textoCliente(x.empresa,tk)),'_blank');redesSociais()},'ok'));
+  acoes.append(button('Copiar link do cliente',async()=>{const tk=(!x.conectado&&tk0)||await gerar();if(!tk)return;
+   try{await navigator.clipboard.writeText(textoCliente(x.empresa,tk));aviso('Mensagem com o link copiada. Cole no WhatsApp do cliente.')}catch{prompt('Copie o link:',linkDe(tk))}redesSociais()},'sec'));
+  acoes.append(button(x.conectado?'Reconectar eu mesmo':'Conectar eu mesmo',async()=>{
+   const s=await db.rpc('ci360_meta_iniciar',{p_empresa:x.empresa_id});if(s.error){aviso(s.error.message);return}
+   const q=new URLSearchParams({client_id:cfg.metaAppId||'2248470059062674',redirect_uri:location.origin+'/api/meta/retorno',state:s.data,response_type:'code'});
+   if(cfg.metaConfigId)q.set('config_id',cfg.metaConfigId);else q.set('scope',escopo);location.href='https://www.facebook.com/v27.0/dialog/oauth?'+q},'sec'));
+  if(x.conectado)acoes.append(button('Desconectar',async()=>{if(!confirm('Desconectar as redes da '+x.empresa+'? Os vídeos param de ser postados até reconectar.'))return;
+   const d=await db.rpc('ci360_meta_desconectar',{p_empresa:x.empresa_id});if(d.error){aviso(d.error.message);return}aviso('Desconectado.');redesSociais()},'sec'));
+  box.append(acoes);p.append(box);
+ }
+ if(!lista.length)p.append(e('p','Você não é administrador de nenhuma empresa.','muted'));
+}
+
 // ===== V112: Criar vídeos pela Central (fábrica com a Íris) =====
 async function fabrica(){
  const p=panel('Criar vídeos com a Íris');
@@ -981,7 +1025,7 @@ function render(){
   $('submenus').append(b);
  }
 
- if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
+ if(area==='integracoes'&&tab==='Redes sociais'){redesSociais();return}if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
  if(area==='studio'&&tab==='Criar vídeos'){fabrica();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
@@ -1106,7 +1150,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V114';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V127';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
