@@ -42,7 +42,7 @@ const groups=[
  ['Marketing e Divulgação',[
   ['marketing','Marketing e Campanhas','Resumo|Criar campanha|Campanhas|Aprovações|Agenda|Tráfego pago'],
   ['studio','Studio de Vídeos','Criar vídeos|Resumo|Criar roteiro|Biblioteca|Produção|Aprovações|Agenda'],
-  ['redes','Redes Sociais','Publicações|Resumo|Facebook|Instagram|WhatsApp|YouTube|TikTok|Pinterest|Interações|Agenda'],
+  ['redes','Redes Sociais','Publicações|Conexões|Interações|Resumo|Facebook|Instagram|WhatsApp|YouTube|TikTok|Pinterest|Agenda'],
   ['conteudo','Inteligência de Conteúdo','Resumo|Orgânico|Cliques|Retenção|Interações|Conversões']
  ]],
  ['Operações Imobiliárias',[
@@ -778,6 +778,7 @@ async function publicacoes(){
    const q=new URLSearchParams({client_id:cfg.metaAppId||'2248470059062674',redirect_uri:location.origin+'/api/meta/retorno',state:r.data,response_type:'code'});
    if(cfg.metaConfigId)q.set('config_id',cfg.metaConfigId);else q.set('scope','pages_show_list,pages_read_engagement,pages_manage_posts,pages_read_user_content,pages_manage_engagement,pages_messaging,instagram_basic,instagram_content_publish,instagram_manage_comments,instagram_manage_messages,business_management');
    location.href='https://www.facebook.com/v27.0/dialog/oauth?'+q},con&&con.ativo?'sec':'ok'))}
+ caixa.append(document.createTextNode(' '),button('Conexões de todas as empresas',()=>open('redes','Conexões'),'sec'));
  holder.append(caixa);
  // V119: chave secreta do app da Meta, colada uma vez (fica guardada no cofre do servidor)
  if(T===PLATAFORMA_ID&&CARGO==='administrador'&&!(con&&con.ativo)){const tem=await db.rpc('ci360_meta_app_segredo_existe');
@@ -1025,7 +1026,7 @@ function render(){
   $('submenus').append(b);
  }
 
- if(area==='integracoes'&&tab==='Redes sociais'){redesSociais();return}if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
+ if((area==='integracoes'&&tab==='Redes sociais')||(area==='redes'&&['Conexões','Facebook','Instagram'].includes(tab))){redesSociais();return}if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
  if(area==='studio'&&tab==='Criar vídeos'){fabrica();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
@@ -1150,7 +1151,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V127';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V128';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
