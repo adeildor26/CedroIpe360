@@ -786,16 +786,22 @@ async function publicacoes(){
    const bx=e('div','',x.automatico?'panel':'notice');bx.style.marginTop='8px';
    bx.append(e('b',x.automatico?'⚡ Postagem automática ligada':'✋ Postagem manual (com aprovação)'),
     document.createTextNode(x.automatico?' · Cada vídeo da fábrica é agendado sozinho e sai nos horários: '+hs+'. ':' · Os vídeos da fábrica esperam em "A aprovar" até alguém aprovar. '));
-   bx.append(button(x.automatico?'Voltar para manual':'Ligar automático',async()=>{
-     let pend=false;
-     if(!x.automatico){
-      if(!confirm('Ligar a postagem automática?\n\nOs próximos vídeos da fábrica vão para o Facebook/Instagram sozinhos, nos horários: '+hs+'.'))return;
+   // chave liga/desliga: LIGADA = posta sozinho nos horários · DESLIGADA = espera aprovação
+   const sw=e('label','','pubswitch');const ck=e('input');ck.type='checkbox';ck.checked=!!x.automatico;
+   sw.append(ck,e('span','','pubswitch-trilho'),e('b',x.automatico?'Automático: LIGADO':'Automático: DESLIGADO'));
+   ck.onchange=async()=>{
+     const ligar=ck.checked;let pend=false;
+     if(ligar){
+      if(!confirm('Ligar a postagem automática?\n\nOs próximos vídeos da fábrica vão para o Facebook/Instagram sozinhos, nos horários: '+hs+'.')){ck.checked=false;return}
       if(x.pendentes>0)pend=confirm('Também agendar agora os '+x.pendentes+' vídeo(s) da fábrica que estão em "A aprovar"?\n\nOK = agendar · Cancelar = deixar esperando aprovação');
-     }else if(!confirm('Voltar para manual?\n\nOs próximos vídeos vão esperar aprovação. Os que já estão agendados continuam agendados.'))return;
-     const r=await db.rpc('ci360_publicacao_modo_salvar',{p_empresa:T,p_automatico:!x.automatico,p_agendar_pendentes:pend});
-     if(r.error){aviso('Não foi possível mudar: '+r.error.message);return}
+     }else if(!confirm('Desligar o automático?\n\nOs próximos vídeos vão esperar aprovação. Os que já estão agendados continuam agendados.')){ck.checked=true;return}
+     ck.disabled=true;
+     const r=await db.rpc('ci360_publicacao_modo_salvar',{p_empresa:T,p_automatico:ligar,p_agendar_pendentes:pend});
+     ck.disabled=false;
+     if(r.error){ck.checked=!ligar;aviso('Não foi possível mudar: '+r.error.message);return}
      const ag=r.data&&r.data.agendamento&&r.data.agendamento.agendados;
-     aviso(!x.automatico?'Automático ligado'+(ag?' · '+ag+' vídeo(s) agendado(s)':'')+'.':'Voltou para manual: os próximos vídeos esperam aprovação.');render()},x.automatico?'sec':'ok'));
+     aviso(ligar?'Automático ligado'+(ag?' · '+ag+' vídeo(s) agendado(s)':'')+'.':'Automático desligado: os próximos vídeos esperam aprovação.');render()};
+   bx.append(e('br'),sw);
    bx.append(e('br'),e('small','Fábrica: 30s → Reels · 20s → Feed · 10s → Story (Instagram). Para mudar o formato de um vídeo, use o seletor no próprio vídeo.','muted'));
    holder.append(bx)}}
  // V119: chave secreta do app da Meta, colada uma vez (fica guardada no cofre do servidor)
