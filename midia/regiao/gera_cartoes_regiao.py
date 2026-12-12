@@ -7,7 +7,7 @@ def f(s,w=700):
     try: ft.set_variation_by_axes([w])
     except Exception: pass
     return ft
-FIX=[(r'\bMetro\b','Metrô'),(r'\ba pe\b','a pé'),(r'\bEstacao\b','Estação'),(r'\bestacoes\b','estações'),(r'\bSacolao\b','Sacolão'),(r'\bQuimica\b','Química'),(r'\bSacoma\b','Sacomã'),(r'\bAutodromo\b','Autódromo'),(r'\bClinicas\b','Clínicas'),(r'\bPatio\b','Pátio'),(r'\bZoologico\b','Zoológico'),(r'\bBotanico\b','Botânico'),(r'\bColegio\b','Colégio')]
+FIX=[(r'\bMetro\b','Metrô'),(r'\ba pe\b','a pé'),(r'\bEstacao\b','Estação'),(r'\bestacoes\b','estações'),(r'\bSacolao\b','Sacolão'),(r'\bQuimica\b','Química'),(r'\bSacoma\b','Sacomã'),(r'\bAutodromo\b','Autódromo'),(r'\bClinicas\b','Clínicas'),(r'\bPatio\b','Pátio'),(r'\bZoologico\b','Zoológico'),(r'\bBotanico\b','Botânico'),(r'\bColegio\b','Colégio'),(r'\bOlimpia\b','Olímpia')]
 def norm(t):
     for a,b in FIX: t=re.sub(a,b,t)
     return t
