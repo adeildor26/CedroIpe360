@@ -106,5 +106,105 @@
    "nome": "Shopping Anália Franco",
    "dist": "a 3 km"
   }
+ ],
+ "alves-pinheiros": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Clínicas do Metrô",
+   "dist": "a 650 m"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Iguatemi",
+   "dist": "a 2,9 km"
+  }
+ ],
+ "arena-kazzas-itaquera-4": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Metrô Corinthians-Itaquera",
+   "dist": "a poucos passos"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "a poucos passos"
+  },
+  {
+   "arq": "ponto-parque.jpg",
+   "categoria": "08-Ponto-parque",
+   "nome": "Parque do Carmo",
+   "dist": "a 6 km"
+  }
+ ],
+ "inter-kazzas-interlagos": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Autódromo (CPTM)",
+   "dist": "a 5,2 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Interlagos",
+   "dist": "a 1 km"
+  }
+ ],
+ "arvo-teixeira-da-silva": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Brigadeiro do Metrô",
+   "dist": "a 600 m"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Pátio Paulista",
+   "dist": "a 1,3 km"
+  },
+  {
+   "arq": "ponto-parque.jpg",
+   "categoria": "08-Ponto-parque",
+   "nome": "Parque Ibirapuera",
+   "dist": "a 2,1 km"
+  }
  ]
 }
