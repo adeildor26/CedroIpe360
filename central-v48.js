@@ -780,6 +780,24 @@ async function publicacoes(){
    location.href='https://www.facebook.com/v27.0/dialog/oauth?'+q},con&&con.ativo?'sec':'ok'))}
  caixa.append(document.createTextNode(' '),button('Conexões de todas as empresas',()=>open('redes','Conexões'),'sec'));
  holder.append(caixa);
+ // V131: modo de postagem da empresa — manual (com aprovação) ou automático (a fábrica agenda sozinha nos horários)
+ {const m=await db.rpc('ci360_publicacao_modo',{p_empresa:T});
+  if(!m.error&&m.data){const x=m.data;const hs=(x.horarios||[]).join(' · ')||'horários padrão da empresa';
+   const bx=e('div','',x.automatico?'panel':'notice');bx.style.marginTop='8px';
+   bx.append(e('b',x.automatico?'⚡ Postagem automática ligada':'✋ Postagem manual (com aprovação)'),
+    document.createTextNode(x.automatico?' · Cada vídeo da fábrica é agendado sozinho e sai nos horários: '+hs+'. ':' · Os vídeos da fábrica esperam em "A aprovar" até alguém aprovar. '));
+   bx.append(button(x.automatico?'Voltar para manual':'Ligar automático',async()=>{
+     let pend=false;
+     if(!x.automatico){
+      if(!confirm('Ligar a postagem automática?\n\nOs próximos vídeos da fábrica vão para o Facebook/Instagram sozinhos, nos horários: '+hs+'.'))return;
+      if(x.pendentes>0)pend=confirm('Também agendar agora os '+x.pendentes+' vídeo(s) da fábrica que estão em "A aprovar"?\n\nOK = agendar · Cancelar = deixar esperando aprovação');
+     }else if(!confirm('Voltar para manual?\n\nOs próximos vídeos vão esperar aprovação. Os que já estão agendados continuam agendados.'))return;
+     const r=await db.rpc('ci360_publicacao_modo_salvar',{p_empresa:T,p_automatico:!x.automatico,p_agendar_pendentes:pend});
+     if(r.error){aviso('Não foi possível mudar: '+r.error.message);return}
+     const ag=r.data&&r.data.agendamento&&r.data.agendamento.agendados;
+     aviso(!x.automatico?'Automático ligado'+(ag?' · '+ag+' vídeo(s) agendado(s)':'')+'.':'Voltou para manual: os próximos vídeos esperam aprovação.');render()},x.automatico?'sec':'ok'));
+   bx.append(e('br'),e('small','Fábrica: 30s → Reels · 20s → Feed · 10s → Story (Instagram). Para mudar o formato de um vídeo, use o seletor no próprio vídeo.','muted'));
+   holder.append(bx)}}
  // V119: chave secreta do app da Meta, colada uma vez (fica guardada no cofre do servidor)
  if(T===PLATAFORMA_ID&&CARGO==='administrador'&&!(con&&con.ativo)){const tem=await db.rpc('ci360_meta_app_segredo_existe');
   if(!tem.error&&!tem.data){const bx=e('div','','notice');bx.append(e('b','Passo único: '),document.createTextNode('cole aqui a Chave secreta do app da Meta (developers.facebook.com › app CedroIpê 360 › Configurações › Básico › Chave secreta › Mostrar). '));
@@ -888,7 +906,7 @@ async function biblioteca(holder){
  const r=await db.rpc('ci360_biblioteca_listar',{p_empresa:T});
  if(r.error){holder.append(e('p','Não foi possível carregar a biblioteca: '+r.error.message));return}
  const lista=r.data||[];
- holder.append(e('p','Vídeos que já foram publicados (ou que você guardou). Todo dia o sistema reusa os que não saíram nos últimos 7 dias e a fábrica gera só o que falta. Você também pode escolher e reusar agora: eles voltam para "A aprovar" com data marcada.','muted'));
+ holder.append(e('p','Vídeos que já foram publicados (ou que você guardou). Escolha e reuse quando quiser: eles voltam para "A aprovar" com data marcada.','muted'));
  const escolhidos=new Set();
  const bl=e('div','','actions');const bt=button('Reusar selecionados',async()=>{if(!escolhidos.size){aviso('Marque os vídeos.');return}
   const x=await db.rpc('ci360_biblioteca_reusar',{p_empresa:T,p_ids:[...escolhidos]});if(x.error){aviso(x.error.message);return}
