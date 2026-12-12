@@ -1183,7 +1183,6 @@ async function rpc(nome,args={}){
  if(error)throw error;
  return data;
 }
-const brl=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const FOTOS_MINIMAS=15;
 
 // Confirmação dentro da página: troca o botão por "Confirmar / Cancelar"
