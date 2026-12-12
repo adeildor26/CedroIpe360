@@ -24,6 +24,7 @@ const cfg=window.CONFIG||{};
 let db,user,area='executivo',tab='Resumo';
 let catalog=[],fila=[],counts={},queueOK=false;
 let catalogOK=false,authorized=false;
+let seq=0; // evita que uma tela antiga desenhe por cima da atual
 
 const groups=[
  ['Gestão e Administração',[
@@ -46,8 +47,8 @@ const groups=[
   ['conteudo','Inteligência de Conteúdo','Resumo|Orgânico|Cliques|Retenção|Interações|Conversões']
  ]],
  ['Operações Imobiliárias',[
-  ['imoveis','Imóveis e Empreendimentos','Resumo|Catálogo|Fotos|Plantas|Vídeos'],
-  ['parceiros','Construtoras e Parceiros','Resumo|Construtoras|Parceiros|Empreendimentos'],
+  ['imoveis','Imóveis e Empreendimentos','Resumo|Catálogo|Importar|Fotos|Plantas|Vídeos'],
+  ['parceiros','Construtoras e Parceiros','Construtoras|Importações'],
   ['mercado','Inteligência de Mercado e Regiões','Resumo|Bairros|Regiões|Mobilidade|Preços'],
   ['posvenda','Pós-venda','Resumo|Clientes|Pendências|Relacionamento'],
   ['documentos','Documentos e Contratos','Resumo|Documentos|Contratos|Assinaturas'],
@@ -1048,6 +1049,7 @@ async function fabrica(){
 }
 
 function render(){
+ seq++;
  $('titulo').textContent=areas[area][1];
  $('breadcrumb').textContent='Central administrativa / '+areas[area][1];
  $('descricao').textContent='Gestão integrada · Dados autorizados · Homologação';
@@ -1099,6 +1101,8 @@ function render(){
 
  if(tab==='Criar campanha'){formDraft('campanha');return}
  if(tab==='Criar roteiro'){formDraft('video');return}
+ if(area==='parceiros'&&tab!=='Importações'){construtorasTela();return}
+ if((area==='imoveis'&&tab==='Importar')||(area==='parceiros'&&tab==='Importações')){importacoesTela();return}
  if((area==='imoveis'&&tab!=='Resumo')||tab==='Biblioteca'){catalogo();return}
 
  if(tab==='Aprovações'||tab==='Pendências'){
@@ -1169,6 +1173,190 @@ function render(){
 
  const p=panel(tab);
  p.append(e('p','Área organizada. A integração específica deste submenu será validada antes de liberar suas operações.'));
+}
+
+// ===== Construtoras parceiras e importação de empreendimentos (V49) =====
+// Tudo pela tela: o banco só aceita administrador ativo desta empresa (funções ci360_crm_*).
+// Sem janelas confirm(): toda confirmação e todo motivo de bloqueio aparecem na própria página.
+async function rpc(nome,args={}){
+ const {data,error}=await db.rpc(nome,{p_imobiliaria:T,...args});
+ if(error)throw error;
+ return data;
+}
+const brl=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const FOTOS_MINIMAS=15;
+
+// Confirmação dentro da página: troca o botão por "Confirmar / Cancelar"
+function confirmar(holder,pergunta,acao,cancelar){
+ const box=e('div','','notice');
+ box.append(e('p',pergunta));
+ const bar=e('div','','actions');
+ bar.append(button('Confirmar',async()=>{box.remove();await acao()}),
+            button('Cancelar',()=>{box.remove();if(cancelar)cancelar()}));
+ box.append(bar);holder.append(box);
+}
+
+function painelEspaco(esp){
+ const p=panel('Espaço do banco de fotos');
+ const bar=e('progress');bar.max=esp.plano_mb;bar.value=esp.usado_mb;bar.style.width='100%';
+ p.append(e('p',`Usado: ${esp.usado_mb} MB de ${esp.plano_mb} MB (plano grátis). A importação de fotos pausa em ${esp.pausa_mb} MB para não estourar o plano.`),bar);
+ p.append(e('p',`Fotos aguardando download: ${esp.fotos_na_fila}`));
+ if(esp.pausado){
+  p.append(e('p','⚠️ IMPORTAÇÃO DE FOTOS PAUSADA: o banco atingiu o limite de segurança. Os empreendimentos continuam em rascunho e voltam a receber fotos assim que houver espaço (otimizar fotos antigas ou ampliar o plano).','notice'));
+ }else if(esp.usado_mb>=esp.pausa_mb-60){
+  p.append(e('p',`Atenção: restam cerca de ${Math.max(0,esp.pausa_mb-esp.usado_mb)} MB antes da pausa automática.`,'notice'));
+ }
+}
+
+async function construtorasTela(){
+ const my=seq;
+ let lista=[];
+ try{lista=await rpc('ci360_crm_construtoras')}
+ catch(err){if(my===seq)panel('Construtoras').append(e('p','Falha ao consultar: '+err.message));return}
+ if(my!==seq)return;
+ metric('Construtoras',lista.length);
+ metric('Empreendimentos',lista.reduce((s,c)=>s+c.imoveis,0));
+ metric('No site',lista.reduce((s,c)=>s+c.publicados,0));
+ metric('Fotos no banco',lista.reduce((s,c)=>s+c.fotos,0));
+
+ const p=panel('Construtoras parceiras');
+ p.append(e('p','Cada construtora fica separada: pasta própria, site oficial autorizado e autorização de uso do material. Mesmo grupo não mistura material.'));
+ const grid=e('div','','grid');p.append(grid);
+ const rotulo={pendente_documento:'Pendente de documento (fotos liberadas até chegar o termo)',ativa:'Ativa',suspensa:'Suspensa (fotos fora do site e da TV)',revogada:'Revogada (fotos fora do site e da TV)'};
+ for(const c of lista){
+  const card=e('article','','property');
+  card.append(e('h3',c.nome));
+  card.append(e('p',[c.grupo,c.linha].filter(Boolean).join(' · ')||'Sem grupo'));
+  card.append(e('p',`${c.imoveis} empreendimentos · ${c.publicados} no site · ${c.fotos} fotos`));
+  card.append(e('p','Site autorizado: '+((c.fontes||[]).map(f=>f.descricao).join(', ')||'nenhum — cadastre o site oficial para importar')));
+  card.append(e('p','Pasta: '+c.pasta));
+  const atual=c.autorizacao||'pendente_documento';
+  card.append(e('p','Autorização atual: '+(rotulo[atual]||atual)));
+  const st=select(Object.entries(rotulo).map(([k,v])=>[k,v.split(' (')[0]]));
+  st.value=atual;
+  const lab=e('label','','field');lab.append(e('span','Mudar autorização de uso do material'),st);card.append(lab);
+  const area=e('div');card.append(area);
+  const salvar=async()=>{
+   try{await rpc('ci360_crm_autorizacao',{p_construtora:c.id,p_status:st.value});render();aviso('Autorização de '+c.nome+': '+rotulo[st.value])}
+   catch(err){st.value=atual;aviso('Falha: '+err.message)}
+  };
+  st.onchange=()=>{
+   area.replaceChildren();
+   if(st.value===atual)return;
+   if(st.value==='revogada'||st.value==='suspensa'){
+    confirmar(area,`Ao confirmar, TODAS as fotos de ${c.nome} saem do site e da TV imediatamente. Confirmar?`,salvar,()=>{st.value=atual});
+   }else salvar();
+  };
+  card.append(button('Importar empreendimento',()=>{
+   open('imoveis','Importar');
+   setTimeout(()=>{const s=$('impConstrutora');if(s)s.value=c.id},800);
+  }));
+  grid.append(card);
+ }
+ if(!lista.length)p.append(e('p','Nenhuma construtora cadastrada.'));
+
+ const f=panel('Cadastrar construtora parceira');
+ f.append(e('p','Informe o site oficial da construtora. Só serão aceitos links e fotos desse site, e o material fica numa pasta exclusiva dela.'));
+ const form=e('form');
+ const nome=e('input');nome.required=true;nome.placeholder='ex.: Kazzas';
+ const site=e('input');site.required=true;site.placeholder='ex.: kazzas.com.br';
+ const grupo=e('input');grupo.placeholder='ex.: Grupo Kallas';
+ const linha=select([['','—'],['economico (MCMV)','Econômico (MCMV)'],['medio padrao','Médio padrão'],
+  ['alto e medio padrao','Alto e médio padrão'],['alto padrao','Alto padrão'],['loteamento','Loteamento']]);
+ field(form,'Nome da construtora',nome);
+ field(form,'Site oficial (de onde vêm fotos e dados)',site);
+ field(form,'Grupo empresarial (opcional)',grupo);
+ field(form,'Linha de produto',linha);
+ const salvarC=e('button','Cadastrar construtora');salvarC.type='submit';form.append(salvarC);
+ form.onsubmit=async ev=>{
+  ev.preventDefault();salvarC.disabled=true;
+  try{
+   const r=await rpc('ci360_crm_salvar_construtora',{p_nome:nome.value,p_site:site.value,p_grupo:grupo.value||null,p_linha:linha.value||null});
+   render();aviso('Construtora cadastrada. Pasta: '+r.pasta+' · autorização pendente de documento.');
+  }catch(err){aviso('Falha: '+err.message)}
+  finally{salvarC.disabled=false}
+ };
+ f.append(form);
+}
+
+async function importacoesTela(){
+ const my=seq;
+ let cons=[],imps=[],esp=null;
+ try{[cons,imps,esp]=await Promise.all([rpc('ci360_crm_construtoras'),rpc('ci360_crm_importacoes'),rpc('ci360_crm_espaco')])}
+ catch(err){if(my===seq)panel('Importar').append(e('p','Falha ao consultar: '+err.message));return}
+ if(my!==seq)return;
+ const nomes={pendente:'Na fila para leitura da página',lendo:'Lendo a página oficial',fotos_na_fila:'Baixando fotos',concluido:'Concluído',erro:'Erro',cancelado:'Cancelado'};
+ metric('Pedidos',imps.length);
+ metric('Baixando fotos',imps.filter(x=>x.status==='fotos_na_fila').length);
+ metric('Prontos para publicar',imps.filter(x=>!x.publicado&&Number(x.fotos_baixadas)>=FOTOS_MINIMAS).length);
+ metric('No site',imps.filter(x=>x.publicado).length);
+
+ painelEspaco(esp);
+
+ const f=panel('Importar empreendimento do site oficial');
+ f.append(e('p','Cole o link da página oficial do empreendimento (um por vez). O sistema lê a página, cadastra como rascunho e baixa as fotos otimizadas para redes sociais. Nada vai para o site sem a sua aprovação.'));
+ f.append(e('p','Formato do link — Kallas: grupokallas.com.br/empreendimento/NOME · Kazzas: kazzas.com.br/imoveis/NOME'));
+ const form=e('form');
+ const sc=select(cons.map(c=>[c.id,c.nome+(c.grupo?' ('+c.grupo+')':'')]));sc.id='impConstrutora';
+ const url=e('input');url.type='url';url.required=true;url.placeholder='https://grupokallas.com.br/empreendimento/nome';
+ field(form,'Construtora',sc);field(form,'Link oficial do empreendimento',url);
+ const b=e('button','Importar');b.type='submit';form.append(b);
+ form.onsubmit=async ev=>{
+  ev.preventDefault();b.disabled=true;
+  try{await rpc('ci360_crm_importar',{p_construtora:sc.value,p_url:url.value});render();aviso('Pedido criado. A leitura da página começa em até 2 minutos.')}
+  catch(err){aviso('Não foi possível importar: '+err.message)}
+  finally{b.disabled=false}
+ };
+ f.append(form);
+
+ const l=panel('Andamento das importações');
+ l.append(e('p',`Para publicar no site, o empreendimento precisa de pelo menos ${FOTOS_MINIMAS} fotos prontas.`));
+ l.append(button('Atualizar andamento',()=>render()));
+ const grid=e('div','','grid');l.append(grid);
+ if(!imps.length)l.append(e('p','Nenhuma importação ainda.'));
+ for(const x of imps){
+  const prontas=Number(x.fotos_baixadas||0), total=Number(x.fotos_na_fila||0);
+  const card=e('article','','property');
+  card.append(e('h3',x.titulo||x.url.split('/').filter(Boolean).pop()));
+  card.append(e('p',`${x.construtora} · ${nomes[x.status]||x.status} · ${x.publicado?'NO SITE':'rascunho (fora do site)'}`));
+  if(total){
+   const bar=e('progress');bar.max=total;bar.value=prontas;bar.style.width='100%';
+   card.append(e('p',`Fotos prontas: ${prontas} de ${total}`+(x.fotos_com_erro?` · ${x.fotos_com_erro} com erro`:'')),bar);
+   if(prontas<total&&esp.pausado)card.append(e('p','⏸ Download pausado: banco sem espaço (veja o quadro "Espaço do banco de fotos").','notice'));
+  }
+  const pr=x.preco_referencia;
+  if(pr&&pr.valor)card.append(e('p',`Preço de referência: a partir de ${brl(pr.valor)} (${pr.fonte}, não oficial — confirmar com a construtora)`));
+  else card.append(e('p','Preço: aguardando tabela oficial da construtora'));
+  if(x.mensagem)card.append(e('p','Observação: '+x.mensagem));
+  const a=e('a','Página oficial ↗');a.href=x.url;a.target='_blank';a.rel='noopener';card.append(a);
+  const acoes=e('div');card.append(acoes);
+  if(x.imovel_id){
+   if(x.publicado){
+    acoes.append(button('Tirar do site',()=>{
+     acoes.replaceChildren();
+     confirmar(acoes,'Tirar este empreendimento do site? Ele volta para rascunho.',async()=>{
+      try{await rpc('ci360_crm_publicar_imovel',{p_imovel:x.imovel_id,p_publicar:false});render();aviso('Retirado do site.')}
+      catch(err){aviso('Falha: '+err.message)}
+     },()=>render());
+    }));
+   }else if(prontas<FOTOS_MINIMAS){
+    const bt=button(`Publicar no site (aguardando fotos: ${prontas} de ${FOTOS_MINIMAS})`,()=>{});
+    bt.disabled=true;
+    acoes.append(bt,e('p',`Bloqueado: precisa de pelo menos ${FOTOS_MINIMAS} fotos prontas. ${esp.pausado?'O download está pausado por falta de espaço no banco.':'O download continua sozinho; clique em "Atualizar andamento".'}`));
+   }else{
+    acoes.append(button('Aprovar e publicar no site',()=>{
+     acoes.replaceChildren();
+     confirmar(acoes,`Publicar "${x.titulo}" no site com ${prontas} fotos? O preço aparece como "consulte" até chegar a tabela oficial.`,async()=>{
+      try{await rpc('ci360_crm_publicar_imovel',{p_imovel:x.imovel_id,p_publicar:true});render();aviso('Publicado no site.')}
+      catch(err){aviso('Falha: '+err.message)}
+     },()=>render());
+    }));
+   }
+  }else{
+   acoes.append(e('p','Aguardando a leitura da página oficial para criar o cadastro.'));
+  }
+  grid.append(card);
+ }
 }
 
 async function entrar(){
