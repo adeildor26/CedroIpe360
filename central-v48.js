@@ -907,7 +907,7 @@ async function publicacoes(){
  holder.append(grid);
  holder.append(nova);
 }
-const PUBF={aba:'aprovar',dia:'todos',data:'',formato:'',rede:''};
+const PUBF={aba:'aprovar',dia:'hoje',data:'',formato:'',rede:''};
 // V120: biblioteca de vídeos prontos para reusar (economiza a fábrica)
 async function biblioteca(holder){
  const r=await db.rpc('ci360_biblioteca_listar',{p_empresa:T});
@@ -1544,6 +1544,80 @@ render=function(){
  if(tab===REV_TAB)revMapa();else revPlataforma().catch(err=>aviso('Consulta indisponível: '+err.message));
 };
 menu=revMenu;
+
+
+// FAB011_CONTROLE_UNIFICADO
+const FAB011_TAB='Fila e agenda de vídeos';
+if(!areas.studio[2].split('|').includes(FAB011_TAB))areas.studio[2]+='|'+FAB011_TAB;
+const fab011MenuAnterior=menu,fab011RenderAnterior=render;
+menu=function(){
+ fab011MenuAnterior();
+ const q=$('buscaMenu').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ if(authorized&&liberada('studio')&&(!q||'fila agenda videos fabrica publicacoes producao controle'.includes(q))){
+  const b=button('Fila e agenda de vídeos',()=>open('studio',FAB011_TAB),'sec');
+  if(area==='studio'&&tab===FAB011_TAB)b.classList.add('active');
+  $('menu').prepend(b);
+ }
+};
+render=function(){
+ if(area!=='studio'||tab!==FAB011_TAB)return fab011RenderAnterior();
+ seq++;for(const id of ['submenus','indicadores','conteudo','aviso'])$(id).replaceChildren();
+ $('titulo').textContent='Controle da fábrica e publicações';
+ $('breadcrumb').textContent='Central administrativa / Studio de Vídeos';
+ $('descricao').textContent='Produção e agenda · Dados autorizados';
+ if(!authorized||!liberada('studio'))return aviso('Acesso não autorizado.');
+ for(const t of areas.studio[2].split('|')){const b=button(t,()=>open('studio',t));if(t===tab)b.classList.add('active');$('submenus').append(b);}
+ fab011Tela();
+};
+function fab011Tela(){
+ const v=seq,empresa=T,p=panel('Fila de produção e calendário de postagens');
+ const ativo=()=>authorized&&T===empresa&&seq===v&&p.isConnected;
+ const tz='America/Sao_Paulo',diaSP=x=>x?new Intl.DateTimeFormat('sv-SE',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(x)):'';
+ const dt=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:tz}):'—';
+ const dia=e('input');dia.type='date';dia.value=diaSP(new Date());
+ const emp=select([['','Todas as empresas autorizadas']]);
+ const st=e('p','Carregando...'),out=e('div');
+ const bar=e('div','','actions');field(bar,'Data da agenda',dia);field(bar,'Empresa',emp);
+ bar.append(button('Hoje',()=>{dia.value=diaSP(new Date());carregar();},'sec'),button('Atualizar',()=>carregar(),'sec'),button('Gerenciar produção da empresa selecionada na Central',()=>open('studio','Criar vídeos'),'sec'));
+ if(liberada('redes'))bar.append(button('Gerenciar publicações da empresa selecionada na Central',()=>open('redes','Publicações'),'sec'));
+ p.append(bar,e('small','Meta informada: 10 vídeos/dia por empresa. Consulta a cada 20 segundos. Os botões de gestão usam a empresa selecionada no cabeçalho da Central.'),st,out);
+ let dados=[],req=0,loading=false,ultimaData='';
+ const nomes={pendente:'Na fila',gerando:'Gerando',pronto:'Pronto',erro:'Erro',rascunho:'A aprovar',agendado:'Agendado',publicando:'Publicando',aguardando_instagram:'Instagram processando',publicado:'Publicado',parcial:'Parcial',cancelado:'Cancelado'};
+ const estado=x=>nomes[x]||x||'—';
+ function tabela(host,titulo,cols,rows){host.append(e('h3',titulo));const wrap=e('div','','scroll'),t=e('table'),h=t.createTHead().insertRow();for(const c of cols)h.append(e('th',c));const body=t.createTBody();for(const row of rows){const tr=body.insertRow();for(const x of row)tr.append(e('td',String(x??'—')));}wrap.append(t);host.append(wrap);if(!rows.length)host.append(e('p','Nenhum registro.','muted'));}
+ function desenhar(){
+  if(!ativo())return;out.replaceChildren();$('indicadores').replaceChildren();
+  const vis=dados.filter(x=>!emp.value||emp.value===x.id),ok=vis.filter(x=>x.data);
+  const lot=ok.flatMap(x=>x.data.lotes||[]),ag=ok.flatMap(x=>x.data.agenda||[]);
+  const sum=(arr,k)=>arr.reduce((s,x)=>s+Number(x[k]||0),0);
+  if(ok.length){metric('Lotes ativos',lot.filter(x=>['pendente','gerando'].includes(x.status)).length);metric('Vídeos restantes na fila ativa',sum(lot.filter(x=>['pendente','gerando'].includes(x.status)).map(x=>({n:Math.max(0,Number(x.total||0)-Number(x.gerados||0))})),'n'));metric('Lotes com erro no recorte',lot.filter(x=>x.status==='erro').length);metric('Agendados na data',ag.filter(x=>x.status==='agendado'&&diaSP(x.agendado_em)===dia.value).length);metric('Publicados na data',ag.filter(x=>x.status==='publicado'&&diaSP(x.publicado_em)===dia.value).length);metric('Publicações atrasadas',ag.filter(x=>x.atrasado).length);}
+  for(const a of vis){
+   const b=e('section','','panel');b.append(e('h2',a.nome));out.append(b);
+   if(!a.data){b.append(e('p','Consulta indisponível: '+a.erro,'notice'));continue;}
+   const d=a.data,m=d.modo||{},l=d.lotes||[],j=d.agenda||[];
+   b.append(e('p','Postagem automática: '+(m.automatico===true?'LIGADA':m.automatico===false?'DESLIGADA':'indisponível')+' · Horários: '+((m.horarios||[]).join(' | ')||'não informados')));
+   tabela(b,'Produção — ativos e lotes do dia selecionado',['Pedido','Duração','Situação','Gerados / total','Agendamento','Última atualização','Erro / alerta'],l.map(x=>[dt(x.criado_em),(x.duracoes||[]).join(', ')+' s',estado(x.status),`${x.gerados??0} / ${x.total??0}`,x.auto_agendar?'Automático':'Manual',dt(x.atualizado_em),x.erro||(x.status==='gerando'&&x.trava_ate&&Date.parse(x.trava_ate)<Date.now()?'Prazo da trava vencido; conferir motor':'—')]));
+   tabela(b,'Agenda — data selecionada, rascunhos e pendências anteriores',['Agendado para','Publicado em','Título','Formato','Redes','Situação','Erro / alerta'],j.map(x=>[dt(x.agendado_em),dt(x.publicado_em),x.titulo,x.formato,(Array.isArray(x.canais)?x.canais:[]).join(', '),estado(x.status),x.erro||(x.atrasado?'Horário vencido; verificar publicador':'—')]));
+  }
+  if(!vis.length)out.append(e('p','Nenhuma empresa disponível para consulta.'));
+ }
+ async function carregar(){
+  if(!ativo()||!dia.value)return;
+  const n=++req,ref=dia.value;loading=true;st.textContent='Consultando '+ref+'...';
+  if(ultimaData!==ref){dados=[];desenhar();}
+  try{
+   const r=await db.rpc('ci360_minhas_empresas');if(r.error)throw r.error;
+   const lista=(r.data||[]).filter(x=>['administrador','diretoria','superintendencia','gerente'].includes(x.cargo)&&(ADMIN_PLATAFORMA&&empresa===PLATAFORMA_ID||x.imobiliaria_id===empresa));
+   const rs=await Promise.all(lista.map(async x=>{try{const z=await db.rpc('ci360_fabrica_controle_v1',{p_empresa:x.imobiliaria_id,p_dia:ref});return {id:x.imobiliaria_id,nome:x.nome,data:z.error?null:z.data,erro:z.error?.message||'Sem resposta'};}catch(err){return {id:x.imobiliaria_id,nome:x.nome,erro:err.message};}}));
+   if(!ativo()||n!==req)return;dados=rs;ultimaData=ref;const old=emp.value;emp.replaceChildren(new Option('Todas as empresas autorizadas',''),...rs.map(x=>new Option(x.nome,x.id)));emp.value=old;if(emp.selectedIndex<0)emp.value='';
+   st.textContent='Última consulta: '+dt(new Date())+' · Horário de Brasília';desenhar();
+  }catch(err){if(ativo()&&n===req){dados=[];desenhar();st.textContent='Falha na consulta: '+err.message;}}
+  finally{if(n===req)loading=false;}
+ }
+ emp.onchange=desenhar;dia.onchange=carregar;
+ const timer=setInterval(()=>{if(!ativo()){clearInterval(timer);return;}if(!document.hidden&&!loading)carregar();},20000);
+ carregar();
+}
 
 
 init();
