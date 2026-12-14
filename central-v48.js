@@ -1439,4 +1439,111 @@ async function init(){
  }catch(err){$('loginStatus').textContent=err.message}
 }
 
+// REV001_INVENTARIO_INTEGRAL
+const REV_TAB='Revisão integral (18 áreas)';
+const REV_SAAS='Empresas e acessos';
+const REV_EXTRAS='Avulsos e cortesias';
+const REV_LIMITES='Limites e consumo';
+const revAdmin=()=>authorized&&ADMIN_PLATAFORMA&&T===PLATAFORMA_ID&&CARGO==='administrador';
+const revTabs=id=>String(areas[id]?.[2]||'').split('|').filter(Boolean);
+for(const t of [REV_TAB,REV_SAAS,REV_EXTRAS,REV_LIMITES]){
+ if(!revTabs('saas').includes(t))areas.saas[2]+='|'+t;
+}
+const REV_BLOCOS=[
+ ['REV001','Diretoria e inteligência executiva','executivo',['Resumo','Visão gerencial'],'Painel V18 original, VGV e comissão: recuperar e conferir.'],
+ ['REV002','Relatórios e gráficos gerenciais','executivo',['Visão geral','Regionais','Diretorias','Superintendências','Gerências','Equipes','Corretores','Metas e rankings'],'Comparativos, gráficos ampliáveis e exportação: homologar.'],
+ ['REV003','CRM e Kanban','leads',['Carteira de leads','Funil','Temperatura','Qualificação','Recuperação'],'Conferir ações por etapa e carteira real.'],
+ ['REV004','Atendimento IA e humano','leads',['Operação da equipe','Acompanhamento e conversas'],'Conferir transferência, histórico, SLA e entrega real.'],
+ ['REV005','Equipes e distribuição','equipes',['Corretores','Hierarquia','Metas','Desempenho'],'Separar cadastro de corretor, vínculo de login e rodízio.'],
+ ['REV006','Imóveis e empreendimentos','imoveis',['Cadastrar imóvel','Catálogo','Importar','Fotos','Plantas','Vídeos'],'Homologar cadastro, mídia, aprovação e publicação.'],
+ ['REV007','Simuladores financeiros','ia',['Íris e Ravi'],'Simulador 30/35 anos e 60 parcelas: validar cálculo e WhatsApp.'],
+ ['REV008','Marketing orgânico e pago','marketing',['Acompanhamento de resultados','Tráfego pago','Campanhas'],'Meta parcial; Google Ads, CPC/CPL e atribuição: validar.'],
+ ['REV009','Redes sociais','redes',['Publicações','Conexões','Interações','Facebook','Instagram'],'Conferir métricas, agendamento e permissões.'],
+ ['REV010','Fábrica de vídeos','studio',['Criar vídeos','Biblioteca','Produção','Aprovações','Agenda'],'Conferir render MP4, acervo e fila.'],
+ ['REV011','Financeiro e comissões','financeiro',['Resumo','Comissões','Contas a pagar e receber','Faturas','Repasses'],'Validar receitas, custos, repasses e competência.'],
+ ['REV012','Jurídico e contratos','documentos',['Contratos','Registro de contratos','Assinaturas'],'Validar documentos, LGPD e assinatura.'],
+ ['REV013','Usuários e permissões','administracao',['Usuários','Permissões','Auditoria','Hierarquia'],'Conferir login, convite, bloqueio e escopo real.'],
+ ['REV014','Pacotes e licenciamento','saas',['Licenças','Pacotes','Módulos',REV_SAAS,REV_EXTRAS],'Conferir preços, validade, liberação e cancelamento.'],
+ ['REV015','Consumo, custos e rentabilidade','saas',[REV_LIMITES],'Limites de uso e medição de consumo ainda não homologados.'],
+ ['REV016','Tecnologia e automações','integracoes',['Resumo','Supabase','n8n','WhatsApp','Studio','Redes sociais','Cloudflare'],'Conferir telemetria e saúde dos serviços.'],
+ ['REV017','Segurança e backups','juridico',['LGPD','Pendências'],'Validar RLS, isolamento, logs, backups e restauração.'],
+ ['REV018','Replicação e atualização dos clientes','saas',[REV_SAAS,REV_TAB],'Homologar matriz antes de replicar; sem publicação automática.']
+];
+const revPode=(id,t)=>!!areas[id]&&liberada(id)&&revTabs(id).includes(t)&&
+ (id!=='saas'||revAdmin())&&
+ (id!=='imoveis'||t!=='Cadastrar imóvel'||['administrador','diretoria','superintendencia','gerente'].includes(CARGO))&&
+ (id!=='marketing'||t!=='Acompanhamento de resultados'||['administrador','diretoria'].includes(CARGO))&&
+ (id!=='financeiro'||!['Contas a pagar e receber','Faturas','Repasses'].includes(t)||['administrador','diretoria'].includes(CARGO))&&
+ (id!=='documentos'||t!=='Registro de contratos'||['administrador','diretoria'].includes(CARGO));
+function revLink(host,id,t,label=t){if(!revPode(id,t))return;const b=button(label,()=>open(id,t),'sec');if(area===id&&tab===t)b.classList.add('active');host.append(b);}
+function revMenu(){
+ const nav=$('menu'),q=String($('buscaMenu').value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const match=x=>!q||norm(x).includes(q);
+ const prev=new Set([...nav.querySelectorAll('details[open][data-rev]')].map(x=>x.dataset.rev));
+ const scroll=$('sidebar').scrollTop;
+ nav.replaceChildren();
+ function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||active||prev.has(key);host.append(d);}}
+ const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context))revLink(host,id,t,label);};
+ add(nav,'executivo','Resumo','Painel Executivo');
+ if(revAdmin())group(nav,'saas-destaque','Gestão da Plataforma SaaS',d=>{
+ for(const [t,label] of [[REV_TAB,'Revisão integral — 18 áreas'],[REV_SAAS,'Empresas e acessos'],['Licenças','Liberação de acesso e licenças'],['Pacotes','Pacotes comerciais'],['Módulos','Preços dos módulos'],[REV_EXTRAS,'Módulos avulsos e cortesias'],[REV_LIMITES,'Limites e consumo']])add(d,'saas',t,label,'plataforma saas');
+ },true);
+ group(nav,'atalhos','Acessos rápidos',d=>{
+ for(const [id,t,label] of [['leads','Carteira de leads','Central de Leads'],['leads','Funil','Kanban comercial'],['leads','Operação da equipe','Operação da equipe — IA / humano'],['leads','Acompanhamento e conversas','Acompanhamento de conversas'],['imoveis','Cadastrar imóvel','Cadastrar imóveis'],['marketing','Acompanhamento de resultados','Resultados de marketing'],['studio','Criar vídeos','Fábrica de vídeos'],['redes','Publicações','Publicações nas redes'],['equipes','Corretores','Gestão de corretores']])add(d,id,t,label,'atalhos');
+ },true);
+ group(nav,'executivo','Relatórios Gerenciais',d=>{for(const t of revTabs('executivo').filter(t=>t!=='Resumo'))add(d,'executivo',t,t,'executivo relatórios gerenciais');},area==='executivo');
+ for(const [title,items] of groups)group(nav,'g:'+title,title,d=>{
+ for(const a of items){if(a[0]==='executivo'||a[0]==='saas'||!liberada(a[0]))continue;group(d,'a:'+a[0],a[1],h=>{for(const t of revTabs(a[0]))add(h,a[0],t,t,title+' '+a[1]);},area===a[0]);}
+ },items.some(a=>a[0]===area));
+ if(!nav.children.length)nav.append(e('p','Nenhum acesso autorizado encontrado.'));
+ $('sidebar').scrollTop=scroll;
+}
+function revTabela(p,cols,rows){const w=e('div','','scroll'),t=e('table'),h=t.createTHead().insertRow();for(const c of cols)h.append(e('th',c));const b=t.createTBody();for(const r of rows){const tr=b.insertRow();for(const v of r){const td=e('td');if(v instanceof Node)td.append(v);else td.textContent=String(v??'—');tr.append(td);}}w.append(t);p.append(w);if(!rows.length)p.append(e('p','Nenhum registro.'));}
+function revMapa(){const p=panel('Revisão integral — 18 áreas');p.append(e('p','Inventário da matriz instalada. Acesso encontrado não equivale a homologação. Não cria registros de demonstração nem publica alterações.'));
+ let total=0;const rows=REV_BLOCOS.map(([cod,nome,id,tabs,nota])=>{const d=e('div','','actions');for(const t of tabs)revLink(d,id,t);const n=d.children.length;total+=n;return [cod,nome,n+' / '+tabs.length+' rotas cadastradas',d,nota];});metric('Blocos de revisão',REV_BLOCOS.length);metric('Atalhos localizados',total);revTabela(p,['Código','Área','Rotas','Abrir controle','Validação pendente'],rows);
+ const other=panel('Todos os controles registrados');for(const id of Object.keys(areas)){if(!liberada(id))continue;const d=e('details','','panel');d.append(e('summary',areas[id][1]));const acts=e('div','','actions');for(const t of revTabs(id))revLink(acts,id,t);if(acts.children.length){d.append(acts);other.append(d);}}
+}
+async function revPlataforma(){
+ const p=panel(tab),v=seq,view=tab,active=()=>revAdmin()&&v===seq&&p.isConnected;
+ const msg=e('p','Consultando dados autorizados...');p.append(msg);const {data,error}=await db.rpc('ci360_revisao_plataforma_v1');if(!active())return;if(error){msg.textContent='Consulta indisponível: '+error.message;return;}msg.remove();
+ const lic=data.licencas||{},emps=lic.empresas||[],plans=lic.planos||[],mods=lic.modulos||[],limites=data.limites||[];
+ const real=new Map((data.empresas||[]).map(x=>[x.id,x]));const nomePlano=id=>plans.find(x=>x.id===id)?.nome||'Sem pacote';const dinheiro=v=>v==null?'A definir':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const dataFim=x=>x?new Date(x).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Sem prazo';
+ metric('Empresas',emps.length);metric('Pacotes ativos',plans.filter(x=>x.ativo).length);metric('Módulos cadastrados',mods.length);metric('Pacotes sem preço',plans.filter(x=>x.preco==null).length);
+ const nav=e('div','','actions');for(const t of ['Licenças','Pacotes','Módulos',REV_SAAS,REV_EXTRAS,REV_LIMITES,REV_TAB])if(t!==view)revLink(nav,'saas',t);p.append(nav);
+ if(view===REV_LIMITES){p.append(e('p','Configuração real dos pacotes. Limite ausente não significa uso ilimitado. Medição de consumo e aplicação das quotas não estão homologadas.'));revTabela(p,['Pacote','Limites cadastrados','Situação'],limites.map(x=>[x.nome,JSON.stringify(x.limites||{}),Object.keys(x.limites||{}).length?'Configuração existente — verificar aplicação':'Não definidos']));return;}
+ if(view===REV_SAAS){revTabela(p,['Empresa','Situação','Pacote','Licença','Validade','Usuários ativos','Usuários inativos','Módulos efetivos','Mensalidade'],emps.map(x=>{const r=real.get(x.id)||{},a=x.assinatura||{};return [x.nome,r.status,x.plataforma?'Matriz':nomePlano(a.plano_id),x.plataforma?'Matriz':a.status||'Sem licença',dataFim(a.fim),r.usuarios_ativos,r.usuarios_inativos,r.modulos_efetivos,x.plataforma?'Sem cobrança':dinheiro(a.preco)];}));p.append(e('p','Contagem de vínculos ativos, não confirmação de login. Criação de usuários, bloqueio de conta, limites e cobrança precisam de homologação própria.'));return;}
+ const emp=select([['','Selecione a empresa'],...emps.filter(x=>!x.plataforma).map(x=>[x.id,x.nome])]);field(p,'Empresa',emp);const body=e('div');p.append(body);let busy=false;
+ function draw(){body.replaceChildren();const x=emps.find(y=>y.id===emp.value);if(!x||x.plataforma)return;const a=x.assinatura||{},r=real.get(x.id)||{};body.append(e('p','Situação cadastral: '+(r.status||'—')+' | Módulos efetivos: '+(r.modulos_efetivos??'—')));
+ const form=e('div','','panel');body.append(form);
+ async function salvar(fn,args,text){if(busy||!active()||!confirm(text))return;busy=true;for(const b of form.querySelectorAll('button,input,select'))b.disabled=true;try{const z=await db.rpc(fn,args);if(z.error)throw z.error;if(active())render();}catch(err){if(active()){aviso('Não foi possível salvar: '+err.message);draw();}}finally{busy=false;}}
+ const parse=v=>{const s=v.trim().replace(',','.');return !s?null:/^\d+(\.\d{1,2})?$/.test(s)?Number(s):NaN;};const iso=v=>v?new Date(v+'T23:59:59-03:00').toISOString():null;
+ if(view==='Licenças'){
+ const plano=select([['','Sem pacote'],...plans.filter(y=>y.ativo||y.id===a.plano_id).map(y=>[y.id,y.nome])]);plano.value=a.plano_id||'';
+ const st=select(STATUS);st.value=a.status||'teste';const fim=e('input');fim.type='date';fim.value=a.fim?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(a.fim)):'';const preco=e('input');preco.inputMode='decimal';preco.value=a.preco??'';
+ field(form,'Pacote',plano);field(form,'Situação da licença',st);field(form,'Validade',fim);field(form,'Preço combinado (R$)',preco);
+ form.append(e('p','Mudar a licença não muda módulos avulsos. Suspender ou cancelar pode bloquear o cliente. Situação cadastral inativa não é reativada por este formulário.'));
+ form.append(button('Salvar licença',()=>{const valor=parse(preco.value);if(Number.isNaN(valor)||!st.value){aviso('Preço ou situação inválida.');return;}salvar('ci360_licencas_assinatura',{p_empresa:x.id,p_plano:plano.value||null,p_status:st.value,p_fim:iso(fim.value),p_preco:valor},'Confirma alterar a licença de '+x.nome+' para '+st.value+'?');},'ok'));return;
+ }
+ const mod=select([['','Selecione o módulo'],...mods.map(m=>[m.code,m.nome])]);const origem=select([['avulso','Avulso'],['cortesia','Cortesia']]);const preco=e('input');preco.inputMode='decimal';const fim=e('input');fim.type='date';const status=e('p');
+ field(form,'Módulo',mod);field(form,'Origem',origem);field(form,'Preço mensal (R$)',preco);field(form,'Validade',fim);form.append(status);
+ const sync=()=>{const y=(x.extras||[]).find(z=>z.code===mod.value);origem.value=y?.origem==='cortesia'?'cortesia':'avulso';preco.value=y?.preco??'';fim.value=y?.fim?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(y.fim)):'';status.textContent=!mod.value?'':(y?'Registro avulso: '+(y.ativo?'ativo':'inativo'):'Sem registro avulso')+' | Acesso efetivo: '+((x.efetivos||[]).includes(mod.value)?'sim':'não');};mod.onchange=sync;sync();
+ function acao(ativo){if(!mod.value){aviso('Selecione o módulo.');return;}const valor=parse(preco.value);if(ativo&&(Number.isNaN(valor)||(origem.value==='cortesia'&&valor!=null&&valor!==0))){aviso('Preço inválido para esta modalidade. Cortesia deve ser gratuita.');return;}salvar('ci360_licencas_avulso',{p_empresa:x.id,p_modulo:mod.value,p_ativo:ativo,p_origem:origem.value,p_preco:ativo?(origem.value==='cortesia'?0:valor):null,p_fim:ativo?iso(fim.value):null},'Confirma '+(ativo?'liberar/atualizar':'remover o registro avulso de')+' '+mod.selectedOptions[0].textContent+' para '+x.nome+'?');}
+ form.append(button('Liberar / atualizar módulo',()=>acao(true),'ok'),button('Remover módulo avulso',()=>acao(false),'perigo'));
+ body.append(e('p','Remover um avulso não retira o acesso concedido pelo pacote.'));
+ revTabela(body,['Módulo','Origem','Ativo','Preço','Validade','Acesso efetivo'],(x.extras||[]).map(y=>[mods.find(m=>m.code===y.code)?.nome||y.code,y.origem,y.ativo?'Sim':'Não',dinheiro(y.preco),dataFim(y.fim),(x.efetivos||[]).includes(y.code)?'Sim':'Não']));
+ }
+ emp.onchange=draw;draw();
+}
+const revRenderOriginal=render;
+render=function(){
+ if(area!=='saas'||!['Licenças',REV_TAB,REV_SAAS,REV_EXTRAS,REV_LIMITES].includes(tab))return revRenderOriginal();
+ seq++;for(const id of ['submenus','indicadores','conteudo','aviso'])$(id).replaceChildren();$('titulo').textContent='Gestão da Plataforma SaaS';$('breadcrumb').textContent='Central administrativa / Plataforma SaaS';$('descricao').textContent='Administração da matriz · Homologação';if(!revAdmin()){aviso('Acesso exclusivo da administração da plataforma.');return;}
+ for(const t of revTabs('saas'))revLink($('submenus'),'saas',t);
+ if(tab===REV_TAB)revMapa();else revPlataforma().catch(err=>aviso('Consulta indisponível: '+err.message));
+};
+menu=revMenu;
+
+
 init();
