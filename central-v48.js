@@ -835,8 +835,9 @@ async function publicacoes(){
  const F=PUBF;
  const diaSP=d=>d?new Date(d).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}):'';
  const hoje=diaSP(new Date()),amanha=diaSP(new Date(Date.now()+864e5));
- const ABAS=[['aprovar','A aprovar',x=>x.status==='rascunho'],['aprovados','Aprovados',x=>x.status==='agendado'],
-  ['publicados','Publicados',x=>['publicado','parcial','publicando','aguardando_instagram'].includes(x.status)],['erro','Com erro',x=>x.status==='erro'],['cancelados','Cancelados',x=>x.status==='cancelado']];
+ const ABAS=[['aprovar','A aprovar',x=>x.status==='rascunho'],['aprovados','Agendados',x=>x.status==='agendado'],
+  ['publicados','Publicados',x=>['publicado','parcial'].includes(x.status)],['erro','Com erro',x=>x.status==='erro'],
+  ['enviando','Publicando',x=>['publicando','aguardando_instagram'].includes(x.status)],['cancelados','Cancelados',x=>x.status==='cancelado']];
  const passaFiltro=x=>{const d=diaSP(x.agendado_em||x.publicado_em||x.criado_em);
   if(F.dia==='hoje'&&d!==hoje)return false;if(F.dia==='amanha'&&d!==amanha)return false;
   if(F.dia==='atrasados'&&!(x.status==='rascunho'&&x.agendado_em&&new Date(x.agendado_em)<new Date()))return false;
