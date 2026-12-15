@@ -268,6 +268,265 @@ function select(items){
  return s;
 }
 
+// CedroIpê · Planejamento de mídia
+const adsReturn=location.hash.startsWith('#ads_state=')?new URLSearchParams(location.hash.slice(1)):null;
+if(adsReturn)history.replaceState(null,'',location.pathname);
+let adsMessage='';
+async function contasAds(body){
+ const {data,error}=await db.functions.invoke('ci360-ads-contas',{body:{empresa:T,...body}});
+ if(error||data?.erro||!data)throw Error(data?.erro||'Não foi possível verificar a conexão. Entre novamente no CRM.');
+ return data;
+}
+async function adsHome(){
+ const home=panel('Tráfego pago · CedroIpê');
+ home.classList.add('ads360');
+ const style=e('style',`
+ .ads360{--green:#116451;color:#18354a}
+ .ads360 .ag{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px;margin:14px 0}
+ .ads360 .ac{border:1px solid #d4e1e9;padding:16px;border-radius:14px;background:#fff;min-width:0}
+ .ads360 h3{font-size:18px;margin:8px 0 12px}.ads360 p{line-height:1.48;margin:8px 0 12px}
+ .ads360 small{display:block;font-size:14px;color:#455f74;line-height:1.4;font-weight:400;margin-top:5px}
+ .ads360 label{display:block;font-weight:650;min-width:0}
+ .ads360 :is(select,input,textarea){display:block;width:100%;min-width:0;max-width:100%;margin:6px 0;font-weight:400;background:#fff;color:#153448}
+ .ads360 input[type=checkbox]{display:inline;width:20px;height:20px;vertical-align:middle;margin-right:9px;accent-color:var(--green)}
+ .ads360 button{margin:5px 6px 4px 0;padding:11px 15px;white-space:normal}
+ .ads360 .good{background:#e6f6ee;border-left:4px solid #13805e;color:#125443;padding:14px;border-radius:8px}
+ .ads360 .warn{background:#fff2d7;color:#714309;border-left:4px solid #d99d28;padding:14px;border-radius:8px}
+ .ads360 .ac strong{font-size:22px;display:block;overflow-wrap:anywhere}
+ .ads360 .ac p{overflow-wrap:anywhere}.ads360 section{margin-top:18px}.ads360 details{padding:12px 0}.ads360 summary{cursor:pointer;font-weight:bold}
+ `);home.append(style,e('p','Planeje, revise e envie para aprovação interna. Nenhuma ação nesta tela publica anúncios ou inicia cobranças.','good'));
+ const msg=e('p','Consultando permissões e contas…');msg.setAttribute('role','status');home.append(msg);
+ const note=(s,bad=false)=>{msg.textContent=s;msg.className=bad?'warn':'good';msg.scrollIntoView({block:'nearest'})};
+ const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+ const sect=(parent,title)=>{const a=e('section','','ac');a.append(e('h3',title));parent.append(a);return a};
+ const grid=p=>{const g=e('div','','ag');p.append(g);return g};
+ const api=async promise=>{const {data,error}=await promise;if(error)throw Error(error.message);return data};
+ try{
+ if(adsReturn&&!adsMessage){
+  try{
+   const saved=JSON.parse(sessionStorage.getItem('ads_pending')||'null');sessionStorage.removeItem('ads_pending');
+   if(!saved||saved.nonce!==adsReturn.get('ads_state')||!adsReturn.get('ads_code'))throw Error('Conexão cancelada ou expirada.');
+   await contasAds({...saved,acao:'finalizar',code:adsReturn.get('ads_code')});adsMessage='Conta verificada e vinculada.';
+  }catch(err){adsMessage=err.message}
+ }
+ const [perm,accounts,list]=await Promise.all([api(db.rpc('ci360_ads_permissoes',{p_empresa:T})),api(db.from('ci360_ads_conexoes').select('provedor,conta_externa_id,status,ultima_verificacao_em').eq('imobiliaria_id',T)),api(db.from('ci360_ads_campanhas').select('*').eq('imobiliaria_id',T).order('criado_em',{ascending:false}).limit(100))]);
+ if(!home.isConnected)return;
+ msg.textContent=adsMessage||'Nenhum gasto é autorizado pelo CRM. Resultados e cobranças reais devem ser conferidos nas plataformas.';
+ const acc=sect(home,'Contas de anúncios'),cards=grid(acc);
+ acc.append(e('small','Conectar permite verificar o acesso à conta. Não altera campanhas. Para sair, remova o vínculo aqui e revogue a autorização no provedor. A conexão das redes para posts é separada.'));
+ let state={};if(perm.cargo==='administrador')contasAds({acao:'estado'}).then(s=>{state=s;showAccounts()}).catch(err=>{state={erro:err.message};showAccounts()});
+ function showAccounts(){
+ cards.replaceChildren();
+ for(const [prov,title] of [['google_ads','Google Ads'],['meta_ads','Meta Ads · Facebook e Instagram']]){
+ const google=prov==='google_ads',card=sect(cards,title),active=accounts.filter(c=>c.provedor===prov&&c.status==='conectada');
+ if(!active.length)card.append(e('p','Sem conta verificada','warn'));
+ for(const x of active){
+ card.append(e('p','Conta '+x.conta_externa_id+' · Acesso confirmado em '+new Date(x.ultima_verificacao_em).toLocaleString('pt-BR'),'good'));
+ if(perm.cargo==='administrador')card.append(button('Remover vínculo',async()=>{if(!confirm('Remover esta conta do CRM? Anúncios existentes na plataforma continuarão ativos.'))return;try{await contasAds({acao:'remover',provedor:prov,conta:x.conta_externa_id});adsMessage='Vínculo removido.';render()}catch(err){note(err.message,true)}},'sec'));
+ }
+ if(perm.cargo!=='administrador'){card.append(e('small','A administração faz a conexão.'));continue}
+ if(!state[prov]){
+ card.append(e('small',state.erro||(!Object.keys(state).length?'Consultando integração…':google?'Configuração pendente. A administração técnica deve cadastrar o cliente OAuth, o segredo e o token de desenvolvedor do Google Ads.':'Faltam credenciais do aplicativo Meta.')));continue}
+ const lb=e('label',google?'ID do cliente Google Ads':'ID da conta de anúncios Meta'),inp=e('input');inp.inputMode='numeric';inp.placeholder=google?'000-000-0000':'Somente números';lb.append(inp);card.append(lb,e('small',google?'Use uma conta com acesso direto. O Google solicita acesso ao Ads. O CRM só consulta as contas disponíveis.':'Informe o número da conta de anúncios, diferente do ID da página. O CRM pede leitura de anúncios.'));
+ const go=button(google?'Autorizar no Google':'Autorizar na Meta',async()=>{
+ const conta=inp.value.trim().replace(/[- ]/g,'');if(!(google?/^[0-9]{10}$/:/^[0-9]{5,24}$/).test(conta)){inp.focus();inp.setCustomValidity('Confira o ID da conta.');inp.reportValidity();return}
+ if(form.dataset.dirty==='1'&&!confirm('Você sairá do CRM para autorizar. Alterações não salvas serão perdidas. Continuar?'))return;
+ go.disabled=true;try{const r=await contasAds({acao:'iniciar',provedor:prov,conta});sessionStorage.setItem('ads_pending',JSON.stringify({provedor:prov,conta,nonce:r.nonce}));location.assign(r.url)}catch(err){note(err.message,true);go.disabled=false}
+ });inp.oninput=()=>inp.setCustomValidity('');card.append(go,e('small','Abre a página oficial para você conferir as permissões e aceitar ou cancelar.'));
+ }
+ }
+ showAccounts();
+ const box=sect(home,'Plano de campanha'),form=e('form');box.append(form);
+ const fields={},help={},groups={};
+ function block(title,desc){const s=sect(form,title);s.append(e('p',desc));return grid(s)}
+ function add(g,k,title,hint,type='text',opts=null,req=true){
+ const l=e('label',title+(req||type==='checkbox'?'':' (opcional)')),x=e(opts?'select':'input');
+ if(opts){for(const v of opts){let [a,b]=Array.isArray(v)?v:[v,v];x.add(new Option(b,a))}}
+ else x.type=type;
+ x.name=k;x.required=req&&type!=='checkbox';x.setAttribute('aria-label',title);
+ if(type==='checkbox')l.prepend(x);else l.append(x);
+ const small=e('small',hint);small.id='adsHelp_'+k;x.setAttribute('aria-describedby',small.id);l.append(small);g.append(l);fields[k]=x;groups[k]=l;help[k]=small;return x
+ }
+ const F=fields,V=k=>F[k].value.trim(),on=k=>F[k].checked,num=k=>Number(V(k))||0,tags=k=>[...new Set(V(k).split(',').map(v=>v.trim()).filter(Boolean))];
+ let g=block('1 · Imóvel e resultado esperado','Dê um nome fácil de localizar e defina qual ação do cliente será considerada uma conversão.');
+ add(g,'nome','Nome da campanha','Exemplo: Itaquera • visitas • dezembro').maxLength=180;
+ add(g,'imovel_id','Empreendimento','Preenche a localização e sugere a foto de capa. Confira os dados.','text',[['','Selecione um imóvel'],...catalog.map(i=>[i.id,i.titulo+' · '+(i.bairro||i.cidade||'')])]);
+ add(g,'finalidade','Finalidade','Indica o negócio oferecido.','text',[['venda','Venda'],['locacao','Locação']]);
+ add(g,'categoria_imovel','Categoria','Escolha o estágio ou segmento do imóvel.','text',[['lancamento','Lançamento'],['na_planta','Na planta'],['pronto','Pronto'],['usado','Usado'],['locacao','Locação'],['comercial','Comercial']]);
+ add(g,'tipo_imovel','Tipo de imóvel','Exemplo: apartamento, casa ou sala comercial.');
+ add(g,'objetivo','Conversão desejada','O clique por si só não é uma conversão.','text',[['whatsapp','WhatsApp · conversa iniciada'],['formulario','Formulário · contato enviado'],['agendamento','Visita · agendamento confirmado'],['site','Site · cadastro concluído']]);
+ add(g,'whatsapp','WhatsApp com DDD','Celular que vai receber os interessados. Confira antes de salvar.','tel');
+ add(g,'destino_url','Página de destino','Link HTTPS para o cadastro, formulário ou agendamento.','url');
+ add(g,'formato_anuncio','Formato da peça','Formato planejado para o material do anúncio.','text',[['imagem','Imagem'],['video_vertical','Vídeo vertical'],['video_feed','Vídeo de feed'],['carrossel','Carrossel']]);
+ add(g,'criativo_url','Link da peça','Use um link HTTPS público para a imagem ou vídeo aprovado.','url');
+ g=block('2 · Região e raio','O raio inicial é de 5 km em torno do endereço. É uma proposta de cobertura. A plataforma precisa aceitar o raio e confirmar o ponto no mapa.');
+ for(const [k,t,h] of [['endereco','Endereço de referência','Rua e número do centro da área.'],['bairro','Bairro','Bairro do empreendimento.'],['cidade','Cidade','Município do imóvel.'],['uf','UF','Sigla do estado, como SP.'],['regiao','Região','Exemplo: Zona Leste.'],['raio_km','Raio em km','De 1 a 50 km. Quanto maior, mais ampla a região.']])add(g,k,t,h,k==='raio_km'?'number':'text');
+ Object.assign(F.raio_km,{min:'1',max:'50',step:'0.5',defaultValue:'5'});F.uf.maxLength=2;
+ g=block('3 · Público e canais','Para imóveis residenciais, mantenha a categoria Habitação. A idade é uma referência de planejamento. O CRM não exclui pessoas por idade, gênero ou perfil.');
+ add(g,'estrategia_publico','Tipo de público','Amplo alcança a região. Interesses são sugestões. Remarketing e listas exigem base autorizada.','text',[['amplo','Amplo'],['interesses','Interesses'],['remarketing','Visitantes anteriores'],['personalizado','Lista própria autorizada']]);
+ add(g,'faixa_etaria_referencia','Idade de referência','Somente para análise. Não é um filtro de veiculação.','text',[['amplo','Todos os adultos'],'18-24','25-34','35-44','45-54','55+']);
+ add(g,'interesses','Interesses','Separe as ideias com vírgulas. Não informe dados pessoais.','text',null,false);
+ for(const [k,t,h] of [['google','Google Ads','Planeja buscas por palavras-chave.'],['facebook','Facebook Ads','Usa a verba da Meta.'],['instagram','Instagram Ads','Divide a mesma verba com o Facebook quando ambos são selecionados.']])add(g,k,t,h,'checkbox');
+ add(g,'palavras_chave','Palavras-chave do Google','Separe por vírgulas. Exemplo: apartamento Itaquera, imóvel perto do metrô.');
+ add(g,'palavras_negativas','Palavras a excluir','Evita buscas sem interesse. Exemplo: emprego, grátis.','text',null,false);
+
+
+ g=block('4 · Prazo e investimento em reais','Defina a verba de cada plataforma. Facebook e Instagram somam uma única verba. Os limites mensais são internos e não interrompem cobranças na plataforma.');
+ add(g,'data_inicio','Início','Primeiro dia planejado, inclusive.','date').min=today();
+ add(g,'data_fim','Fim','Último dia planejado. Não há renovação pelo CRM.','date');
+ for(const [k,t] of [['google','Google Ads'],['meta','Meta Ads']]){
+ for(const [field,label,hint] of [['orcamento_'+k+'_diario',' • média diária (R$)','Média por dia. O gasto real pode variar.'],['limite_'+k+'_mensal',' • verba mensal (R$)','Referência para cada mês. Deve cobrir a projeção dos dias selecionados.']]){
+ Object.assign(add(g,field,t+label,hint,'number'),{min:'0.01',max:'10000000',step:'0.01'});
+ }}
+ const auction=sect(form,'Leilão de palavras-chave · Google');
+ auction.append(e('p','CPC é o custo de um clique. No leilão, o preço varia por busca. R$ 1 a R$ 4 são exemplos para comparar custos, sem consulta de preço ao Google. O lance sugerido abaixo não é aplicado à conta.'));
+ const ag=grid(auction);
+ const ceiling=add(ag,'cpc_planejado','Máximo planejado por clique (R$)','Use o menor valor que deseja testar. Um lance baixo pode reduzir a entrega. Não vale para Meta.','number');
+ Object.assign(ceiling,{min:'0.01',max:'100000',step:'0.01'});
+ const risk=add(ag,'revisao_sem_conversao','Revisar sem conversão após (R$)','Valor acumulado que você aceita gastar no Google sem receber um contato antes de rever o anúncio. Não é uma trava na conta.','number');
+ Object.assign(risk,{min:'0.01',max:'10000000',step:'0.01'});
+ const scenario=grid(auction),warning=e('p','','warn');auction.append(warning);
+ const planner=e('a','Consultar previsões no Planejador do Google Ads');planner.href='https://ads.google.com/home/tools/keyword-planner/';planner.target='_blank';planner.rel='noopener noreferrer';auction.append(planner);
+ function auctionDraw(gg,errors,days){
+ auction.hidden=!gg;ceiling.disabled=risk.disabled=!gg;if(!gg)return;
+ const c=Math.round(num('cpc_planejado')*100),b=Math.round(num('orcamento_google_diario')*100),r=Math.round(num('revisao_sem_conversao')*100);
+ scenario.replaceChildren();
+ for(const price of [...new Set([100,200,300,400,c])].filter(Boolean).sort((a,b)=>a-b)){
+ const item=e('div','','ac');item.append(e('b',money(price/100)+' por clique'),e('strong',b?Math.floor(b/price)+' cliques/dia':'—'),e('small',!c?'Informe o máximo para comparar.':price>c?'Acima do valor que você quer pagar.':'Dentro do valor planejado.'));
+ scenario.append(item)
+ }
+ if(c>b&&b)errors.push('Um único clique supera a média diária do Google.');
+ if(r<c&&c)errors.push('A revisão precisa comportar pelo menos um clique.');
+ if(r>b&&b)errors.push('Para revisar cedo, escolha um valor de revisão até a média de um dia do Google.');
+ warning.textContent=(c&&r?'A '+money(c/100)+' por clique, confira o resultado ao atingir '+Math.floor(r/c)+' cliques sem conversão. ':'')+(b&&days?'Se não houver nenhuma conversão, a despesa projetada do Google ainda será '+money(b*days/100)+' em '+days+' dias. ':'')+'Acompanhamento manual. Este simulador não monitora nem pausa anúncios externos.';
+ }
+ const risks=sect(form,'Onde a verba pode escapar · Google Ads');
+ risks.append(e('p','O Google pode cobrar cliques mesmo sem venda. Abra cada item para ver como conferir. Estas recomendações não alteram sua conta.','warn'));
+ const riskMsg=e('p');risks.append(riskMsg);
+ const tips=[
+ ['1. Pagar por buscas que não têm relação com o imóvel','Correspondência ampla pode incluir pesquisas relacionadas. Se vende apartamentos em Itaquera, procure por termos como “aluguel”, “vaga de emprego” e “curso de corretor”. No relatório Termos de pesquisa, confira custo e contatos antes de negativar. Compare frase e exata. Mesmo a exata pode incluir variações de intenção.','2472708'],
+ ['2. Alcançar pessoas longe do raio de 5 km','Presença ou interesse pode alcançar quem demonstrou interesse na região à distância. Para uma ação local, avalie Presença nas opções de local. Para compradores que querem se mudar, compare separadamente. Confira locais dos usuários. O raio é aproximado.','9376662'],
+ ['3. Confundir clique com cliente','Abrir o WhatsApp não confirma que houve mensagem. Teste o caminho até o contato no CRM. Revise as metas principais, retire cliques e visualizações que não representam o resultado e evite contar o mesmo contato duas vezes.','2472725'],
+ ['4. Deixar o lance automático buscar o resultado errado','Maximizar cliques prioriza tráfego. Maximizar conversões depende dos eventos escolhidos e pode consumir o orçamento disponível. Confira a estratégia e se ela aceita o limite de CPC antes de confiar no valor planejado.','7381968'],
+ ['5. Gastar mais em um dia do que o valor digitado','Na maioria das campanhas, a verba diária é uma média. O limite diário pode chegar ao dobro e o mensal costuma ser 30,4 vezes a média constante. Alterar o orçamento afeta esses limites. Confira o relatório de orçamento na conta.','10486637'],
+ ['6. Misturar canais com retornos diferentes','Confira Redes e compare parceiros de pesquisa e outras redes disponíveis por custo e contatos qualificados. Para testar só a Pesquisa Google, revise as expansões habilitadas e desmarque as que não deseja testar.'],
+ ['7. Aceitar mudanças sem revisar','Confira recomendações aplicadas automaticamente e o histórico de alterações. Revise novos termos, estratégias, público e expansão de alcance antes de aceitar uma sugestão.'],
+ ['8. Continuar pagando por uma página quebrada','Abra o destino no celular, teste o número, o formulário e o cadastro no CRM. Se a página falhar, pause na plataforma antes de investigar. Não espere o fim do dia.'],
+ ['9. Deixar a campanha rodar sem retorno','Defina data final e um valor para revisar sem conversão. Confira se há atraso nos registros. Se o gasto atingir esse valor sem contato confirmado, pause na plataforma e revise a medição e as buscas antes de aumentar a verba.']
+ ];
+ for(const [title,body,ref] of tips){const d=e('details');d.append(e('summary',title),e('p',body));if(ref){const link=e('a','Abrir orientação oficial do Google');link.href='https://support.google.com/google-ads/answer/'+ref+'?hl=pt-BR';link.target='_blank';link.rel='noopener noreferrer';d.append(link)}risks.append(d)}
+ const calc=sect(risks,'Conferência manual de retorno'),cg=grid(calc);
+ calc.append(e('small','Copie o gasto e os contatos únicos do mesmo período. Os números desta conferência não são salvos nem enviados ao Google.'));
+ function manual(n,step){const lb=e('label',n),x=e('input');x.type='number';x.min='0';x.step=step;lb.append(x);cg.append(lb);return x}
+ const spent=manual('Gasto real do Google (R$)','0.01'),leadsPaid=manual('Contatos confirmados no CRM','1'),result=e('p');calc.append(result);
+ function report(){
+  result.textContent='';result.className='';
+  if(!spent.value||!leadsPaid.value||!spent.validity.valid||!leadsPaid.validity.valid)return;
+  const s=Number(spent.value),n=Number(leadsPaid.value),hit=num('revisao_sem_conversao')>0&&s>=num('revisao_sem_conversao');
+  result.className=n?'good':'warn';
+  result.textContent=n?'Custo por contato confirmado: '+money(s/n)+'. Confira quantos avançaram para visita e venda.':s===0?'Nenhum gasto informado.':money(s)+' gastos sem contato. Custo por contato ainda não calculável. '+(hit?'Valor de revisão atingido. Pause no Google Ads e confira o rastreamento e as buscas.':'Confira a medição e os termos de pesquisa.');
+ }
+ const review=sect(form,'5 · Revise antes de salvar'),sums=grid(review),alert=e('p','','warn'),explain=e('p'),tracking=e('p','Medição não validada. Confira se o evento escolhido registra uma conversão de teste. O anúncio pode consumir verba sem gerar nenhum cliente. Não há pausa automática por falta de conversões.','warn');
+ alert.setAttribute('role','status');review.append(explain,alert,tracking);
+ const submit=e('button','Salvar rascunho'),cancel=button('Novo plano',()=>{if(form.dataset.dirty!=='1'||confirm('Descartar as alterações não salvas?'))fill(null)},'sec'),feedback=e('p');feedback.setAttribute('role','status');
+ review.append(submit,cancel,e('small','Salvar grava apenas no CRM. Novo plano limpa os campos. Enviar para aprovação é uma ação separada, sem publicar ou gastar.'),feedback);
+ const saved=sect(home,'Campanhas salvas'),rows=e('div');saved.append(e('p','Abra um rascunho para revisar ou alterar. A aprovação interna exige outra pessoa da Superintendência. Não há publicação automática.'),rows);
+ let current=null,editing=false;
+ const meta=()=>on('facebook')||on('instagram');
+ function sync(){
+ const gg=on('google'),mm=meta(),wa=V('objetivo')==='whatsapp',errors=[];
+ for(const [k,visible] of Object.entries({whatsapp:wa,destino_url:!wa,palavras_chave:gg,palavras_negativas:gg,orcamento_google_diario:gg,limite_google_mensal:gg,orcamento_meta_diario:mm,limite_meta_mensal:mm})){
+ groups[k].hidden=!visible;F[k].disabled=!visible;
+ }
+ F.data_fim.min=V('data_inicio')||today();
+ const start=Date.parse(V('data_inicio')),end=Date.parse(V('data_fim')),days=(end-start)/86400000+1;
+ let max=0;
+ if(days>=1&&days<=3660){
+ for(let d=start;d<=end;){const t=new Date(d),next=Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,1);max=Math.max(max,(Math.min(end+86400000,next)-d)/86400000);d=next}
+ }else errors.push('Confira as datas de início e fim.');
+ if(!gg&&!mm)errors.push('Escolha ao menos um canal.');
+ if(gg&&!tags('palavras_chave').length)errors.push('Informe as buscas desejadas no Google.');
+ let day=0,month=0;
+ for(const [k,label,enabled] of [['google','Google',gg],['meta','Meta',mm]]){
+ if(!enabled)continue;
+ const d=Math.round(num('orcamento_'+k+'_diario')*100),m=Math.round(num('limite_'+k+'_mensal')*100);
+ day+=d;month+=m;
+ if(!d||!m)errors.push('Preencha as duas verbas de '+label+'.');
+ else if(m<d*Math.max(1,max))errors.push(label+' excede a verba mensal em '+money((d*Math.max(1,max)-m)/100)+' no mês com mais dias de campanha. Reduza a média diária ou encurte o período.');
+ }
+ risks.hidden=!gg;spent.disabled=leadsPaid.disabled=!gg;
+ riskMsg.textContent=[!tags('palavras_negativas').length?'Sem palavras negativas. Revise buscas indesejadas.':'',num('raio_km')>5?'O raio ultrapassa 5 km. Confira a cobertura.':'',tags('palavras_chave').some(x=>tags('palavras_negativas').some(n=>x.toLowerCase()===n.toLowerCase()))?'Há uma palavra na lista de inclusão e na de exclusão. Corrija antes de usar.':''].filter(Boolean).join(' ');riskMsg.hidden=!riskMsg.textContent;riskMsg.className='warn';report();
+ auctionDraw(gg,errors,max?days:0);sums.replaceChildren();
+ for(const [label,v] of [['Média diária total',money(day/100)],['Verba mensal total',money(month/100)],['Projeção para '+(max?days+' dias':'o período'),max?money(day*days/100):'A definir']]){
+ const c=e('div','','ac');c.append(e('small',label),e('strong',v));sums.append(c)
+ }
+ explain.textContent=(gg?'Na maioria das campanhas Google, o gasto de um dia pode atingir '+money(num('orcamento_google_diario')*2)+' e a referência para um mês completo é '+money(num('orcamento_google_diario')*30.4)+' se a média não mudar. ':'')+(mm?'Meta inclui '+[on('facebook')?'Facebook':'',on('instagram')?'Instagram':''].filter(Boolean).join(' e ')+'. ':'')+'Projeção = média diária × dias. Não é uma cobrança nem uma garantia de resultados.';
+ alert.hidden=!errors.length;alert.textContent=errors.join(' ');
+ return !errors.length
+ }
+ function fill(row){
+ current=row;form.reset();feedback.textContent='';
+ for(const [k,x] of Object.entries(F)){
+ if(x.type==='checkbox')x.checked=!!row&&(k==='google'?row.plataformas.includes('google_ads'):row.posicionamentos_meta.includes(k));
+ else if(row&&row[k]!=null)x.value=Array.isArray(row[k])?row[k].join(', '):row[k];
+ }
+ form.dataset.dirty='0';submit.textContent=row?'Salvar alterações':'Salvar rascunho';sync();
+ }
+ F.imovel_id.onchange=()=>{const i=catalog.find(p=>String(p.id)===V('imovel_id'));if(!i)return;
+ for(const k of ['endereco','bairro','cidade','uf'])F[k].value=i[k]||'';
+ F.tipo_imovel.value=i.tipo||'';F.criativo_url.value=i.capa_url||'';F.regiao.value='';F.finalidade.value=i.finalidade==='alugar'?'locacao':'venda';sync()};
+ form.oninput=ev=>{if(ev.target===spent||ev.target===leadsPaid){report();return}form.dataset.dirty='1';feedback.textContent='';sync()};
+ function payload(){
+ const obj={imobiliaria_id:T,plataformas:[],posicionamentos_meta:[],destino:V('objetivo'),categoria_especial_habitacao:V('categoria_imovel')!=='comercial',status:'rascunho'};
+ if(on('google'))obj.plataformas.push('google_ads');
+ if(meta())obj.plataformas.push('meta_ads');
+ for(const k of ['facebook','instagram'])if(on(k))obj.posicionamentos_meta.push(k);
+ for(const [k,x] of Object.entries(F)){
+ if(x.type==='checkbox')continue;
+ if(['palavras_chave','palavras_negativas','interesses'].includes(k))obj[k]=x.disabled?[]:tags(k);
+ else if(x.type==='number')obj[k]=x.disabled?0:num(k);
+ else obj[k]=x.disabled?null:V(k);
+ }
+ if(!on('google')){obj.cpc_planejado=null;obj.revisao_sem_conversao=null}
+ obj.uf=obj.uf.toUpperCase();if(obj.regiao.length<2||obj.regiao.length>100)throw Error('Preencha a região com 2 a 100 caracteres.');
+ if(obj.nome.length<3||!/^[A-Z]{2}$/.test(obj.uf))throw Error('Confira o nome da campanha e a UF.');
+ if(obj.destino==='whatsapp'){obj.whatsapp=obj.whatsapp.replace(/\D/g,'').replace(/^55(?=\d{11}$)/,'');if(!/^[1-9]\d9\d{8}$/.test(obj.whatsapp))throw Error('Informe um WhatsApp com DDD e nove dígitos.');obj.whatsapp='55'+obj.whatsapp}
+ for(const u of [obj.destino_url,obj.criativo_url].filter(Boolean)){const url=new URL(u);if(url.protocol!=='https:'||url.username||url.password)throw Error('Use endereços HTTPS públicos, sem credenciais.')}
+ if(obj.estrategia_publico==='interesses'&&!obj.interesses.length)throw Error('Descreva os interesses do público.');
+ return obj
+ }
+ form.onsubmit=async ev=>{
+ ev.preventDefault();if(editing||!perm.pode_criar)return;
+ if(!sync()){alert.scrollIntoView({block:'center'});return}
+ try{
+ const obj=payload();editing=true;form.inert=true;feedback.textContent='Gravando no CRM…';
+ const table=db.from('ci360_ads_campanhas');
+ const op=current?table.update({...obj,atualizado_em:new Date().toISOString()}).eq('id',current.id).eq('imobiliaria_id',T).eq('atualizado_em',current.atualizado_em).in('status',['rascunho','reprovada']):table.insert(obj);
+ const row=await api(op.select('*').single());
+ const idx=list.findIndex(x=>x.id===row.id);if(idx>=0)list[idx]=row;else list.unshift(row);
+ current=row;form.dataset.dirty='0';submit.textContent='Salvar alterações';feedback.textContent='Rascunho salvo. Nenhum anúncio enviado. Nenhuma cobrança iniciada.';feedback.className='good';drawRows();
+ }catch(err){feedback.className='warn';feedback.textContent='Não foi possível salvar. '+err.message}
+ finally{editing=false;form.inert=false}
+ };
+ function drawRows(){
+ rows.replaceChildren();if(!list.length)rows.append(e('p','Nenhuma campanha paga cadastrada.'));
+ for(const r of list){
+ const d=e('details'),title=e('summary',r.nome+' · '+r.status.replaceAll('_',' ')+' · '+money(r.orcamento_diario_total)+'/dia');d.append(title);rows.append(d);
+ d.append(e('p',r.data_inicio+' a '+r.data_fim+' · '+r.regiao+' · '+r.raio_km+' km · '+r.objetivo+' · '+money(r.limite_mensal_total)+'/mês'));
+ d.append(e('p','Google '+money(r.orcamento_google_diario)+'/dia · Meta '+money(r.orcamento_meta_diario)+'/dia · '+r.posicionamentos_meta.join(', ')));
+ const mine=r.criado_por===user.id;
+ if(mine&&['rascunho','reprovada'].includes(r.status)&&perm.pode_criar){
+ d.append(button('Revisar e editar',()=>{if(form.dataset.dirty==='1'&&!confirm('Descartar alterações não salvas?'))return;fill(r);box.scrollIntoView()}));
+ if(r.plataformas.includes('google_ads'))d.append(e('p','CPC planejado '+money(r.cpc_planejado)+' · Revisar após '+money(r.revisao_sem_conversao)+' sem conversão.'));
+ if(!perm.aprovadores_disponiveis)d.append(e('small','Aprovação indisponível. Falta um segundo usuário ativo da Superintendência.'));
+ else d.append(button('Enviar para aprovação interna',async()=>{if(form.dataset.dirty==='1'){note('Salve as alterações antes de enviar.',true);return}if(!confirm('Enviar o plano salvo à Superintendência? Não publica o anúncio.'))return;try{await api(db.rpc('ci360_ads_solicitar_aprovacao',{p_campanha:r.id}));render()}catch(err){note(err.message,true)}},'sec'))
+ }
+ }
+ }
+ fill(null);box.hidden=!perm.pode_criar;drawRows();
+ }catch(err){note('Não foi possível carregar as campanhas. '+err.message,true)}
+}
 function formDraft(tipo){
  const p=panel(tipo==='video'?'Preparar roteiro de Reel':'Campanha manual');
  if(!queueOK){
@@ -1130,6 +1389,7 @@ function render(){
   metric('Agendados',n(x=>x.status==='agendado'));
  }
 
+ if(T===PLATAFORMA_ID&&area==='marketing'&&tab==='Tráfego pago'){ $('descricao').textContent='Planejamento e revisão de campanhas pagas';adsHome();return}
  if((area==='leads'||area==='comercial')&&tab==='Funil'){funil();return}
  {const k=TELA[area+'|'+tab]||TELA[area+'|*'];if(k&&tab!=='Funil'&&tab!=='Corretores'&&tab!=='Catálogo'&&!(area==='marketing'&&tab==='Criar campanha')&&!(area==='studio')){telaInteligente(k);return}}
  if(area==='leads'||area==='comercial'||area==='ia'){
@@ -1150,7 +1410,7 @@ function render(){
   metric('Agendados',n(x=>x.status==='agendado'));
  }
 
- if(tab==='Criar campanha'){formDraft('campanha');return}
+ if(tab==='Criar campanha'){if(T===PLATAFORMA_ID){const p=panel('Anúncios com orçamento');p.append(e('p','Use Tráfego pago para planejar Google, Facebook ou Instagram. O formulário abaixo é de conteúdo.'),button('Planejar tráfego pago',()=>open('marketing','Tráfego pago')))}formDraft('campanha');return}
  if(tab==='Criar roteiro'){formDraft('video');return}
  if(area==='parceiros'&&tab!=='Importações'){construtorasTela();return}
  if((area==='imoveis'&&tab==='Importar')||(area==='parceiros'&&tab==='Importações')){importacoesTela();return}
@@ -1438,6 +1698,7 @@ async function entrar(){
  authorized=true;
  $('login').hidden=true;
  $('app').hidden=false;
+ if(adsReturn&&T===PLATAFORMA_ID&&liberada('marketing')){area='marketing';tab='Tráfego pago'}
  if(location.hash.startsWith('#meta=ok')){const pg=decodeURIComponent((location.hash.match(/pagina=([^&]*)/)||[])[1]||'');history.replaceState(null,'',location.pathname);
   if(liberada('redes')){area='redes';tab='Publicações'}setTimeout(()=>aviso('Facebook e Instagram conectados'+(pg?' ('+pg+')':'')+'. Já pode agendar as publicações.'),400)}
  if(!liberada(area)){const prim=groups.flatMap(g=>g[1]).find(a=>liberada(a[0]));if(prim){area=prim[0];tab=prim[2].split('|')[0]}}
