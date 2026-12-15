@@ -301,6 +301,87 @@
 <script defer src="hf-062-vitrine-ajuste.js?v=062"></script>
 <link rel="stylesheet" href="ci360-update.css?v=1"><script defer src="ci360-update.js?v=1"></script><style id="iris-destaque">body #ci360-iris-btn{top:clamp(112px,19vh,210px)!important;bottom:auto!important;right:max(14px,50vw - 620px - 14em)!important;font-size:clamp(17px,1.25vw,32px)!important;padding:5px 1em 5px 5px!important;gap:.55em!important;border:2px solid white!important;box-shadow:0 6px 22px #49132b40!important}body #ci360-iris-btn img{width:3.2em!important;height:3.2em!important}body:has(#ci360-iris.on) #ci360-iris-btn{display:none!important}body #ci360-iris.on{bottom:16px;max-height:calc(100dvh - 32px)}@media(max-width:900px){body #ci360-iris-btn{top:clamp(96px,18vh,144px)!important;right:8px!important;font-size:14px!important;padding:3px 10px 3px 3px!important}body #ci360-iris-btn img{width:40px!important;height:40px!important}}body #ci360-iris.on{--i:clamp(18px,1.25vw,52px);top:clamp(10px,7dvh,120px)!important;right:max(12px,50vw - 620px - 25em)!important;bottom:auto!important;font-size:var(--i)!important;line-height:1.4;width:24em!important;height:min(32em,86dvh)!important;max-height:86dvh!important;border-radius:1em}body #ci360-iris.on header{padding:.65em;gap:.6em}body #ci360-iris.on header img{width:3em;height:3em}body #ci360-iris.on header b,body #ci360-iris.on input,body #ci360-iris.on form button{font-size:var(--i)!important;min-width:0}body #ci360-iris.on header button{font-size:1.6em}body #ci360-iris.on .msgs{padding:.8em;min-height:0}body #ci360-iris.on .m{font-size:var(--i);padding:.6em}body #ci360-iris.on .linha img{width:2em;height:2em}body #ci360-iris.on :is(.chips,.wa,form){gap:.4em;padding:.45em .6em}body #ci360-iris.on :is(.chips,.wa,form) :is(button,a,input){font-size:.88em;padding:.52em .7em}body #ci360-iris.on .lgpd{font-size:.76em;padding:0 .8em .6em}@media(max-width:600px),(max-height:550px){body #ci360-iris.on{--i:16px;top:8px!important;height:calc(100dvh - 16px)!important;max-height:calc(100dvh - 16px)!important;overflow:auto}}</style>
 <script src="https://wrumtnnumqnchbrjagil.supabase.co/functions/v1/ci360-site-chat?widget=1" data-empresa="cedro-ipe" data-whatsapp="5511998105322" defer></script>
+<script id="iris-regiao">
+document.addEventListener('DOMContentLoaded',()=>{
+const box=document.querySelector('#ci360-iris'), trigger=document.querySelector('#ci360-iris-btn');
+if(!box||!trigger)return;
+const header=document.querySelector('body>header'),contact=header?.querySelector('.head-contacts')||[...(header?.querySelectorAll('a')||[])].pop();
+if(header&&contact){
+ const row=document.createElement('div');header.after(row);
+ row.style.cssText='position:sticky;z-index:2147482999;display:flex;justify-content:flex-end;align-items:center;box-sizing:border-box;width:100%;pointer-events:none;padding:8px 0';
+ const style=document.createElement('style');style.textContent='body div #ci360-iris-btn{position:relative!important;inset:auto!important;pointer-events:auto!important;max-width:95vw!important;white-space:nowrap!important}body div #ci360-iris-btn img{width:2.7em!important;height:2.7em!important}';document.head.append(style);
+ row.append(trigger);
+ function align(){
+ const h=header.getBoundingClientRect(),c=contact.getBoundingClientRect(),fixed=['fixed','sticky'].includes(getComputedStyle(header).position);
+ row.style.top=(fixed?Math.max(0,c.bottom,h.bottom):0)+'px';
+ row.style.paddingRight=Math.max(10,Math.min(document.documentElement.clientWidth-trigger.offsetWidth-10,document.documentElement.clientWidth-c.right))+'px';
+ row.style.minHeight=(trigger.offsetHeight||64)+16+'px';
+ }
+ align();window.addEventListener('resize',align);new ResizeObserver(align).observe(header);
+}
+const q=s=>box.querySelector(s), log=q('.msgs'), form=q('form'), field=q('input'), chips=q('.chips'), sim=chips.lastElementChild;
+const list=()=>window.cedroImoveis||[], norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+let chosen,asking=false,region='',started=false;
+function node(parent,tag,text){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function say(text,who='ia'){const e=node(log,'div',text);e.className='m '+who;log.scrollTop=log.scrollHeight;return e}
+function action(parent,label,fn){const b=node(parent,'button',label);b.type='button';b.dataset.irisSkip='1';b.style.cssText='font:inherit;font-size:.88em;border:1px solid #7a1f3d;border-radius:.8em;padding:.45em .6em;margin:.15em;background:white;color:#711838;cursor:pointer;white-space:normal;text-align:left';b.onclick=fn;return b}
+const change=action(chips,'Mudar região',()=>ask());
+function mode(on){asking=on;chips.style.display=on?'none':'';field.placeholder=on?'Digite o bairro ou a cidade':'Escreva sua dúvida...'}
+function ask(first=false){
+ chosen=null;region='';mode(true);
+ const prompt='Em qual região, bairro ou cidade você quer morar? Vou procurar empreendimentos nessa área.';
+ if(first&&q('.m.ia'))q('.m.ia').textContent='Oi! Sou a Iris 😊 '+prompt;else say(prompt);
+ const places=[...new Set(list().map(i=>i.bairro).filter(Boolean))].sort();
+ if(places.length){const pick=node(log,'select','');pick.style.cssText='width:100%;font:inherit;padding:.55em;border:1px solid #aaa;border-radius:.6em;flex:none';pick.setAttribute('aria-label','Bairros da vitrine');pick.add(new Option('Escolha um bairro',''));places.forEach(p=>pick.add(new Option(p,p)));pick.onchange=()=>{if(pick.value)find(pick.value)}}
+ log.scrollTop=log.scrollHeight
+}
+function choose(i){chosen=i;region=i.bairro||i.cidade||region;mode(false);say(i.titulo+' · '+[i.bairro,i.cidade].filter(Boolean).join(', ')+'. Quer saber mais ou comparar três cenários de financiamento aqui mesmo?')}
+function find(text){
+ say(text,'eu');field.value='';const t=' '+norm(text)+' ';
+ const matches=list().map(i=>[i,Math.max(...[i.bairro,i.cidade,i.zona,i.regiao].map(p=>{const n=norm(p);return n.length>1&&t.includes(' '+n+' ')?n.length:0}))]);
+ const score=Math.max(0,...matches.map(x=>x[1]));
+ if(!score){say('Para eu procurar no lugar certo, informe um bairro ou uma cidade da vitrine. Se for uma zona, qual bairro você prefere?');return}
+ const found=matches.filter(x=>x[1]===score).map(x=>x[0]);
+ if(found.length===1){choose(found[0]);return}
+ say('Encontrei estas opções. Qual você quer conhecer?');
+ const group=node(log,'div','');group.style.flex='none';
+ found.forEach(i=>action(group,i.titulo+' · '+(i.bairro||i.cidade)+(Number(i.preco)>0?' · '+Number(i.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''),()=>choose(i)));
+ log.scrollTop=log.scrollHeight
+}
+window.addEventListener('cedro:imoveis',()=>{if(asking&&!log.querySelector('select'))ask(true)});
+trigger.addEventListener('click',()=>{if(!started&&box.classList.contains('on')){started=true;ask(true)}});
+document.addEventListener('click',e=>{
+ const el=e.target.closest('a,button');if(!el||el===trigger||box.contains(el)||el.closest('form,dialog')||el.hasAttribute('data-sim'))return;
+ const card=el.closest('article,.property,.ci-detail-copy,[data-imovel]');
+ const id=card?.querySelector('[data-sim]')?.dataset.sim||new URLSearchParams(location.search).get('id');
+ const item=list().find(i=>String(i.id)===id);
+ const before=log.childElementCount;
+ queueMicrotask(()=>{if(box.classList.contains('on')&&log.childElementCount>before){started=true;if(item){chosen=item;region=item.bairro||item.cidade;mode(false)}else if(!chosen&&!asking)ask(before===0)}})
+},true);
+function simulate(){
+ if(!chosen){ask();return}
+ const b=node(document.body,'button','');b.type='button';b.dataset.sim=chosen.id;b.hidden=true;b.dataset.irisSkip='1';b.click();b.remove();
+ const d=document.querySelector('dialog.ci-simulator[open]');if(!d){say('A calculadora ainda está carregando. Tente novamente em instantes.');return}
+ setTimeout(()=>{
+ const calc=d.querySelector('.ci-calc');if(!calc)return;calc.open=true;d.querySelector('.iris-tabs')?.remove();
+ const bar=document.createElement('div');bar.className='iris-tabs';calc.before(bar);node(bar,'p','Compare três cenários. Altere os valores em cada aba e veja a primeira parcela. São estimativas, sem necessidade de contato.');
+ const fields=[...calc.querySelectorAll('input')],read=()=>({values:fields.map(f=>f.value),system:calc.querySelector('[data-sis][aria-pressed=true]')?.dataset.sis||'SAC'});
+ const slots=[read(),read(),read()];let active=0;
+ const tabs=slots.map((s,k)=>action(bar,'Cenário '+(k+1),()=>{slots[active]=read();active=k;fields.forEach((f,j)=>f.value=safe(k,j));[...calc.querySelectorAll('[data-sis]')].find(b=>b.dataset.sis===slots[k].system)?.click();fields[0].dispatchEvent(new Event('input',{bubbles:true}));paint()}));
+ function safe(k,j){return slots[k].values[j]}
+ function paint(){const price=calc.querySelectorAll('.ci-calc-res strong')[1]?.textContent;tabs[active].textContent='Cenário '+(active+1)+(price?' · '+price:'');tabs.forEach((b,k)=>{b.style.background=k===active?'#7a1f3d':'white';b.style.color=k===active?'white':'#711838';b.setAttribute('aria-pressed',String(k===active))})}
+ const observer=new MutationObserver(paint);observer.observe(calc.querySelector('.ci-calc-res'),{childList:true});d.addEventListener('close',()=>{observer.disconnect();bar.remove()},{once:true});paint();bar.scrollIntoView({block:'nearest'})
+ },50)
+}
+sim.textContent='Simular 3 cenários';
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b===change)return;e.stopImmediatePropagation();if(b===sim)simulate();else{field.value=b.textContent;form.requestSubmit()}},true);
+form.addEventListener('submit',e=>{
+ const text=field.value.trim();if(!text)return;
+ if(asking||/simul|financiar|calcular parcela/i.test(text)){e.preventDefault();e.stopImmediatePropagation();field.value='';if(asking){find(text);if(chosen&&/simul|financiar|calcular parcela/i.test(text))simulate()}else simulate();return}
+ if(chosen)field.value=text+' ('+chosen.titulo+' — '+(region||chosen.cidade||'')+')'
+},true)
+});
+</script>
 </body></html>
 
 
