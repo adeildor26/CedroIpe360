@@ -338,6 +338,21 @@ function ask(first=false){
 function choose(i){chosen=i;region=i.bairro||i.cidade||region;mode(false);say(i.titulo+' · '+[i.bairro,i.cidade].filter(Boolean).join(', ')+'. Quer saber mais ou comparar três cenários de financiamento aqui mesmo?')}
 function find(text){
  say(text,'eu');field.value='';const t=' '+norm(text)+' ';
+ const east=/\b(itaquera?|zona leste)\b/.test(t);
+ const rank=i=>{
+ const bairro=norm(i.bairro),city=norm(i.cidade);
+ if(city&&!/^(sao paulo|sp|sao paulo sp)$/.test(city))return 0;
+ if(/\bitaquera\b/.test(norm([bairro,i.titulo,i.endereco].join(' '))))return 2;
+ return /\bzona leste\b/.test(norm([i.regiao,i.zona,bairro].join(' ')))||/^(cidade antonio estevao de carvalho|cidade a e carvalho|artur alvim|parque artur alvim|jardim nossa senhora do carmo|jose bonifacio|cidade lider|parque do carmo|vila matilde|penha|penha de franca|vila re|carrão|carrao|vila carrao|tatuape|mooca|belem|agua rasa|vila prudente|sao mateus|sao miguel paulista|guaianases|lajeado|ermelino matarazzo|itaim paulista|sapopemba|vila formosa|aricanduva|cangaiba|ponte rasa|cidade tiradentes|sao rafael|sao lucas|bras|vila curuca|jardim helena|vila jacui|parque sao lucas)$/.test(bairro)?1:0
+ };
+ if(east){
+ const options=list().filter(i=>rank(i)).sort((a,b)=>rank(b)-rank(a));
+ if(!options.length){say('Não encontrei opções na Zona Leste agora. Quer tentar outro bairro?');return}
+ say('Itaquera fica na Zona Leste de São Paulo. Estas são as opções da região. Qual você quer conhecer?');
+ const group=node(log,'div','');group.style.flex='none';
+ options.forEach(i=>action(group,[i.titulo,i.bairro,Number(i.preco)>0?Number(i.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''].filter(Boolean).join(' · '),()=>choose(i)));
+ log.scrollTop+=group.getBoundingClientRect().top-log.getBoundingClientRect().top-100;return
+ }
  const matches=list().map(i=>[i,Math.max(...[i.bairro,i.cidade,i.zona,i.regiao].map(p=>{const n=norm(p);return n.length>1&&t.includes(' '+n+' ')?n.length:0}))]);
  const score=Math.max(0,...matches.map(x=>x[1]));
  if(!score){say('Para eu procurar no lugar certo, informe um bairro ou uma cidade da vitrine. Se for uma zona, qual bairro você prefere?');return}
@@ -362,21 +377,28 @@ function simulate(){
  if(!chosen){ask();return}
  const b=node(document.body,'button','');b.type='button';b.dataset.sim=chosen.id;b.hidden=true;b.dataset.irisSkip='1';b.click();b.remove();
  const d=document.querySelector('dialog.ci-simulator[open]');if(!d){say('A calculadora ainda está carregando. Tente novamente em instantes.');return}
- setTimeout(()=>{
+}
+document.addEventListener('click',ev=>{if(!ev.target.closest('[data-sim]'))return;setTimeout(()=>{const d=document.querySelector('dialog.ci-simulator[open]');if(!d)return;
  const calc=d.querySelector('.ci-calc');if(!calc)return;calc.open=true;d.querySelector('.iris-tabs')?.remove();
  const bar=document.createElement('div');bar.className='iris-tabs';calc.before(bar);node(bar,'p','Compare três cenários. Altere os valores em cada aba e veja a primeira parcela. São estimativas, sem necessidade de contato.');
+ let income=calc.querySelector('.iris-renda');
+ if(!income){const label=document.createElement('label');label.textContent='Renda familiar mensal (R$)';income=node(label,'input','');income.className='iris-renda';income.inputMode='decimal';calc.querySelector('[name=entrada]').parentElement.after(label)}
  const fields=[...calc.querySelectorAll('input')],read=()=>({values:fields.map(f=>f.value),system:calc.querySelector('[data-sis][aria-pressed=true]')?.dataset.sis||'SAC'});
- const slots=[read(),read(),read()];let active=0;
- const tabs=slots.map((s,k)=>action(bar,'Cenário '+(k+1),()=>{slots[active]=read();active=k;fields.forEach((f,j)=>f.value=safe(k,j));[...calc.querySelectorAll('[data-sis]')].find(b=>b.dataset.sis===slots[k].system)?.click();fields[0].dispatchEvent(new Event('input',{bubbles:true}));paint()}));
+ const entry=fields.findIndex(f=>f.name==='entrada'),inc=fields.indexOf(income);
+ const slots=[[1500,2000],[5000,4000],[10000,6000]].map(([a,r])=>{const x=read();x.values[entry]=a.toLocaleString('pt-BR');x.values[inc]=r.toLocaleString('pt-BR');return x});let active=0;
+ fields[entry].value=slots[0].values[entry];income.value=slots[0].values[inc];fields[entry].dispatchEvent(new Event('input',{bubbles:true}));
+ const note=node(bar,'small','');note.style.display='block';
+ const tabs=slots.map((s,k)=>action(bar,'Cenário '+(k+1),()=>{Object.assign(slots[active],read());active=k;fields.forEach((f,j)=>f.value=safe(k,j));[...calc.querySelectorAll('[data-sis]')].find(b=>b.dataset.sis===slots[k].system)?.click();fields[0].dispatchEvent(new Event('input',{bubbles:true}));paint()}));
  function safe(k,j){return slots[k].values[j]}
- function paint(){const price=calc.querySelectorAll('.ci-calc-res strong')[1]?.textContent;tabs[active].textContent='Cenário '+(active+1)+(price?' · '+price:'');tabs.forEach((b,k)=>{b.style.background=k===active?'#7a1f3d':'white';b.style.color=k===active?'white':'#711838';b.setAttribute('aria-pressed',String(k===active))})}
+ function paint(){const price=calc.querySelectorAll('.ci-calc-res strong')[1]?.textContent;slots[active].price=price;const renda=Number(income.value.replaceAll('.','').replace(',','.'));note.textContent=renda>0?'30% da renda informada: '+(renda*.3).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' por mês. A renda estimada abaixo é calculada pela parcela.':'';tabs.forEach((b,k)=>{const v=k===active?fields.map(f=>f.value):slots[k].values;b.textContent='Cenário '+(k+1)+' · Entrada R$ '+(v[entry]||'0')+' · Renda R$ '+(v[inc]||'0')+(slots[k].price?' · 1ª parcela '+slots[k].price:'')});tabs.forEach((b,k)=>{b.style.background=k===active?'#7a1f3d':'white';b.style.color=k===active?'white':'#711838';b.setAttribute('aria-pressed',String(k===active))})}
  const observer=new MutationObserver(paint);observer.observe(calc.querySelector('.ci-calc-res'),{childList:true});d.addEventListener('close',()=>{observer.disconnect();bar.remove()},{once:true});paint();bar.scrollIntoView({block:'nearest'})
  },50)
-}
+});
 sim.textContent='Simular 3 cenários';
 chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b===change)return;e.stopImmediatePropagation();if(b===sim)simulate();else{field.value=b.textContent;form.requestSubmit()}},true);
 form.addEventListener('submit',e=>{
  const text=field.value.trim();if(!text)return;
+ if(/\b(itaquera?|zona leste)\b/.test(norm(text))&&!asking){mode(true);chosen=null;region=''}
  if(asking||/simul|financiar|calcular parcela/i.test(text)){e.preventDefault();e.stopImmediatePropagation();field.value='';if(asking){find(text);if(chosen&&/simul|financiar|calcular parcela/i.test(text))simulate()}else simulate();return}
  if(chosen)field.value=text+' ('+chosen.titulo+' — '+(region||chosen.cidade||'')+')'
 },true)
