@@ -406,6 +406,56 @@ function listaFila(rows,titulo){
 const foneTela=t=>{const d=String(t||'').replace(/^55/,'');return d.length>=10?`(${d.slice(0,2)}) ${d.slice(2,-4)}-${d.slice(-4)}`:t||'—'};
 const quando=d=>d?new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}):'—';
 const tdTag=(t,ok)=>{const td=e('td');td.append(e('span',t,ok?'tag tag-ok':'tag'));return td};
+// CedroIpê · Responsabilidade pelo atendimento
+async function fluxoResponsabilidade(){
+ const host=panel('Responsabilidade pelo atendimento');
+ const msg=e('p','Carregando configuração…');msg.setAttribute('role','status');host.append(msg);
+ const empresa=T;
+ let resp=await db.rpc('ci360_responsabilidade',{p_empresa:empresa});
+ if(!host.isConnected||T!==empresa)return;
+ if(resp.error){msg.textContent='Não foi possível carregar a configuração. '+resp.error.message;return}
+ let atual=resp.data;
+ const form=e('form'),rows=[],roles=['gerente','coordenador','corretor'];
+ host.append(form);
+ form.append(e('p','Escolha quem recebe o lead primeiro. Se ninguém assumir no CRM dentro do prazo, o cartão passa ao próximo nível disponível. A resposta da Iris não interrompe o prazo.'));
+ for(let i=0;i<3;i++){
+  const line=e('div'),label=e('label','Etapa '+(i+1)),time=e('label','Prazo em minutos'),role=e('select'),mins=e('input');
+  line.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:12px;margin:14px 0';
+  for(const x of [...roles,''])role.add(new Option(x?x[0].toUpperCase()+x.slice(1):'Pular etapa',x));
+  Object.assign(mins,{type:'number',min:'1',max:'1440',step:'1',required:true});
+  role.style.width=mins.style.width='100%';label.append(role);time.append(mins);line.append(label,time);form.append(line);rows.push({role,mins});
+ }
+ const preview=e('p'),active=e('input'),toggle=e('label',' Ativar transferência automática'),actions=e('div','','actions');
+ active.type='checkbox';active.style.width='auto';toggle.prepend(active);
+ const save=button('Salvar configuração',()=>form.requestSubmit()),reset=button('Desfazer alterações',fill,'sec');
+ actions.append(save,reset,button('Ver corretores',()=>open('equipes','Corretores'),'sec'));
+ form.append(preview,toggle,e('p','A verificação ocorre a cada 30 segundos. Na última etapa, o sistema tenta outro profissional do mesmo nível. Sem outra opção, mantém o responsável atual.'),actions);
+ function draw(){
+  for(const r of rows)r.mins.disabled=!r.role.value;
+  const used=rows.filter(r=>r.role.value),valid=used.length&&new Set(used.map(r=>r.role.value)).size===used.length;
+  preview.textContent=valid?used.map(r=>r.role.selectedOptions[0].text+' · '+r.mins.value+' min').join(' → '):'Escolha ao menos um nível e evite repetições.';
+  save.disabled=!valid;
+ }
+ function fill(){
+  rows.forEach(({role,mins},i)=>{role.value=atual.ordem[i]||'';mins.value=atual.minutos[i]||5});
+  active.checked=atual.ativo;
+  msg.textContent=(atual.ativo?'Transferência ativa':'Transferência desativada')+' · Atendimento geral disponível na regra salva: '+atual.disponiveis;
+  draw();
+ }
+ form.oninput=draw;fill();
+ form.onsubmit=async ev=>{
+  ev.preventDefault();if(save.disabled||empresa!==T)return;
+  const used=rows.filter(r=>r.role.value);
+  const cfg={versao:atual.versao,ativo:active.checked,ordem:used.map(r=>r.role.value),minutos:used.map(r=>Number(r.mins.value))};
+  form.inert=true;save.disabled=true;msg.textContent='Salvando…';
+  try{
+   const {data,error}=await db.rpc('ci360_responsabilidade',{p_empresa:empresa,p_config:cfg});
+   if(error)throw error;
+   atual=data;fill();msg.textContent='Configuração salva. '+msg.textContent;
+  }catch(err){msg.textContent='Não foi possível salvar. '+err.message}
+  finally{form.inert=false;draw();msg.scrollIntoView({block:'nearest'})}
+ };
+}
 async function equipe(){
  const p=panel('Corretores de '+EMPRESA);
  p.append(e('p','Quem está no rodízio recebe, um de cada vez, os clientes que pedem para falar com um corretor no WhatsApp. O mesmo cliente volta sempre para o mesmo corretor.'));
@@ -1147,6 +1197,7 @@ function render(){
  }
 
  if(area==='saas'){licencas();return}
+ if(area==='equipes'&&tab==='Responsabilidade'&&revAdmin()){ $('descricao').textContent='Distribuição e prazos de atendimento';fluxoResponsabilidade();return}
  if(area==='equipes'&&(tab==='Corretores'||(CARGO==='gerente'&&tab==='Resumo'))){equipe();return}
 
  if(area==='agenda')metric('Agendamentos CRM',counts.agenda);
@@ -1381,6 +1432,7 @@ async function entrar(){
   $('refresh').before(s);
  }
  ADMIN_PLATAFORMA=T===PLATAFORMA_ID&&CARGO==='administrador';
+ if(ADMIN_PLATAFORMA&&!revTabs('equipes').includes('Responsabilidade'))areas.equipes[2]=areas.equipes[2].replace('Corretores','Corretores|Responsabilidade');
  const mm=await db.rpc('ci360_meus_modulos',{p_empresa:T});
  MODS=new Set(mm.data||[]);
  authorized=true;
