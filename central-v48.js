@@ -1553,7 +1553,7 @@ function render(){
   metric('Agendados',n(x=>x.status==='agendado'));
  }
 
- if(tab==='Criar campanha'){if(T===PLATAFORMA_ID){const p=panel('Anúncios com orçamento');p.append(e('p','Use Tráfego pago para planejar Google, Facebook ou Instagram. O formulário abaixo é de conteúdo.'),button('Planejar tráfego pago',()=>open('marketing','Tráfego pago')))}formDraft('campanha');return}
+ if(tab==='Criar campanha'){if(T===PLATAFORMA_ID){$('descricao').textContent='Campanhas pagas (Google Ads, Facebook e Instagram) e campanha de conteúdo';adsHome();const c=panel('Campanha de conteúdo (sem verba)');c.append(e('p','Para anúncios com orçamento use o formulário completo acima. Abaixo fica a campanha manual de conteúdo orgânico.'))}formDraft('campanha');return}
  if(tab==='Criar roteiro'){formDraft('video');return}
  if(area==='parceiros'&&tab!=='Importações'){construtorasTela();return}
  if((area==='imoveis'&&tab==='Importar')||(area==='parceiros'&&tab==='Importações')){importacoesTela();return}
