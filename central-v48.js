@@ -129,7 +129,7 @@ function menu(){
 
 function open(id,t){
  if(!liberada(id)){aviso('Este módulo não está contratado para '+EMPRESA+'.');return}
- area=id;tab=t||areas[id][2].split('|')[0];menu();render();
+ area=id;tab=t||areas[id][2].split('|')[0];marcarMenu('recentes');menu();render();
 }
 
 let MEUS_IMOVEIS=null;
@@ -1790,28 +1790,100 @@ const revPode=(id,t)=>!!areas[id]&&liberada(id)&&revTabs(id).includes(t)&&
  (id!=='financeiro'||!['Contas a pagar e receber','Faturas','Repasses'].includes(t)||['administrador','diretoria'].includes(CARGO))&&
  (id!=='documentos'||t!=='Registro de contratos'||['administrador','diretoria'].includes(CARGO));
 function revLink(host,id,t,label=t){if(!revPode(id,t))return;const b=button(label,()=>open(id,t),'sec');if(area===id&&tab===t)b.classList.add('active');host.append(b);}
+const menuFechados=new Set();
+const ordemMenu=(a,b)=>a.localeCompare(b,'pt-BR',{sensitivity:'base',numeric:true});
+const chaveMenu=k=>'ci360-menu-'+T+'-'+user.id+'-'+k;
+function lerMenu(k){
+ try{return JSON.parse(localStorage.getItem(chaveMenu(k))||'[]').filter(v=>Array.isArray(v)&&v.length===2&&revPode(v[0],v[1]))}catch{return []}
+}
+function gravarMenu(k,itens){try{localStorage.setItem(chaveMenu(k),JSON.stringify(itens))}catch{aviso('O navegador não permitiu salvar as preferências do menu.')}}
+function marcarMenu(k){
+ if(!authorized||T!==PLATAFORMA_ID||!revPode(area,tab))return;
+ const itens=lerMenu(k),fora=itens.filter(([a,t])=>a!==area||t!==tab);
+ if(k==='recentes'||fora.length===itens.length)fora.unshift([area,tab]);
+ gravarMenu(k,k==='recentes'?fora.slice(0,5):fora);
+}
+function nomeMenu([a,t]){return areas[a][1]+' › '+t}
+
+function controlesMenuCedro(nav){
+ const busca=$('buscaMenu'),side=$('sidebar');
+ if($('cedroNavegacao'))return;
+ const wrap=e('div');wrap.id='cedroNavegacao';
+ busca.before(wrap);wrap.append(busca);
+ busca.placeholder='Buscar tela ou assunto';busca.setAttribute('aria-label','Buscar no menu');
+ const style=e('style',`
+ #cedroNavegacao{position:sticky;top:-20px;z-index:3;background:#10263d;padding:10px 0 8px;border-bottom:1px solid #52657a;margin-bottom:8px}
+ #cedroNavegacao input{margin:0 0 6px;width:100%}
+ #cedroNavegacao div{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ #cedroNavegacao button{font-size:13px;font-weight:650;padding:8px 3px;color:#fff;background:#294760;border:1px solid #55728a}
+ #cedroNavegacao button:hover{background:#386387}
+ #cedroNavegacao button:focus-visible{outline:2px solid #f5d58e}
+ #menu details details{margin-left:6px;border-left:1px solid #54718c;padding-left:6px}
+ #menu details details summary{color:#f3d293}
+ @media(max-width:780px){#cedroNavegacao{position:static}}
+ `);
+ const row=e('div');
+ function expandir(sim){
+  busca.value='';menuFechados.clear();menu();
+  for(const d of nav.querySelectorAll('details[data-rev]')){
+   if(!sim)menuFechados.add(d.dataset.rev);
+   d.open=sim;
+  }
+  side.scrollTop=0;
+ }
+ row.append(button('Abrir todos',()=>expandir(true)),button('Recolher todos',()=>expandir(false)));
+ const fav=button('☆ Favoritar tela',()=>{marcarMenu('favoritos');menu()});
+ fav.id='menuFav';fav.style.gridColumn='1 / -1';row.append(fav);
+ wrap.append(style,row);
+ busca.addEventListener('input',()=>{side.scrollTop=0});
+ nav.addEventListener('toggle',ev=>{
+  const d=ev.target;if(!d.dataset.rev||!nav.contains(d)||busca.value.trim())return;
+  if(d.open)menuFechados.delete(d.dataset.rev);else menuFechados.add(d.dataset.rev);
+ },true);
+}
 function revMenu(){
  const nav=$('menu'),q=String($('buscaMenu').value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
  const norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const match=x=>!q||norm(x).includes(q);
+ const match=x=>!q||(cedro?q.split(/\s+/).every(w=>norm(x).includes(w)):norm(x).includes(q));
  const prev=new Set([...nav.querySelectorAll('details[open][data-rev]')].map(x=>x.dataset.rev));
+ const cedro=authorized&&T===PLATAFORMA_ID;
+ if(cedro){
+  controlesMenuCedro(nav);
+  const f=$('menuFav'),saved=lerMenu('favoritos').some(([a,t])=>a===area&&t===tab);
+  f.hidden=!revPode(area,tab);f.textContent=saved?'★ Remover dos favoritos':'☆ Favoritar tela';
+  f.title=nomeMenu([area,tab]);f.setAttribute('aria-pressed',String(saved));
+ }
  const scroll=$('sidebar').scrollTop;
  nav.replaceChildren();
- function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||active||prev.has(key);host.append(d);}}
+ function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||(cedro?!menuFechados.has(key):active||prev.has(key));host.append(d);}}
  const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context))revLink(host,id,t,label);};
- add(nav,'executivo','Resumo','Painel Executivo');
- if(revAdmin())group(nav,'saas-destaque','Gestão da Plataforma SaaS',d=>{
- for(const [t,label] of [[REV_TAB,'Revisão integral — 18 áreas'],[REV_SAAS,'Empresas e acessos'],['Licenças','Liberação de acesso e licenças'],['Pacotes','Pacotes comerciais'],['Módulos','Preços dos módulos'],[REV_EXTRAS,'Módulos avulsos e cortesias'],[REV_LIMITES,'Limites e consumo']])add(d,'saas',t,label,'plataforma saas');
+ if(cedro){
+ const quick=[['leads','Carteira de leads','Central de Leads'],['leads','Funil','Kanban comercial'],['leads','Operação da equipe','Operação da equipe — IA / humano'],['leads','Acompanhamento e conversas','Acompanhamento de conversas'],['imoveis','Cadastrar imóvel','Cadastrar imóveis'],['marketing','Acompanhamento de resultados','Resultados de marketing'],['studio','Criar vídeos','Fábrica de vídeos'],['redes','Publicações','Publicações nas redes'],['equipes','Corretores','Gestão de corretores']];
+ quick.push(['marketing','Tráfego pago','Tráfego pago'],['equipes','Responsabilidade','Responsabilidade'],['studio',FAB011_TAB,'Fila e agenda de vídeos'],['executivo','Resumo','Painel Executivo']);
+ const aliases={'Tráfego pago':'google ads facebook instagram cpc palavras leilão orçamento campanha','Responsabilidade':'equipes prazos transferência rodízio gerente corretor','Funil':'kanban','Operação da equipe':'atendimento iris whatsapp','Fila e agenda de vídeos':'fabrica publicacoes producao controle'};
+ group(nav,'favoritos','★ Favoritos',d=>{
+  for(const pair of lerMenu('favoritos').sort((a,b)=>ordemMenu(nomeMenu(a),nomeMenu(b))))add(d,...pair,nomeMenu(pair),'favoritos');
  },true);
+ group(nav,'atalhos','Acessos rápidos · A–Z',d=>{
+  for(const [id,t,label] of quick.sort((a,b)=>ordemMenu(a[2],b[2])))add(d,id,t,label,'atalhos '+(aliases[t]||''));
+ },true);
+ group(nav,'recentes','Recentes',d=>{for(const pair of lerMenu('recentes'))add(d,...pair,nomeMenu(pair),'recentes')});
+ }else{
+ add(nav,'executivo','Resumo','Painel Executivo');
  group(nav,'atalhos','Acessos rápidos',d=>{
  for(const [id,t,label] of [['leads','Carteira de leads','Central de Leads'],['leads','Funil','Kanban comercial'],['leads','Operação da equipe','Operação da equipe — IA / humano'],['leads','Acompanhamento e conversas','Acompanhamento de conversas'],['imoveis','Cadastrar imóvel','Cadastrar imóveis'],['marketing','Acompanhamento de resultados','Resultados de marketing'],['studio','Criar vídeos','Fábrica de vídeos'],['redes','Publicações','Publicações nas redes'],['equipes','Corretores','Gestão de corretores']])add(d,id,t,label,'atalhos');
+ },true);
+
+ }
+ if(revAdmin())group(nav,'saas-destaque','Gestão da Plataforma SaaS',d=>{
+ for(const [t,label] of [[REV_TAB,'Revisão integral — 18 áreas'],[REV_SAAS,'Empresas e acessos'],['Licenças','Liberação de acesso e licenças'],['Pacotes','Pacotes comerciais'],['Módulos','Preços dos módulos'],[REV_EXTRAS,'Módulos avulsos e cortesias'],[REV_LIMITES,'Limites e consumo']])add(d,'saas',t,label,'plataforma saas');
  },true);
  group(nav,'executivo','Relatórios Gerenciais',d=>{for(const t of revTabs('executivo').filter(t=>t!=='Resumo'))add(d,'executivo',t,t,'executivo relatórios gerenciais');},area==='executivo');
  for(const [title,items] of groups)group(nav,'g:'+title,title,d=>{
  for(const a of items){if(a[0]==='executivo'||a[0]==='saas'||!liberada(a[0]))continue;group(d,'a:'+a[0],a[1],h=>{for(const t of revTabs(a[0]))add(h,a[0],t,t,title+' '+a[1]);},area===a[0]);}
  },items.some(a=>a[0]===area));
  if(!nav.children.length)nav.append(e('p','Nenhum acesso autorizado encontrado.'));
- $('sidebar').scrollTop=scroll;
+ $('sidebar').scrollTop=q?0:scroll;
 }
 function revTabela(p,cols,rows){const w=e('div','','scroll'),t=e('table'),h=t.createTHead().insertRow();for(const c of cols)h.append(e('th',c));const b=t.createTBody();for(const r of rows){const tr=b.insertRow();for(const v of r){const td=e('td');if(v instanceof Node)td.append(v);else td.textContent=String(v??'—');tr.append(td);}}w.append(t);p.append(w);if(!rows.length)p.append(e('p','Nenhum registro.'));}
 function revMapa(){const p=panel('Revisão integral — 18 áreas');p.append(e('p','Inventário da matriz instalada. Acesso encontrado não equivale a homologação. Não cria registros de demonstração nem publica alterações.'));
@@ -1867,7 +1939,7 @@ const fab011MenuAnterior=menu,fab011RenderAnterior=render;
 menu=function(){
  fab011MenuAnterior();
  const q=$('buscaMenu').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- if(authorized&&liberada('studio')&&(!q||'fila agenda videos fabrica publicacoes producao controle'.includes(q))){
+ if(T!==PLATAFORMA_ID&&authorized&&liberada('studio')&&(!q||'fila agenda videos fabrica publicacoes producao controle'.includes(q))){
   const b=button('Fila e agenda de vídeos',()=>open('studio',FAB011_TAB),'sec');
   if(area==='studio'&&tab===FAB011_TAB)b.classList.add('active');
   $('menu').prepend(b);
