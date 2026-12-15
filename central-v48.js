@@ -327,7 +327,7 @@ async function aprovacoesAds(){
  status.style.cssText='background:#e7f4ef;color:#164b40;border-radius:8px;padding:12px;font-weight:bold';
  p.append(e('p','Toda campanha paga precisa da decisão de outra pessoa autorizada. Aprovar libera o plano internamente. Não cria anúncios no Google ou na Meta, não publica e não inicia cobrança.'));
  const bar=e('div','','actions');bar.append(button('Planejar campanha',()=>open(acessoMidia(),'Tráfego pago')),button('Atualizar fila',()=>render(),'sec'));p.append(bar);
- if(perm.cargo==='administrador'){
+ if(perm.cargo==='administrador'&&T===PLATAFORMA_ID){
  const admin=e('section','','panel');admin.append(e('h3','Quem pode aprovar'),e('p','A Superintendência já pode decidir. A permissão de gerente vale somente para campanhas pagas desta empresa.'));
  const members=await api(db.rpc('ci360_ads_gestores',{p_empresa:T}));
  for(const u of members){
@@ -372,7 +372,7 @@ async function aprovacoesAds(){
  }catch(err){status.textContent='Não foi possível consultar a fila. '+err.message}
 }
 async function adsHome(){
- const home=panel('Tráfego pago · CedroIpê');
+ const home=panel('Tráfego pago · '+(EMPRESA||'Empresa'));
  home.classList.add('ads360');
  const style=e('style',`
  .ads360{--green:#116451;color:#18354a}
@@ -1529,10 +1529,10 @@ function render(){
   metric('Agendados',n(x=>x.status==='agendado'));
  }
 
- if(T===PLATAFORMA_ID&&area===acessoMidia()&&tab==='Aprovações'){
+ if(area===acessoMidia()&&tab==='Aprovações'){
  $('descricao').textContent='Liberação interna de anúncios';aprovacoesAds();
  if(area==='marketing')listaFila(fila.filter(x=>x.status==='revisao'),'Fila de revisão de conteúdo');return}
- if(T===PLATAFORMA_ID&&area===acessoMidia()&&tab==='Tráfego pago'){ $('descricao').textContent='Planejamento e revisão de campanhas pagas';adsHome();return}
+ if(area===acessoMidia()&&tab==='Tráfego pago'){ $('descricao').textContent='Planejamento e revisão de campanhas pagas';adsHome();return}
  if((area==='leads'||area==='comercial')&&tab==='Funil'){funil();return}
  {const k=TELA[area+'|'+tab]||TELA[area+'|*'];if(k&&tab!=='Funil'&&tab!=='Corretores'&&tab!=='Catálogo'&&!(area==='marketing'&&tab==='Criar campanha')&&!(area==='studio')){telaInteligente(k);return}}
  if(area==='leads'||area==='comercial'||area==='ia'){
@@ -1553,7 +1553,7 @@ function render(){
   metric('Agendados',n(x=>x.status==='agendado'));
  }
 
- if(tab==='Criar campanha'){if(T===PLATAFORMA_ID){$('descricao').textContent='Campanhas pagas (Google Ads, Facebook e Instagram) e campanha de conteúdo';adsHome();const c=panel('Campanha de conteúdo (sem verba)');c.append(e('p','Para anúncios com orçamento use o formulário completo acima. Abaixo fica a campanha manual de conteúdo orgânico.'))}formDraft('campanha');return}
+ if(tab==='Criar campanha'){if(liberada('marketing')){$('descricao').textContent='Campanhas pagas (Google Ads, Facebook e Instagram) e campanha de conteúdo';adsHome();const c=panel('Campanha de conteúdo (sem verba)');c.append(e('p','Para anúncios com orçamento use o formulário completo acima. Abaixo fica a campanha manual de conteúdo orgânico.'))}formDraft('campanha');return}
  if(tab==='Criar roteiro'){formDraft('video');return}
  if(area==='parceiros'&&tab!=='Importações'){construtorasTela();return}
  if((area==='imoveis'&&tab==='Importar')||(area==='parceiros'&&tab==='Importações')){importacoesTela();return}
@@ -1845,7 +1845,7 @@ async function entrar(){
  authorized=true;
  $('login').hidden=true;
  $('app').hidden=false;
- if(adsReturn&&T===PLATAFORMA_ID&&liberada('marketing')){area='marketing';tab='Tráfego pago'}
+ if(adsReturn&&liberada('marketing')){area='marketing';tab='Tráfego pago'}
  if(location.hash.startsWith('#meta=ok')){const pg=decodeURIComponent((location.hash.match(/pagina=([^&]*)/)||[])[1]||'');history.replaceState(null,'',location.pathname);
   if(liberada('redes')){area='redes';tab='Publicações'}setTimeout(()=>aviso('Facebook e Instagram conectados'+(pg?' ('+pg+')':'')+'. Já pode agendar as publicações.'),400)}
  if(!liberada(area)){const prim=groups.flatMap(g=>g[1]).find(a=>liberada(a[0]));if(prim){area=prim[0];tab=prim[2].split('|')[0]}}
