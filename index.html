@@ -366,7 +366,7 @@ function ask(first=false){
  if(places.length){const pick=node(log,'select','');pick.style.cssText='width:100%;font:inherit;padding:.55em;border:1px solid #aaa;border-radius:.6em;flex:none';pick.setAttribute('aria-label','Bairros da vitrine');pick.add(new Option('Escolha um bairro',''));places.forEach(p=>pick.add(new Option(p,p)));pick.onchange=()=>{if(pick.value)find(pick.value)}}
  log.scrollTop=log.scrollHeight
 }
-function choose(i){chosen=i;region=i.bairro||i.cidade||region;mode(false);say(i.titulo+' · '+[i.bairro,i.cidade].filter(Boolean).join(', ')+'. Quer saber mais ou comparar três cenários de financiamento aqui mesmo?')}
+function choose(i){chosen=i;region=i.bairro||i.cidade||region;mode(false);say(i.titulo+' · '+[i.bairro,i.cidade].filter(Boolean).join(', ')+'. Quer saber mais ou comparar três cenários de financiamento aqui mesmo? No simulador, você pode informar a entrada, o FGTS e a renda familiar.')}
 function find(text){
  say(text,'eu');field.value='';const t=' '+norm(text)+' ';
  const east=/\b(itaquera?|zona leste)\b/.test(t);
@@ -411,18 +411,68 @@ function simulate(){
 }
 document.addEventListener('click',ev=>{if(!ev.target.closest('[data-sim]'))return;setTimeout(()=>{const d=document.querySelector('dialog.ci-simulator[open]');if(!d)return;
  const calc=d.querySelector('.ci-calc');if(!calc)return;calc.open=true;d.querySelector('.iris-tabs')?.remove();
- const bar=document.createElement('div');bar.className='iris-tabs';calc.before(bar);node(bar,'p','Compare três cenários. Altere os valores em cada aba e veja a primeira parcela. São estimativas, sem necessidade de contato.');
+ const bar=document.createElement('div');bar.className='iris-tabs';calc.before(bar);node(bar,'p','Quanto você tem para entrada? Vai usar FGTS? Qual é sua renda familiar mensal? Ajuste os campos abaixo para comparar três cenários.');
  let income=calc.querySelector('.iris-renda');
  if(!income){const label=document.createElement('label');label.textContent='Renda familiar mensal (R$)';income=node(label,'input','');income.className='iris-renda';income.inputMode='decimal';calc.querySelector('[name=entrada]').parentElement.after(label)}
- const fields=[...calc.querySelectorAll('input')],read=()=>({values:fields.map(f=>f.value),system:calc.querySelector('[data-sis][aria-pressed=true]')?.dataset.sis||'SAC'});
- const entry=fields.findIndex(f=>f.name==='entrada'),inc=fields.indexOf(income);
- const slots=[[1500,2000],[5000,4000],[10000,6000]].map(([a,r])=>{const x=read();x.values[entry]=a.toLocaleString('pt-BR');x.values[inc]=r.toLocaleString('pt-BR');return x});let active=0;
- fields[entry].value=slots[0].values[entry];income.value=slots[0].values[inc];fields[entry].dispatchEvent(new Event('input',{bubbles:true}));
- const note=node(bar,'small','');note.style.display='block';
- const tabs=slots.map((s,k)=>action(bar,'Cenário '+(k+1),()=>{Object.assign(slots[active],read());active=k;fields.forEach((f,j)=>f.value=safe(k,j));[...calc.querySelectorAll('[data-sis]')].find(b=>b.dataset.sis===slots[k].system)?.click();fields[0].dispatchEvent(new Event('input',{bubbles:true}));paint()}));
- function safe(k,j){return slots[k].values[j]}
- function paint(){const price=calc.querySelectorAll('.ci-calc-res strong')[1]?.textContent;slots[active].price=price;const renda=Number(income.value.replaceAll('.','').replace(',','.'));note.textContent=renda>0?'30% da renda informada: '+(renda*.3).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' por mês. A renda estimada abaixo é calculada pela parcela.':'';tabs.forEach((b,k)=>{const v=k===active?fields.map(f=>f.value):slots[k].values;b.textContent='Cenário '+(k+1)+' · Entrada R$ '+(v[entry]||'0')+' · Renda R$ '+(v[inc]||'0')+(slots[k].price?' · 1ª parcela '+slots[k].price:'')});tabs.forEach((b,k)=>{b.style.background=k===active?'#7a1f3d':'white';b.style.color=k===active?'white':'#711838';b.setAttribute('aria-pressed',String(k===active))})}
- const observer=new MutationObserver(paint);observer.observe(calc.querySelector('.ci-calc-res'),{childList:true});d.addEventListener('close',()=>{observer.disconnect();bar.remove()},{once:true});paint();bar.scrollIntoView({block:'nearest'})
+ const fields=[...calc.querySelectorAll('input')],idx=n=>fields.findIndex(f=>f.name===n),entry=idx('entrada'),inc=fields.indexOf(income),val=idx('valor');
+ const number=s=>Number(String(s||'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'))||0;
+ const fmt=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2}),money=v=>'R$ '+fmt(v);
+ function faixa(p){
+   if(p<=250000)return null;
+   if(p<=350000)return [10,15,20];
+   if(p<=500000)return [15,20,30];
+   if(p<=750000)return [20,30,40];
+   if(p<=1000000)return [25,35,45];
+   return [30,40,50]
+ }
+ const read=()=>({values:fields.map(f=>f.value),system:calc.querySelector('[data-sis][aria-pressed=true]')?.dataset.sis||'SAC'});
+ const slots=[read(),read(),read()];let active=0;
+ const note=node(bar,'p','');note.style.cssText='font-size:14px;line-height:1.45;color:#23433c;margin:8px 0';
+ const group=node(bar,'div','');group.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:6px';
+ const tabs=slots.map((s,k)=>action(group,'Cenário '+(k+1),()=>{active=k;restore()}));
+ const hint=node(bar,'p','');hint.style.cssText=note.style.cssText;hint.setAttribute('aria-live','polite');
+ function compute(s,k){
+   const v=s.values,p=number(v[val]),rates=faixa(p);
+   const initial=rates?Math.round(p*rates[k])/100:[1500,5000,10000][k];
+   if(!s.manual)v[entry]=p>0?fmt(initial):'';
+   const r=p>0?window.ci360Calculadora.calcular({valor:p,entrada:number(v[entry]),fgts:number(v[idx('fgts')]),subsidio:number(v[idx('subsidio')]),anos:Math.min(35,Math.max(1,number(v[idx('anos')])||30)),taxaAno:number(v[idx('taxa')]),sistema:s.system}):null;
+   s.first=r?.primeira||0;s.reference=s.first/.3;
+   if(!s.personal)v[inc]=p>0?fmt(rates?s.reference:[2000,4000,6000][k]):'';
+   const b=tabs[k];b.replaceChildren();node(b,'strong','Cenário '+(k+1)+(s.manual?' · editado':rates?' · '+rates[k]+'%':''));
+   if(r){
+    node(b,'div','Entrada '+money(number(v[entry])));
+    node(b,'div',(rates&&!s.personal?'Renda estimada ':'Renda ')+money(number(v[inc])));
+    node(b,'div','1ª parcela '+money(s.first));
+   }else node(b,'div','Informe o valor do imóvel');
+   b.style.cssText='font:14px/1.5 system-ui;cursor:pointer;text-align:left;border:1px solid #7a1f3d;border-radius:12px;padding:10px;white-space:normal;min-width:0;background:'+(k===active?'#7a1f3d;color:white':'white;color:#651833');
+   b.setAttribute('aria-pressed',String(k===active))
+ }
+ function paint(){
+   slots.forEach(compute);
+   const s=slots[active],p=number(s.values[val]),r=number(s.values[inc]);
+   income.parentElement.firstChild.textContent=faixa(p)&&!s.personal?'Renda estimada mensal (R$)':'Renda familiar mensal (R$)';
+   income.placeholder='Informe sua renda';
+   note.textContent=p<=0?'Digite o preço do imóvel para comparar as entradas.':faixa(p)?'A renda estimada considera a primeira parcela como 30% da renda mensal. Você pode substituir a estimativa pela sua renda.':'Entradas e rendas são exemplos editáveis. Compare a primeira parcela com 30% da renda familiar.';
+   hint.textContent=p>0&&r>0?'30% da renda do cenário '+(active+1)+': '+money(r*.3)+' por mês.'+(s.first>r*.3+.01?' A primeira parcela supera essa referência.':''):'';
+ }
+ function refresh(){calc.dispatchEvent(new Event('input',{bubbles:true}))}
+ function restore(){
+   paint();fields.forEach((f,j)=>f.value=slots[active].values[j]);
+   const b=[...calc.querySelectorAll('[data-sis]')].find(b=>b.dataset.sis===slots[active].system);
+   if(b&&b.getAttribute('aria-pressed')!=='true')b.click();refresh()
+ }
+ function update(e){
+   const s=slots[active];Object.assign(s,read());
+   if(e.target===fields[val])slots.forEach(x=>x.values[val]=fields[val].value);
+   if(e.target===fields[entry])s.manual=true;
+   if(e.target===income)s.personal=true;
+   paint();if(e.target!==fields[entry])fields[entry].value=s.values[entry];if(e.target!==income)income.value=s.values[inc]
+ }
+ function method(e){if(e.target.closest('[data-sis]')){slots[active].system=e.target.closest('[data-sis]').dataset.sis;paint();income.value=slots[active].values[inc]}}
+ const reset=action(bar,'Restaurar sugestões deste cenário',()=>{slots[active].manual=false;slots[active].personal=false;restore()});
+ calc.addEventListener('input',update,true);calc.addEventListener('click',method);
+ d.addEventListener('close',()=>{calc.removeEventListener('input',update,true);calc.removeEventListener('click',method);bar.remove()},{once:true});
+ restore();bar.scrollIntoView({block:'nearest'})
  },50)
 });
 sim.textContent='Simular 3 cenários';
