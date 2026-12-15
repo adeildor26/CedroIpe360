@@ -277,23 +277,37 @@ async function contasAds(body){
  if(error||data?.erro||!data)throw Error(data?.erro||'Não foi possível verificar a conexão. Entre novamente no CRM.');
  return data;
 }
-function sitesPublicos(){
- const p=panel('Sites públicos'),label=e('label','Filtrar por cliente'),sel=e('select'),cards=e('div');
- const links=[
- ['CedroIpê Imóveis','https://cedroipeimoveis.pages.dev/','Catálogo completo'],
- ['Eduardo Miguel','https://eduardo-miguel-homologacao.thrivingwood64.chatgpt.site/','Homologação · domínio próprio ainda não confirmado'],
- ['Madami','https://madami-kazzas.pages.dev/?construtora=kazzas','Kazzas'],
- ['Plano&GO','https://planoego.pages.dev/','Plano&Plano']
- ];
- sel.add(new Option('Todos os sites',''));for(const [n] of links)sel.add(new Option(n,n));
- label.append(sel);p.append(label,cards);cards.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:18px';
- function draw(){cards.replaceChildren();for(const [n,url,info] of links){
- if(sel.value&&sel.value!==n)continue;
- const c=e('section','','panel'),a=e('a','Abrir site de '+n+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='background:#135944;color:white;display:inline-block;text-decoration:none;border-radius:8px;padding:12px;font-weight:650';
- const host=e('p',new URL(url).hostname);host.style.overflowWrap='anywhere';
- c.append(e('h3',n),e('p',info),host,a);cards.append(c)
+// V244: sites públicos das 4 empresas (botão no topo para a administração da CedroIpê, em qualquer empresa escolhida)
+const SITES_PUBLICOS=[
+ ['CedroIpê Imóveis','https://cedroipeimoveis.pages.dev/','Catálogo completo · todas as construtoras'],
+ ['Madami','https://madami-kazzas.pages.dev/','Kazzas'],
+ ['Plano&GO','https://planoego.pages.dev/','Plano&Plano · David Galante'],
+ ['Eduardo Miguel','https://eduardo-miguel.pages.dev/','Site do Eduardo Miguel']
+];
+function cardsSites(host){
+ const label=e('label','Filtrar empresa'),sel=e('select'),cards=e('div');
+ sel.add(new Option('Todas as 4 empresas',''));for(const [n] of SITES_PUBLICOS)sel.add(new Option(n,n));
+ sel.style.cssText='display:block;margin:6px 0 0;padding:10px;font-size:15px;min-width:240px';
+ label.style.cssText='display:block;font-weight:700';label.append(sel);host.append(label,cards);
+ cards.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:16px';
+ const btn=(t,url,cor)=>{const a=e('a',t);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='background:'+cor+';color:#fff;display:inline-block;text-decoration:none;border-radius:8px;padding:10px 12px;font-weight:650;margin:4px 6px 0 0';return a};
+ function draw(){cards.replaceChildren();for(const [n,url,info] of SITES_PUBLICOS){
+  if(sel.value&&sel.value!==n)continue;
+  const c=e('section','','panel');c.style.margin='0';
+  const host=e('p',new URL(url).hostname);host.style.cssText='overflow-wrap:anywhere;color:#456;font-size:13px';
+  const v=Date.now();
+  c.append(e('h3',n),e('p',info),host,btn('Abrir site ↗',url+'?v='+v,'#135944'),btn('Central ↗',url+'central-v48?v='+v,'#092b45'));cards.append(c)
  }}
- sel.onchange=draw;draw()
+ sel.onchange=draw;draw();
+}
+function sitesPublicos(){const p=panel('Sites públicos');cardsSites(p)}
+function abrirSitesPublicos(){
+ document.getElementById('ciSitesBox')?.remove();
+ const box=e('div');box.id='ciSitesBox';box.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,15,35,.55);display:flex;align-items:flex-start;justify-content:center;padding:40px 14px;overflow:auto';
+ const card=e('div');card.style.cssText='background:#fff;color:#172b3b;border-radius:14px;max-width:1100px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.35)';
+ const fechar=e('button','Fechar ✕');fechar.style.cssText='float:right';fechar.onclick=()=>box.remove();
+ card.append(fechar,e('h2','🌐 Sites públicos'));cardsSites(card);box.append(card);
+ box.onclick=ev=>{if(ev.target===box)box.remove()};document.body.append(box);
 }
 function resumoRitmo(r){
  const alt=r.ritmo==='alternado',dias=Math.ceil(((Date.parse(r.data_fim)-Date.parse(r.data_inicio))/86400000+1)/(alt?2:1));
@@ -1835,6 +1849,7 @@ async function entrar(){
   $('refresh').before(s);
  }
  ADMIN_PLATAFORMA=T===PLATAFORMA_ID&&CARGO==='administrador';
+ if(r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador')&&!document.getElementById('btnSites')){const b=e('button','🌐 Sites públicos');b.id='btnSites';b.onclick=abrirSitesPublicos;$('refresh').before(b)}
  if(ADMIN_PLATAFORMA&&!revTabs('administracao').includes('Sites públicos'))areas.administracao[2]+='|Sites públicos';
  if(ADMIN_PLATAFORMA&&!revTabs('equipes').includes('Responsabilidade'))areas.equipes[2]=areas.equipes[2].replace('Corretores','Corretores|Responsabilidade');
  const mm=await db.rpc('ci360_meus_modulos',{p_empresa:T});
