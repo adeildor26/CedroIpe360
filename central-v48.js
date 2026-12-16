@@ -516,6 +516,11 @@ async function adsHome(){
  if(r>b&&b)errors.push('Para revisar cedo, escolha um valor de revisão até a média de um dia do Google.');
  warning.textContent=(c&&r?'A '+money(c/100)+' por clique, confira o resultado ao atingir '+Math.floor(r/c)+' cliques sem conversão. ':'')+(b&&days?'Se não houver nenhuma conversão, a despesa projetada do Google ainda será '+money(b*days/100)+' em '+days+' dias. ':'')+'Acompanhamento manual. Este simulador não monitora nem pausa anúncios externos.';
  }
+ /* V150d: blocos longos do Google podem ser recolhidos (lembra a escolha neste navegador) */
+ const recolhivel=(s,chave,fechado)=>{const h=s.querySelector('h3');const b=e('button');b.type='button';b.className='sec';b.style.cssText='float:right;margin:0;padding:6px 12px;font-size:14px';
+  let st=fechado;try{const v=localStorage.getItem('ci360_recolher_'+chave);if(v!==null)st=v==='1'}catch{}
+  const ap=()=>{for(const x of s.children)if(x!==h)x.style.display=st?'none':'';b.textContent=st?'Mostrar ▾':'Recolher ▴'};
+  b.onclick=()=>{st=!st;try{localStorage.setItem('ci360_recolher_'+chave,st?'1':'0')}catch{}ap()};h.append(b);queueMicrotask(ap)};
  const risks=sect(form,'Onde a verba pode escapar · Google Ads');
  risks.append(e('p','O Google pode cobrar cliques mesmo sem venda. Abra cada item para ver como conferir. Estas recomendações não alteram sua conta.','warn'));
  const riskMsg=e('p');risks.append(riskMsg);
@@ -727,6 +732,7 @@ const suggested=(i)=>{
  }
  }
  }
+ recolhivel(auction,'leilao',false);recolhivel(risks,'riscos',true);
  fill(null);box.hidden=!perm.pode_criar;drawRows();
  }catch(err){note('Não foi possível carregar as campanhas. '+err.message,true)}
 }
@@ -1892,7 +1898,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150c';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150d';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
