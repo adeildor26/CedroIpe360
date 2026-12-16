@@ -388,6 +388,22 @@ async function aprovacoesAds(){
  }
  acts.append(button('Aprovar plano',()=>decide(true),'ok'),button('Devolver para revisão',()=>decide(false),'sec'));d.append(why,acts,answer)
  }
+ // V150k: todas as campanhas pagas da empresa num só lugar, com a ação de cada etapa
+ const todas=await api(db.from('ci360_ads_campanhas').select('id,nome,status,criado_por,plataformas,orcamento_meta_diario,orcamento_google_diario,data_inicio,data_fim,id_externo_meta,resultado_integracao').eq('imobiliaria_id',T).order('atualizado_em',{ascending:false}).limit(50));
+ if(!p.isConnected)return;
+ const ST={rascunho:'Rascunho',aguardando_aprovacao:'Aguardando aprovação',aprovada:'Aprovada',reprovada:'Devolvida para ajuste',em_publicacao:'Enviando…',pausada:'Na Meta · pausada',ativa:'Ativa',encerrada:'Encerrada',erro:'Erro'};
+ const sec=e('section','','panel');sec.append(e('h3','Campanhas pagas da empresa · '+todas.length));p.append(sec);
+ if(!todas.length)sec.append(e('p','Nenhuma campanha paga. Use Planejar campanha.'));
+ for(const r of todas){
+  const ln=e('div','','actions');ln.style.cssText='align-items:center;padding:10px 0;border-top:1px solid #dbe4ef;flex-wrap:wrap';
+  const mt=(r.resultado_integracao||{}).meta;
+  ln.append(e('b',r.nome),e('span',' · '+(ST[r.status]||r.status)+' · '+r.data_inicio.split('-').reverse().join('/')+' a '+r.data_fim.split('-').reverse().join('/')+' · Meta '+money(r.orcamento_meta_diario)+'/dia'+(r.plataformas.includes('google_ads')?' · Google '+money(r.orcamento_google_diario)+'/dia':'')));
+  if(['rascunho','reprovada'].includes(r.status)&&r.criado_por===user.id){const b=button('Enviar para aprovação',async()=>{if(!confirm('Enviar "'+r.nome+'" para aprovação? Não publica o anúncio.'))return;b.disabled=true;try{await api(db.rpc('ci360_ads_solicitar_aprovacao',{p_campanha:r.id}));aviso('Enviada para aprovação.');render()}catch(err){aviso(err.message);b.disabled=false}},'ok');ln.append(b)}
+  if(['rascunho','reprovada'].includes(r.status))ln.append(button('Editar em Tráfego pago',()=>open(acessoMidia(),'Tráfego pago'),'sec'));
+  if(r.status==='aprovada'&&!r.id_externo_meta&&r.plataformas.includes('meta_ads')&&CARGO==='administrador'){const b=button('Publicar na Meta (pausada)',async()=>{if(!confirm('Criar "'+r.nome+'" na conta de anúncios da '+EMPRESA+'? Nasce PAUSADA.'))return;b.disabled=true;b.textContent='Enviando…';try{const x=await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id});aviso('Criada na Meta (pausada) · campanha '+x.campanha+'.');render()}catch(err){aviso(err.message);render()}},'ok');ln.append(b)}
+  if(mt&&mt.campanha){const a2=e('a','Abrir no Gerenciador de Anúncios');a2.href='https://adsmanager.facebook.com/adsmanager/manage/campaigns?act='+mt.conta+'&selected_campaign_ids='+mt.campanha;a2.target='_blank';a2.rel='noopener';ln.append(a2)}
+  const er=(r.resultado_integracao||{}).meta_erro;if(er&&!mt)ln.append(e('small','Última tentativa na Meta: '+er.mensagem,'warn'));
+  sec.append(ln)}
  }catch(err){status.textContent='Não foi possível consultar a fila. '+err.message}
 }
 async function adsHome(){
@@ -1903,7 +1919,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150j';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150k';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
