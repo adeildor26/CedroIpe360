@@ -73,20 +73,25 @@
 
   // Acesso: fotos georreferenciadas + resumo da Iris
   var regiao = null;
+  // V138: primeiro as fotos reais de localização do catálogo (vista aérea com a marcação do terreno), depois os cartões de acesso
+  async function fotosCatalogo() {
+    var i = item(), midias = (i && i.midias) || null;
+    if (!midias || !midias.length) {
+      try { var r = await fetch('/api/catalogo?id=' + encodeURIComponent(ID), { cache: 'no-store' }); var rows = r.ok ? await r.json() : []; var x = (rows || []).find(function (y) { return String(y.id) === String(ID); }); midias = (x && x.midias) || []; if (i && midias.length) i.midias = midias; } catch (_) { midias = []; }
+    }
+    return midias.filter(function (m) { return /locali|mapa|acesso|aere|drone|entorno/i.test((m.categoria || '') + ' ' + (m.descricao || '')) && !/\.(mp4|mov|webm)(\?|$)/i.test(m.url || '') && !/planta/i.test(m.categoria || ''); })
+      .map(function (m) { var d = String(m.descricao || '').replace(/\be\d{6,}\b|\b\d+\b|rev\d+|web\b/gi, ' ').replace(/\s+/g, ' ').trim(); return { url: m.url, legenda: d && !/^localiza/i.test(d) ? d.charAt(0).toUpperCase() + d.slice(1) : 'Vista da localização', ia: false }; });
+  }
   async function fotosRegiao() {
+    var reais = await fotosCatalogo();
     if (!regiao) { try { var r = await fetch('/midia/regiao/index.json', { cache: 'no-store' }); regiao = r.ok ? await r.json() : {}; } catch (_) { regiao = {}; } }
     var lista = regiao[slug(titulo())] || [];
-    var ordem = ['06-Mapa', '06-Mapa2', '07-Perto', '08-Ponto-metro', '08-Ponto-shopping', '08-Ponto-parque'];
-    var out = [];
+    var ordem = ['06-Mapa2', '06-Mapa', '08-Ponto-metro', '07-Perto', '08-Ponto-shopping', '08-Ponto-parque'];
+    var cartoes = [];
     ordem.forEach(function (c) { lista.filter(function (x) { return x.categoria === c; }).forEach(function (x) {
-      out.push({ url: '/midia/regiao/' + slug(titulo()) + '/' + x.arq, legenda: (x.nome ? x.nome + (x.dist ? ' · ' + x.dist : '') : (c === '06-Mapa' ? 'Localização' : c === '06-Mapa2' ? 'Vista aérea' : c === '07-Perto' ? 'O que tem perto' : '')), ia: !!x.ia });
+      cartoes.push({ url: '/midia/regiao/' + slug(titulo()) + '/' + x.arq, legenda: (x.nome ? x.nome + (x.dist ? ' · ' + x.dist : '') : (c === '06-Mapa' ? 'Mapa de acesso' : c === '06-Mapa2' ? 'Vista aérea' : c === '07-Perto' ? 'O que tem perto' : '')), ia: !!x.ia });
     }); });
-    if (!out.length) {
-      var i = item();
-      (i && i.midias || []).filter(function (m) { return /locali|mapa|acesso|metr|implanta/i.test(m.categoria || '') && !/\.(mp4|mov|webm)(\?|$)/i.test(m.url || ''); })
-        .slice(0, 4).forEach(function (m) { out.push({ url: m.url, legenda: m.descricao || 'Localização', ia: false }); });
-    }
-    return out.slice(0, 6);
+    return reais.slice(0, 3).concat(cartoes).slice(0, 7);
   }
   async function acesso() {
     falaEu('Acesso');
