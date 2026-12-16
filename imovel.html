@@ -139,7 +139,7 @@ function find(text){
  log.scrollTop=log.scrollHeight
 }
 window.addEventListener('cedro:imoveis',()=>{if(asking&&!log.querySelector('select'))ask(true)});
-trigger.addEventListener('click',()=>{if(!started&&box.classList.contains('on')){started=true;ask(true)}});
+trigger.addEventListener('click',()=>{if(!started&&box.classList.contains('on')){started=true;const pid=new URLSearchParams(location.search).get('id');const atual=pid&&list().find(i=>String(i.id)===pid);if(atual){const m=q('.m.ia');if(m&&!log.querySelector('.m.eu'))m.textContent='Oi! Sou a Iris 😊 Posso te ajudar com o '+atual.titulo+'.';choose(atual)}else ask(true)}}); /* V139: na página do imóvel a Iris já começa no imóvel aberto */
 document.addEventListener('click',e=>{
  const el=e.target.closest('a,button');if(!el||el===trigger||box.contains(el)||el.closest('form,dialog')||el.hasAttribute('data-sim'))return;
  const card=el.closest('article,.property,.ci-detail-copy,[data-imovel]');
