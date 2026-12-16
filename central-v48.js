@@ -470,6 +470,7 @@ async function adsHome(){
  add(g,'formato_anuncio','Formato da peça','Formato planejado para o material do anúncio.','text',[['imagem','Imagem'],['video_vertical','Vídeo vertical'],['video_feed','Vídeo de feed'],['carrossel','Carrossel']]);
  add(g,'criativo_url','Link da peça','Use um link HTTPS público para a imagem ou vídeo aprovado.','url');
  g=block('2 · Região e raio','O raio inicial é de 5 km em torno do endereço. É uma proposta de cobertura. A plataforma precisa aceitar o raio e confirmar o ponto no mapa.');
+ add(g,'cep','CEP de referência','Vem do empreendimento. Digite outro CEP para preencher o endereço sozinho.','text',null,false);F.cep.maxLength=9;F.cep.inputMode='numeric';F.cep.placeholder='00000-000';
  for(const [k,t,h] of [['endereco','Endereço de referência','Rua e número do centro da área.'],['bairro','Bairro','Bairro do empreendimento.'],['cidade','Cidade','Município do imóvel.'],['uf','UF','Sigla do estado, como SP.'],['regiao','Região','Exemplo: Zona Leste.'],['raio_km','Raio em km','De 1 a 50 km. Quanto maior, mais ampla a região.']])add(g,k,t,h,k==='raio_km'?'number':'text');
  Object.assign(F.raio_km,{min:'1',max:'50',step:'0.5',defaultValue:'5'});F.uf.maxLength=2;
  g=block('3 · Público e canais','Para imóveis residenciais, mantenha a categoria Habitação. A idade é uma referência de planejamento. O CRM não exclui pessoas por idade, gênero ou perfil.');
@@ -599,9 +600,12 @@ async function adsHome(){
  }
 const suggested=(i)=>{
  const loc=i.bairro||i.cidade||'',type=i.tipo||'Imóvel',rent=/alug|loca/i.test(i.finalidade||''),deal=rent?'alugar':'comprar';
- const region=/itaquera|cidade ant[oô]nio est[eê]v[aã]o|artur alvim|vila matilde|tatuap[eé]|penha|s[aã]o miguel paulista/i.test(loc+' '+i.titulo)?'Zona Leste':/pinheiros|alto da lapa|perdizes|vila leopoldina/i.test(loc)?'Zona Oeste':/santo amaro|interlagos|vila das merc[eê]s/i.test(loc)?'Zona Sul':loc;
+ const region=/itaquera|cidade ant[oô]nio est[eê]v[aã]o|artur alvim|vila matilde|tatuap[eé]|penha|s[aã]o miguel paulista|vila penteado|vila nova manchester|carr[aã]o|parque do carmo|guaianases|s[aã]o mateus|vila ema|vila prudente|mooca|bel[eé]m|jos[eé] bonif[aá]cio|vila r[eé]/i.test(loc+' '+i.titulo)?'Zona Leste':/pinheiros|alto da lapa|perdizes|vila leopoldina/i.test(loc)?'Zona Oeste':/santo amaro|interlagos|vila das merc[eê]s/i.test(loc)?'Zona Sul':loc;
  const phase=[i.condicao,i.status,i.aviso].join(' ');
- return {nome:(i.titulo+' · '+loc+' · '+(rent?'Locação':'Venda')).slice(0,180),endereco:i.endereco||'',bairro:loc,cidade:i.cidade||'',uf:i.uf||'',regiao:i.cidade==='São Paulo'?region:loc,tipo_imovel:type,criativo_url:i.capa_url||'',finalidade:rent?'locacao':'venda',categoria_imovel:rent?'locacao':/usado/i.test(phase)?'usado':/pronto/i.test(phase)?'pronto':/planta|obra/i.test(phase)?'na_planta':'lancamento',destino_url:location.origin+'/imovel.html?id='+encodeURIComponent(i.id)+'&lp=1&utm_medium=paid&utm_campaign='+encodeURIComponent((i.titulo||'imovel').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)),palavras_chave:[i.titulo,deal+' '+type.toLowerCase()+' em '+loc,type.toLowerCase()+' em '+loc].join(', '),palavras_negativas:'curso de corretor, vaga de emprego, trabalhar na construtora'+(rent?'':', aluguel, para alugar')}
+ const end=String(i.endereco||'').split(/\s+Endere[cç]o do Terreno/i)[0].replace(/,?\s*CEP\s*\d{5}-?\d{3}.*$/i,'').trim();
+ const preco=Number(i.preco||i.preco_referencia)||0,metro=/metr[oô]|esta[cç][aã]o/i.test((i.descricao||'')+' '+(i.titulo||'')),tipoL=type.toLowerCase(),reg=i.cidade==='São Paulo'?region:loc;
+ const extras=[reg&&reg!==loc?tipoL+' '+reg.toLowerCase():'',!rent&&preco&&preco<=275000?'minha casa minha vida '+loc.toLowerCase():'',metro?tipoL+' perto do metrô '+loc.toLowerCase():'',/planta|obra|lan[cç]amento/i.test(phase)?tipoL+' na planta '+(reg||loc).toLowerCase():''].filter(Boolean);
+ return {cep:i.cep||'',nome:(i.titulo+' · '+loc+' · '+(rent?'Locação':'Venda')).slice(0,180),endereco:end,bairro:loc,cidade:i.cidade||'',uf:i.uf||'',regiao:i.cidade==='São Paulo'?region:loc,tipo_imovel:type,criativo_url:i.capa_url||'',finalidade:rent?'locacao':'venda',categoria_imovel:rent?'locacao':/usado/i.test(phase)?'usado':/pronto/i.test(phase)?'pronto':/planta|obra/i.test(phase)?'na_planta':'lancamento',destino_url:location.origin+'/imovel.html?id='+encodeURIComponent(i.id)+'&lp=1&utm_medium=paid&utm_campaign='+encodeURIComponent((i.titulo||'imovel').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)),palavras_chave:[i.titulo,deal+' '+tipoL+' em '+loc,tipoL+' em '+loc,...extras].join(', '),palavras_negativas:'curso de corretor, vaga de emprego, trabalhar na construtora'+(rent?'':', aluguel, para alugar, leilão, cohab, cdhu, temporada')+(/usado/i.test(phase)?'':', usado'),objetivo:'formulario',whatsapp:cfg.whatsapp||cfg.whatsappAdeildo||''}
  };
  function periodo(){
  const dt=V('data_inicio')||today();F.data_inicio.value=dt;
@@ -615,11 +619,34 @@ const suggested=(i)=>{
  const i=catalog.find(p=>String(p.id)===V('imovel_id'));if(!i)return;
  const sug=suggested(i);
  for(const [k,v] of Object.entries(sug)){
- if(['nome','palavras_chave','palavras_negativas'].includes(k)&&V(k)&&V(k)!==lastSuggestion[k])continue;
+ if(['nome','palavras_chave','palavras_negativas','objetivo','whatsapp'].includes(k)&&V(k)&&V(k)!==lastSuggestion[k])continue;
  F[k].value=v
  }
- lastSuggestion=sug;form.dataset.dirty='1';sync()
+ lastSuggestion=sug;form.dataset.dirty='1';sync();
+ if(!V('cep')&&sug.endereco){help.cep.textContent='Procurando o CEP pelo endereço…';cepPorEndereco(sug.endereco,sug.cidade,sug.uf).then(c=>{if(c&&!V('cep')){F.cep.value=c;help.cep.textContent='CEP encontrado pelo endereço. Confira.'}else if(!V('cep'))help.cep.textContent='Sem CEP no cadastro. Digite o CEP para completar o endereço.'})}
+ else if(!V('cep'))help.cep.textContent='Sem CEP no cadastro. Digite o CEP para completar o endereço.';
+ else help.cep.textContent='CEP do empreendimento.';
  };
+ // V146: CEP de referência. Ao digitar um CEP, preenche endereço, bairro, cidade e UF (ViaCEP).
+ // Ao escolher um empreendimento sem CEP, procura o CEP pelo endereço.
+ const soDig=v=>String(v||'').replace(/\D/g,'');
+ async function viaCep(cep){try{const r=await fetch('https://viacep.com.br/ws/'+cep+'/json/');const j=await r.json();return j&&!j.erro?j:null}catch(_){return null}}
+ async function cepPorEndereco(end,cid,uf){
+  const rua=String(end||'').split(/\s+-\s+|,/)[0].replace(/^(R\.|Rua|Av\.|Avenida|Estrada)\s+/i,'').replace(/\bEng\.\s*/i,'Engenheiro ').trim();
+  if(rua.length<3||!cid||!/^[A-Z]{2}$/i.test(uf||''))return '';
+  try{const r=await fetch('https://viacep.com.br/ws/'+uf.toUpperCase()+'/'+encodeURIComponent(cid)+'/'+encodeURIComponent(rua)+'/json/');const j=await r.json();
+   const ok=(Array.isArray(j)?j:[]).filter(x=>!/-9\d\d$/.test(x.cep));return ok.length?ok[0].cep:''}catch(_){return ''}
+ }
+ F.cep.addEventListener('input',async()=>{
+  let d=soDig(F.cep.value).slice(0,8);F.cep.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;
+  if(d.length!==8)return;help.cep.textContent='Buscando o CEP…';
+  const j=await viaCep(d);
+  if(!j){help.cep.textContent='CEP não encontrado. Confira os números.';return}
+  help.cep.textContent='Endereço preenchido pelo CEP. Acrescente o número, se faltar.';
+  if(!V('endereco')||!/\d/.test(V('endereco'))||!V('endereco').toLowerCase().includes(String(j.logradouro||'').toLowerCase().split(' ').pop()))F.endereco.value=j.logradouro||V('endereco');
+  if(j.bairro&&!V('bairro'))F.bairro.value=j.bairro;
+  F.cidade.value=j.localidade||V('cidade');F.uf.value=j.uf||V('uf');form.dataset.dirty='1';sync();
+ });
  F.data_inicio.onchange=()=>{if(V('data_inicio')&&(!V('data_fim')||V('data_fim')<V('data_inicio')))periodo();sync()};
  for(const provider of ['google','meta']){
  const daily=F['orcamento_'+provider+'_diario'],monthly=F['limite_'+provider+'_mensal'];
@@ -640,6 +667,7 @@ const suggested=(i)=>{
  else obj[k]=x.disabled?null:V(k);
  }
  if(!on('google')){obj.cpc_planejado=null;obj.revisao_sem_conversao=null}
+ obj.cep=soDig(obj.cep);if(obj.cep&&obj.cep.length!==8)throw Error('Confira o CEP: são 8 números.');obj.cep=obj.cep?obj.cep.slice(0,5)+'-'+obj.cep.slice(5):null;
  obj.uf=obj.uf.toUpperCase();if(obj.regiao.length<2||obj.regiao.length>100)throw Error('Preencha a região com 2 a 100 caracteres.');
  if(obj.nome.length<3||!/^[A-Z]{2}$/.test(obj.uf))throw Error('Confira o nome da campanha e a UF.');
  if(obj.destino==='whatsapp'){obj.whatsapp=obj.whatsapp.replace(/\D/g,'').replace(/^55(?=\d{11}$)/,'');if(!/^[1-9]\d9\d{8}$/.test(obj.whatsapp))throw Error('Informe um WhatsApp com DDD e nove dígitos.');obj.whatsapp='55'+obj.whatsapp}
@@ -1842,7 +1870,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V131';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V146';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
