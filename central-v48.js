@@ -601,7 +601,7 @@ const suggested=(i)=>{
  const loc=i.bairro||i.cidade||'',type=i.tipo||'Imóvel',rent=/alug|loca/i.test(i.finalidade||''),deal=rent?'alugar':'comprar';
  const region=/itaquera|cidade ant[oô]nio est[eê]v[aã]o|artur alvim|vila matilde|tatuap[eé]|penha|s[aã]o miguel paulista/i.test(loc+' '+i.titulo)?'Zona Leste':/pinheiros|alto da lapa|perdizes|vila leopoldina/i.test(loc)?'Zona Oeste':/santo amaro|interlagos|vila das merc[eê]s/i.test(loc)?'Zona Sul':loc;
  const phase=[i.condicao,i.status,i.aviso].join(' ');
- return {nome:(i.titulo+' · '+loc+' · '+(rent?'Locação':'Venda')).slice(0,180),endereco:i.endereco||'',bairro:loc,cidade:i.cidade||'',uf:i.uf||'',regiao:i.cidade==='São Paulo'?region:loc,tipo_imovel:type,criativo_url:i.capa_url||'',finalidade:rent?'locacao':'venda',categoria_imovel:rent?'locacao':/usado/i.test(phase)?'usado':/pronto/i.test(phase)?'pronto':/planta|obra/i.test(phase)?'na_planta':'lancamento',destino_url:location.origin+'/imovel.html?id='+encodeURIComponent(i.id),palavras_chave:[i.titulo,deal+' '+type.toLowerCase()+' em '+loc,type.toLowerCase()+' em '+loc].join(', '),palavras_negativas:'curso de corretor, vaga de emprego, trabalhar na construtora'+(rent?'':', aluguel, para alugar')}
+ return {nome:(i.titulo+' · '+loc+' · '+(rent?'Locação':'Venda')).slice(0,180),endereco:i.endereco||'',bairro:loc,cidade:i.cidade||'',uf:i.uf||'',regiao:i.cidade==='São Paulo'?region:loc,tipo_imovel:type,criativo_url:i.capa_url||'',finalidade:rent?'locacao':'venda',categoria_imovel:rent?'locacao':/usado/i.test(phase)?'usado':/pronto/i.test(phase)?'pronto':/planta|obra/i.test(phase)?'na_planta':'lancamento',destino_url:location.origin+'/imovel.html?id='+encodeURIComponent(i.id)+'&lp=1&utm_medium=paid&utm_campaign='+encodeURIComponent((i.titulo||'imovel').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)),palavras_chave:[i.titulo,deal+' '+type.toLowerCase()+' em '+loc,type.toLowerCase()+' em '+loc].join(', '),palavras_negativas:'curso de corretor, vaga de emprego, trabalhar na construtora'+(rent?'':', aluguel, para alugar')}
  };
  function periodo(){
  const dt=V('data_inicio')||today();F.data_inicio.value=dt;
@@ -1842,7 +1842,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V130';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V131';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
