@@ -613,7 +613,7 @@ const suggested=(i)=>{
  F.data_fim.value=new Date(Date.parse(dt)+6*86400000).toISOString().slice(0,10);
  }
  function defaults(){
- F.google.checked=true;F.cpc_planejado.value='2';F.revisao_sem_conversao.value='10';F.orcamento_google_diario.value='30';F.limite_google_mensal.value='900';F.whatsapp.value=cfg.whatsapp||cfg.whatsappAdeildo||'';periodo();
+ /* V147: padrão Google R$ 20/dia + Facebook e Instagram R$ 10/dia, lance máximo R$ 3 */F.google.checked=true;F.facebook.checked=true;F.instagram.checked=true;F.cpc_planejado.value='3';F.revisao_sem_conversao.value='20';F.orcamento_google_diario.value='20';F.limite_google_mensal.value='600';F.orcamento_meta_diario.value='10';F.limite_meta_mensal.value='300';F.whatsapp.value=cfg.whatsapp||cfg.whatsappAdeildo||'';periodo();
  }
  let lastSuggestion={};
  F.imovel_id.onchange=()=>{
@@ -1871,7 +1871,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V146';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V147';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
