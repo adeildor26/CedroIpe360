@@ -67,7 +67,7 @@ function renderLaunches(items){
  const clean=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 
  let page=0,category='todos',timer;
- const size=6;
+ const size=8;
 
  function node(tag,text,cls){
   const e=document.createElement(tag);
