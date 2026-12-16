@@ -55,17 +55,17 @@
   async function fotosRegiao() {
     if (!regiao) { try { var r = await fetch('/midia/regiao/index.json', { cache: 'no-store' }); regiao = r.ok ? await r.json() : {}; } catch (_) { regiao = {}; } }
     var lista = regiao[slug(titulo())] || [];
-    var ordem = ['06-Mapa', '06-Mapa2', '08-Ponto-metro', '08-Ponto-shopping', '08-Ponto-parque'];
+    var ordem = ['06-Mapa', '06-Mapa2', '07-Perto', '08-Ponto-metro', '08-Ponto-shopping', '08-Ponto-parque'];
     var out = [];
     ordem.forEach(function (c) { lista.filter(function (x) { return x.categoria === c; }).forEach(function (x) {
-      out.push({ url: '/midia/regiao/' + slug(titulo()) + '/' + x.arq, legenda: (x.nome ? x.nome + (x.dist ? ' · ' + x.dist : '') : (c === '06-Mapa' ? 'Localização' : c === '06-Mapa2' ? 'Vista aérea' : '')), ia: !!x.ia });
+      out.push({ url: '/midia/regiao/' + slug(titulo()) + '/' + x.arq, legenda: (x.nome ? x.nome + (x.dist ? ' · ' + x.dist : '') : (c === '06-Mapa' ? 'Localização' : c === '06-Mapa2' ? 'Vista aérea' : c === '07-Perto' ? 'O que tem perto' : '')), ia: !!x.ia });
     }); });
     if (!out.length) {
       var i = item();
       (i && i.midias || []).filter(function (m) { return /locali|mapa|acesso|metr|implanta/i.test(m.categoria || '') && !/\.(mp4|mov|webm)(\?|$)/i.test(m.url || ''); })
         .slice(0, 4).forEach(function (m) { out.push({ url: m.url, legenda: m.descricao || 'Localização', ia: false }); });
     }
-    return out.slice(0, 5);
+    return out.slice(0, 6);
   }
   async function acesso() {
     falaEu('Acesso');
