@@ -5,7 +5,7 @@ const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, header
   'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60', 'X-Content-Type-Options': 'nosniff' } });
 
 export async function onRequestGet({ request, env }) {
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = (env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY);
   if (!key) return json({ erro: 'Configuracao indisponivel' }, 503);
   const p = new URL(request.url).searchParams;
   const slug = norm(p.get('slug')), host = String(p.get('host') || '').toLowerCase().replace(/^www\./, '');
