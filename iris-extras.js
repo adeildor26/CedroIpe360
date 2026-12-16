@@ -116,7 +116,9 @@
     [['m² da região', m2], ['Acesso', acesso]].forEach(function (x) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = x[0]; b.setAttribute('data-extra', '1'); b.setAttribute('data-iris-skip', '1');
       b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); x[1](); });
-      chips.appendChild(b);
+      // fica antes de "Quero simular" (a vitrine da página inicial transforma o último botão em "Simular 3 cenários")
+      var ancora = [].slice.call(chips.children).find(function (x) { return /simular/i.test(x.textContent) && !x.hasAttribute('data-extra'); });
+      if (ancora) chips.insertBefore(b, ancora); else chips.appendChild(b);
     });
     return true;
   }
