@@ -28,16 +28,18 @@ async function publicarMeta(empresa:string,campanha:string,uid:string){
  const tk=cred.credencial,act='/act_'+cred.conta,criados:string[]=[];
  try{
   // destino: página única da empresa (domínio próprio quando houver) com utm da Meta
-  let link=c.destino==='whatsapp'?'https://wa.me/'+String(c.whatsapp||'').replace(/\D/g,''):String(c.destino_url||'');
+  // V150g: na Meta o anúncio sempre leva à página única do imóvel (Iris + WhatsApp); sem imóvel, usa o destino da campanha
+  const slug=String(c.nome||'imovel').split(' · ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40);
+  let link=c.imovel_id?origin+'/imovel.html?id='+encodeURIComponent(c.imovel_id)+'&lp=1&utm_medium=paid&utm_campaign='+slug:(c.destino==='whatsapp'?'https://wa.me/'+String(c.whatsapp||'').replace(/\D/g,''):String(c.destino_url||''));
   if(!/^https:\/\//.test(link))throw Error('Campanha sem página de destino HTTPS.');
   const u=new URL(link);
-  if(c.destino!=='whatsapp'){const [tc]=await rest('tenant_configuracoes?imobiliaria_id=eq.'+empresa+'&select=dominio_personalizado');const dom=tc?.dominio_personalizado;if(dom&&/\.pages\.dev$|cedroipe/i.test(u.host)&&u.host!==dom)u.host=dom;
+  if(!/^https:\/\/wa\.me\//.test(link)){const [tc]=await rest('tenant_configuracoes?imobiliaria_id=eq.'+empresa+'&select=dominio_personalizado');const dom=tc?.dominio_personalizado;if(dom&&/\.pages\.dev$|cedroipe/i.test(u.host)&&u.host!==dom)u.host=dom;
    u.searchParams.set('utm_source','facebook');if(!u.searchParams.get('utm_medium'))u.searchParams.set('utm_medium','paid');}
   link=u.toString();
   // cidade (raio mínimo de 25 km exigido na categoria Habitação)
   const cidade=String(c.cidade||'').trim();if(!cidade)throw Error('Campanha sem cidade.');
   const busca=await gcall(tk,'/search',{type:'adgeolocation',location_types:['city'],q:cidade,country_code:'BR',limit:10},'GET');
-  const alvo=(busca.data||[]).find((x:any)=>semAcento(x.name)===semAcento(cidade)&&(!c.uf||!x.region||semAcento(x.region).length>0))||(busca.data||[])[0];
+  const alvo=(busca.data||[]).find((x:any)=>semAcento(x.name)===semAcento(cidade))||(busca.data||[])[0];
   if(!alvo?.key)throw Error('A Meta não encontrou a cidade "'+cidade+'".');
   const raio=Math.min(80,Math.max(25,Number(c.raio_km)||25));
   const pos:string[]=c.posicionamentos_meta||['facebook','instagram'];
@@ -50,10 +52,15 @@ async function publicarMeta(empresa:string,campanha:string,uid:string){
   const conj=await gcall(tk,act+'/adsets',{name:c.nome+' · Conjunto',campaign_id:camp.id,daily_budget:String(Math.round(Number(c.orcamento_meta_diario)*100)),billing_event:'IMPRESSIONS',optimization_goal:'LINK_CLICKS',bid_strategy:'LOWEST_COST_WITHOUT_CAP',destination_type:'WEBSITE',status:'PAUSED',targeting,start_time:ini&&ini>hoje?ini.toISOString():undefined,end_time:fim&&fim>hoje?fim.toISOString():undefined});
   const texto=c.nome.split(' · ')[0]+' — veja fotos, localização e simule as parcelas com a Iris. Atendimento pelo WhatsApp.';
   const ld:Record<string,unknown>={link,message:texto,name:c.nome.split(' · ')[0].slice(0,80),call_to_action:{type:'LEARN_MORE',value:{link}}};
-  if(c.criativo_url&&/^https:\/\//.test(c.criativo_url)&&!/\.(mp4|mov)(\?|$)/i.test(c.criativo_url))ld.picture=c.criativo_url;
+  // V150g: foto do Storage com link assinado vence em 1 h — gera um link novo de 7 dias na hora de publicar
+  let foto=String(c.criativo_url||'');
+  const mf=foto.match(/\/storage\/v1\/object\/(?:sign|public)\/([^?]+)/);
+  if(mf){try{const r=await fetch(base+'/storage/v1/object/sign/'+mf[1],{method:'POST',headers:{apikey:sr,Authorization:'Bearer '+sr,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:604800})});const j=await r.json();if(j.signedURL)foto=base+'/storage/v1'+j.signedURL}catch{}}
+  if(/^https:\/\//.test(foto)&&!/\.(mp4|mov)(\?|$)/i.test(foto))ld.picture=foto;
   const spec:Record<string,unknown>={page_id:integ.identificador,link_data:ld};
   const ig=integ.configuracao?.instagram_id;if(ig&&pos.includes('instagram'))spec.instagram_user_id=ig;
-  const cri=await gcall(tk,act+'/adcreatives',{name:c.nome+' · Criativo',object_story_spec:spec});
+  let cri;try{cri=await gcall(tk,act+'/adcreatives',{name:c.nome+' · Criativo',object_story_spec:spec})}
+  catch(e){if(!ld.picture)throw e;delete ld.picture;cri=await gcall(tk,act+'/adcreatives',{name:c.nome+' · Criativo',object_story_spec:spec})} // sem foto: a Meta usa a imagem da página
   const ad=await gcall(tk,act+'/ads',{name:c.nome+' · Anúncio',adset_id:conj.id,creative:{creative_id:cri.id},status:'PAUSED'});
   const res={...(c.resultado_integracao||{}),meta:{conta:cred.conta,campanha:camp.id,conjunto:conj.id,criativo:cri.id,anuncio:ad.id,cidade:alvo.name,raio_km:raio,link,publicado_em:new Date().toISOString(),publicado_por:uid,situacao:'PAUSED'}};
   await rest('ci360_ads_campanhas?id=eq.'+campanha,{method:'PATCH',body:JSON.stringify({status:'pausada',id_externo_meta:camp.id,resultado_integracao:res,atualizado_em:new Date().toISOString()})});
@@ -83,7 +90,7 @@ Deno.serve(async req=>{
  const b=await req.json(), empresa=String(b.empresa||'');
  if(!uid||!UUID.test(empresa))return fail('Empresa inválida.');
  const perm=await fetch(base+'/rest/v1/rpc/ci360_ads_permissoes',{method:'POST',headers:{apikey:sr,Authorization:auth,'content-type':'application/json'},body:JSON.stringify({p_empresa:empresa})});
- if(!perm.ok||(await perm.json()).cargo!=='administrador')return fail('Somente a administração desta empresa pode conectar contas.');
+ if(!perm.ok||(await perm.json()).cargo!=='administrador')return fail('Somente a administração desta empresa pode conectar contas e publicar.');
  const google=env('GOOGLE_ADS_CLIENT_ID'),secret=env('GOOGLE_ADS_CLIENT_SECRET'),dev=env('GOOGLE_ADS_DEVELOPER_TOKEN');
  const meta=env('META_APP_ID')||'2248470059062674',ms=env('META_APP_SECRET')||await rpc('ci360_meta_app_segredo',{});
  const ready={google_ads:Boolean(google&&secret&&dev),meta_ads:Boolean(meta&&ms)};

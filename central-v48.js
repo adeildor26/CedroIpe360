@@ -341,13 +341,13 @@ async function aprovacoesAds(){
  status.style.cssText='background:#e7f4ef;color:#164b40;border-radius:8px;padding:12px;font-weight:bold';
  p.append(e('p','Toda campanha paga precisa da decisão de outra pessoa autorizada. Aprovar libera o plano internamente. Não cria anúncios no Google ou na Meta, não publica e não inicia cobrança.'));
  const bar=e('div','','actions');bar.append(button('Planejar campanha',()=>open(acessoMidia(),'Tráfego pago')),button('Atualizar fila',()=>render(),'sec'));p.append(bar);
- if(perm.cargo==='administrador'&&T===PLATAFORMA_ID){
- const admin=e('section','','panel');admin.append(e('h3','Quem pode aprovar'),e('p','A Superintendência já pode decidir. A permissão de gerente vale somente para campanhas pagas desta empresa.'));
+ if(perm.cargo==='administrador'){ /* V150h: vale para todas as empresas */
+ const admin=e('section','','panel');admin.append(e('h3','Quem pode aprovar'),e('p','A Superintendência já pode decidir. Autorize um gerente ou outro administrador desta empresa. Quem cria a campanha nunca aprova a própria.'));
  const members=await api(db.rpc('ci360_ads_gestores',{p_empresa:T}));
  for(const u of members){
  const line=e('div','','actions');line.style.cssText='align-items:center;padding:10px 0;border-top:1px solid #dbe4ef';
- line.append(e('b',u.nome+' · '+(u.cargo==='gerente'?'Gerência':'Superintendência')+(u.permitido?' · Aprovador':' · Sem aprovação')));
- if(u.cargo==='gerente'){
+ line.append(e('b',u.nome+' · '+({gerente:'Gerência',administrador:'Administração',superintendencia:'Superintendência'}[u.cargo]||u.cargo)+(u.eu?' (você)':'')+(u.permitido?' · Aprovador':' · Sem aprovação')));
+ if(['gerente','administrador'].includes(u.cargo)&&!u.eu){
  const x=button(u.permitido?'Retirar permissão':'Permitir aprovação',async()=>{
  if(!confirm((u.permitido?'Retirar de ':'Conceder a ')+u.nome+' a permissão para aprovar campanhas de outras pessoas?'))return;
  x.disabled=true;try{await api(db.rpc('ci360_ads_gestores',{p_empresa:T,p_membro:u.id,p_permitir:!u.permitido}));render()}catch(err){aviso(err.message);x.disabled=false}
@@ -1898,7 +1898,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150f';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150h';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
