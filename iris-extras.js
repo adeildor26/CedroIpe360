@@ -1,0 +1,102 @@
+/* CI360 V132 — Atalhos extras da Iris na página do imóvel:
+   "m² da região": preço por m² deste imóvel x lançamentos da região (catálogo CedroIpê).
+   "Acesso": mostra as fotos georreferenciadas padrão (mapa, vista aérea com pino, metrô/shopping/parque) e pede à Iris o resumo de acesso. */
+(function () {
+  var ID = new URLSearchParams(location.search).get('id') || '';
+  if (!ID) return;
+  var cfg = window.CONFIG || {};
+  var brl = function (n) { return Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }); };
+  var slug = function (t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+  function item() { return (window.cedroImoveis || []).find(function (i) { return String(i.id) === ID; }) || null; }
+  function titulo() { var i = item(); var h = document.querySelector('#detalhe h1'); return (i && i.titulo) || (h && h.textContent.trim()) || 'empreendimento'; }
+
+  function caixa() { return document.querySelector('#ci360-iris'); }
+  function falaIris(no) {
+    var box = caixa(); if (!box) return;
+    var msgs = box.querySelector('.msgs');
+    var foto = (box.querySelector('header img') || {}).src || '';
+    var l = document.createElement('div'); l.className = 'linha';
+    var im = document.createElement('img'); im.alt = ''; im.src = foto; l.appendChild(im);
+    var m = document.createElement('div'); m.className = 'm ia'; m.appendChild(no); l.appendChild(m);
+    msgs.appendChild(l); msgs.scrollTop = msgs.scrollHeight;
+    return m;
+  }
+  function falaEu(t) { var box = caixa(); var d = document.createElement('div'); d.className = 'm eu'; d.textContent = t; box.querySelector('.msgs').appendChild(d); }
+  function perguntarIris(t) {
+    var box = caixa(); var inp = box && box.querySelector('form input'); var f = box && box.querySelector('form');
+    if (!inp || !f) return; inp.value = t;
+    if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true }));
+  }
+
+  // m² da região
+  async function m2() {
+    falaEu('m² da região');
+    var d = null;
+    try {
+      var r = await fetch(cfg.supabaseUrl + '/rest/v1/rpc/ci360_m2_regiao', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + cfg.supabaseAnonKey }, body: JSON.stringify({ p_imovel: ID }) });
+      d = r.ok ? await r.json() : null;
+    } catch (_) {}
+    var p = document.createElement('div');
+    if (!d) { p.textContent = 'Não consegui consultar o m² agora. Quer que eu te passe o preço "a partir de" e a metragem do ' + titulo() + '?'; falaIris(p); return; }
+    var linhas = [];
+    linhas.push('📐 Preço por m² — ' + (d.imovel || titulo()));
+    linhas.push(d.m2_imovel ? '• Este empreendimento: a partir de ' + brl(d.m2_imovel) + '/m²' : '• Este empreendimento: preço em atualização (me peça a simulação que a equipe confirma a tabela).');
+    if (d.m2_regiao && d.amostra > 1) {
+      linhas.push('• Lançamentos na ' + d.regiao + ' (nosso catálogo, ' + d.amostra + ' empreendimentos): média de ' + brl(d.m2_regiao) + '/m², de ' + brl(d.m2_min) + ' a ' + brl(d.m2_max) + '.');
+      if (d.m2_imovel) linhas.push(d.m2_imovel <= d.m2_regiao ? '👉 Está abaixo ou na média da região.' : '👉 Está acima da média — normalmente por localização (metrô, shopping) e unidades compactas.');
+    }
+    linhas.push('Referência do preço "a partir de" ÷ menor metragem. Valores sujeitos à confirmação.');
+    p.textContent = linhas.join('\n');
+    falaIris(p);
+  }
+
+  // Acesso: fotos georreferenciadas + resumo da Iris
+  var regiao = null;
+  async function fotosRegiao() {
+    if (!regiao) { try { var r = await fetch('/midia/regiao/index.json', { cache: 'no-store' }); regiao = r.ok ? await r.json() : {}; } catch (_) { regiao = {}; } }
+    var lista = regiao[slug(titulo())] || [];
+    var ordem = ['06-Mapa', '06-Mapa2', '08-Ponto-metro', '08-Ponto-shopping', '08-Ponto-parque'];
+    var out = [];
+    ordem.forEach(function (c) { lista.filter(function (x) { return x.categoria === c; }).forEach(function (x) {
+      out.push({ url: '/midia/regiao/' + slug(titulo()) + '/' + x.arq, legenda: (x.nome ? x.nome + (x.dist ? ' · ' + x.dist : '') : (c === '06-Mapa' ? 'Localização' : c === '06-Mapa2' ? 'Vista aérea' : '')), ia: !!x.ia });
+    }); });
+    if (!out.length) {
+      var i = item();
+      (i && i.midias || []).filter(function (m) { return /locali|mapa|acesso|metr|implanta/i.test(m.categoria || '') && !/\.(mp4|mov|webm)(\?|$)/i.test(m.url || ''); })
+        .slice(0, 4).forEach(function (m) { out.push({ url: m.url, legenda: m.descricao || 'Localização', ia: false }); });
+    }
+    return out.slice(0, 5);
+  }
+  async function acesso() {
+    falaEu('Acesso');
+    var fotos = await fotosRegiao();
+    if (fotos.length) {
+      var g = document.createElement('div');
+      g.appendChild(document.createTextNode('📍 Localização e acesso do ' + titulo() + ':'));
+      fotos.forEach(function (f) {
+        var fig = document.createElement('figure'); fig.style.cssText = 'margin:.5em 0 0';
+        var a = document.createElement('a'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('data-iris-skip', '1');
+        var im = document.createElement('img'); im.src = f.url; im.alt = f.legenda || 'Localização'; im.loading = 'lazy';
+        im.style.cssText = 'display:block;width:100%;height:auto;border-radius:.6em;border:1px solid #eadde2';
+        a.appendChild(im); fig.appendChild(a);
+        if (f.legenda || f.ia) { var c = document.createElement('figcaption'); c.style.cssText = 'font-size:.82em;color:#6b5560;margin-top:.2em'; c.textContent = [f.legenda, f.ia ? 'Imagem ilustrativa' : ''].filter(Boolean).join(' · '); fig.appendChild(c); }
+        g.appendChild(fig);
+      });
+      falaIris(g);
+    }
+    perguntarIris('Como é o acesso ao ' + titulo() + '? Metrô, ônibus, avenidas e o que tem perto.');
+  }
+
+  function instalar() {
+    var chips = document.querySelector('#ci360-iris .chips');
+    if (!chips) return false;
+    if (chips.querySelector('[data-extra]')) return true;
+    [['m² da região', m2], ['Acesso', acesso]].forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = x[0]; b.setAttribute('data-extra', '1'); b.setAttribute('data-iris-skip', '1');
+      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); x[1](); });
+      chips.appendChild(b);
+    });
+    return true;
+  }
+  var n = 0; (function tenta() { if (instalar() || ++n > 60) return; setTimeout(tenta, 500); })();
+})();
