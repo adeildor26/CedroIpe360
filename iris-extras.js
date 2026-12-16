@@ -2,12 +2,27 @@
    "m² da região": preço por m² deste imóvel x lançamentos da região (catálogo CedroIpê).
    "Acesso": mostra as fotos georreferenciadas padrão (mapa, vista aérea com pino, metrô/shopping/parque) e pede à Iris o resumo de acesso. */
 (function () {
-  var ID = new URLSearchParams(location.search).get('id') || '';
-  if (!ID) return;
+  // V135: na página do imóvel usa o id do endereço; na página inicial descobre o imóvel pela conversa/detalhe aberto
+  var ID_URL = new URLSearchParams(location.search).get('id') || '';
+  var ID = ID_URL;
+  function norm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+  function resolver() {
+    if (ID_URL) { ID = ID_URL; return ID; }
+    var lista = window.cedroImoveis || [];
+    var achar = function (t) { var n = norm(t); if (!n) return null; return lista.find(function (i) { return norm(i.titulo) === n; }) || lista.find(function (i) { return n.indexOf(norm(i.titulo)) >= 0; }); };
+    var cands = [];
+    var det = document.querySelector('#ciDetailTitle, .ci-detail-copy h2');
+    var modal = det && det.closest('[hidden]');
+    if (det && !modal) cands.push(det.textContent);
+    var ms = [].slice.call(document.querySelectorAll('#ci360-iris .m.ia, #ci360-iris .m.eu')).reverse();
+    ms.forEach(function (m) { var t = m.textContent; var r = /olhando o (.+?)\.\s|Sobre o (.+?):|\(([^)]+)\)\s*$/.exec(t); if (r) cands.push(r[1] || r[2] || r[3]); cands.push(t); });
+    for (var k = 0; k < cands.length; k++) { var it = achar(cands[k]); if (it) { ID = String(it.id); return ID; } }
+    ID = ''; return '';
+  }
   var cfg = window.CONFIG || {};
   var brl = function (n) { return Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }); };
   var slug = function (t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
-  function item() { return (window.cedroImoveis || []).find(function (i) { return String(i.id) === ID; }) || null; }
+  function item() { resolver(); return (window.cedroImoveis || []).find(function (i) { return String(i.id) === ID; }) || null; }
   function titulo() { var i = item(); var h = document.querySelector('#detalhe h1'); return (i && i.titulo) || (h && h.textContent.trim()) || 'empreendimento'; }
 
   function caixa() { return document.querySelector('#ci360-iris'); }
@@ -29,8 +44,14 @@
   }
 
   // m² da região
+  function semImovel(rotulo) {
+    var p = document.createElement('div');
+    p.textContent = 'Claro! De qual empreendimento você quer ver ' + rotulo + '? Escreva o nome ou abra o imóvel e toque de novo neste botão 😊';
+    falaIris(p);
+  }
   async function m2() {
     falaEu('m² da região');
+    if (!resolver()) return semImovel('o m² da região');
     var d = null;
     try {
       var r = await fetch(cfg.supabaseUrl + '/rest/v1/rpc/ci360_m2_regiao', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + cfg.supabaseAnonKey }, body: JSON.stringify({ p_imovel: ID }) });
@@ -69,6 +90,7 @@
   }
   async function acesso() {
     falaEu('Acesso');
+    if (!resolver()) return semImovel('o acesso e a localização');
     var fotos = await fotosRegiao();
     if (fotos.length) {
       var g = document.createElement('div');
