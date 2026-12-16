@@ -697,7 +697,24 @@ const suggested=(i)=>{
  d.append(e('p',r.data_inicio+' a '+r.data_fim+' · '+r.regiao+' · '+r.raio_km+' km · '+r.objetivo+' · '+money(r.limite_mensal_total)+'/mês'));
  d.append(e('p','Google '+money(r.orcamento_google_diario)+'/dia · Meta '+money(r.orcamento_meta_diario)+'/dia · '+r.posicionamentos_meta.join(', ')));
  if(r.status==='reprovada')d.append(e('p','Ajustes solicitados: '+r.justificativa_aprovacao,'warn'));
- if(r.status==='aprovada')d.append(e('p','Aprovada internamente. Nenhum anúncio publicado pelo CRM.','good'));
+ // V150: publicar na Meta (sempre PAUSADA) — campanha aprovada + conta de anúncios conectada
+ {const ri=r.resultado_integracao||{},mt=ri.meta,conMeta=accounts.some(c=>c.provedor==='meta_ads'&&c.status==='conectada');
+  if(mt&&mt.campanha){const p=e('p','','good');p.append(document.createTextNode('Enviada para a Meta em '+new Date(mt.publicado_em).toLocaleString('pt-BR')+' · campanha '+mt.campanha+' · PAUSADA · '+(mt.cidade||'')+' '+(mt.raio_km||'')+' km. Ative no Gerenciador de Anúncios depois de conferir. '));
+   const a=e('a','Abrir no Gerenciador de Anúncios');a.href='https://adsmanager.facebook.com/adsmanager/manage/campaigns?act='+mt.conta+'&selected_campaign_ids='+mt.campanha;a.target='_blank';a.rel='noopener';p.append(a);d.append(p)}
+  else if(r.status==='aprovada'){
+   d.append(e('p','Aprovada internamente. Ainda não enviada para as plataformas.','good'));
+   if(ri.meta_erro)d.append(e('p','Última tentativa na Meta ('+new Date(ri.meta_erro.em).toLocaleString('pt-BR')+'): '+ri.meta_erro.mensagem,'warn'));
+   if(r.plataformas.includes('meta_ads')){
+    if(perm.cargo!=='administrador')d.append(e('small','A administração publica na Meta.'));
+    else if(!conMeta)d.append(e('small','Para publicar na Meta, conecte a conta de anúncios em "Contas de anúncios" (acima).'));
+    else{const pb=button('Publicar na Meta (pausada)',async()=>{
+     if(!confirm('Criar esta campanha na conta de anúncios da '+EMPRESA+'?\n\nEla nasce PAUSADA: nada é cobrado até alguém ativar no Gerenciador de Anúncios.\nVerba: '+money(r.orcamento_meta_diario)+'/dia · Categoria especial Habitação · público amplo.'))return;
+     pb.disabled=true;pb.textContent='Enviando para a Meta…';
+     try{const x=await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id});adsMessage='Campanha criada na Meta (pausada): '+x.campanha+'.';render()}
+     catch(err){adsMessage=err.message;render()}},'ok');d.append(pb)}}
+   if(r.plataformas.includes('google_ads'))d.append(e('small','Google Ads: publicação automática liberada quando o acesso à API do Google for aprovado.'));
+  }}
+
  d.append(e('p',resumoRitmo(r)));painelVerbas(d)(r.orcamento_diario_total,r.limite_mensal_total);const mine=r.criado_por===user.id;
  if(mine&&['rascunho','reprovada'].includes(r.status)&&perm.pode_criar){
  d.append(button('Revisar e editar',()=>{if(form.dataset.dirty==='1'&&!confirm('Descartar alterações não salvas?'))return;fill(r);box.scrollIntoView()}));
@@ -1872,7 +1889,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V149d';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
