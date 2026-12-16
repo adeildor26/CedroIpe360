@@ -379,7 +379,12 @@ async function aprovacoesAds(){
  async function decide(ok){
  if(!ok&&why.value.trim().length<5){answer.textContent='Explique o que precisa ser corrigido.';why.focus();return}
  if(!confirm((ok?'Aprovar internamente ':'Devolver para revisão ')+r.nome+'? Nenhum anúncio será publicado.'))return;
- acts.inert=true;try{await api(db.rpc('ci360_ads_decidir_aprovacao',{p_campanha:r.id,p_aprovada:ok,p_justificativa:ok?null:why.value.trim()}));render()}catch(err){answer.textContent=err.message;acts.inert=false}
+ acts.inert=true;try{await api(db.rpc('ci360_ads_decidir_aprovacao',{p_campanha:r.id,p_aprovada:ok,p_justificativa:ok?null:why.value.trim()}));
+ /* V150j: aprovou → envia sozinha para a Meta (sempre PAUSADA). Se não der, fica o botão "Publicar na Meta" em Tráfego pago */
+ if(ok&&r.plataformas.includes('meta_ads')&&CARGO==='administrador'){answer.textContent='Aprovada. Enviando para a Meta (pausada)…';
+  try{const x=await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id});aviso('Aprovada e criada na Meta (pausada) · campanha '+x.campanha+'. Ative no Gerenciador de Anúncios.')}
+  catch(err){aviso('Aprovada. Envio automático para a Meta não concluído: '+err.message+' Use "Publicar na Meta" em Tráfego pago.')}}
+ render()}catch(err){answer.textContent=err.message;acts.inert=false}
  }
  acts.append(button('Aprovar plano',()=>decide(true),'ok'),button('Devolver para revisão',()=>decide(false),'sec'));d.append(why,acts,answer)
  }
@@ -1898,7 +1903,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150i';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150j';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
