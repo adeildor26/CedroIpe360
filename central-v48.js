@@ -732,7 +732,7 @@ const suggested=(i)=>{
  }
  }
  }
- recolhivel(auction,'leilao',false);recolhivel(risks,'riscos',true);
+ recolhivel(auction,'leilao',false);recolhivel(risks,'riscos',true);recolhivel(acc,'contas_'+T,accounts.some(c=>c.status==='conectada'));/* V150f: Contas de anúncios recolhe sozinho quando já há conta conectada */
  fill(null);box.hidden=!perm.pode_criar;drawRows();
  }catch(err){note('Não foi possível carregar as campanhas. '+err.message,true)}
 }
@@ -1898,7 +1898,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150e';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150f';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
