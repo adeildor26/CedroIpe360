@@ -601,7 +601,7 @@ async function adsHome(){
  else if(row&&row[k]!=null)x.value=Array.isArray(row[k])?row[k].join(', '):row[k];
  }
  if(!row)defaults();
- for(const k of ['limite_google_mensal','limite_meta_mensal'])F[k].dataset.manual=(!row||Number(row[k]))?'1':'0';F.data_fim.dataset.manual=row?'1':'0';
+ for(const k of ['limite_google_mensal','limite_meta_mensal'])F[k].dataset.manual=(row&&Number(row[k]))?'1':'0';F.data_fim.dataset.manual=row?'1':'0';
  form.dataset.dirty='0';submit.textContent=row?'Salvar alterações':'Salvar rascunho';sync();
  }
 const suggested=(i)=>{
@@ -614,8 +614,8 @@ const suggested=(i)=>{
  const extras=[reg&&reg!==loc?tipoL+' '+reg.toLowerCase():'',!rent&&preco&&preco<=275000?'minha casa minha vida '+kl:'',metro?tipoL+' perto do metrô '+kl:'',/planta|obra|lan[cç]amento/i.test(phase)?tipoL+' na planta '+(reg||loc).toLowerCase():''].filter(Boolean);
  return {cep:i.cep||'',nome:(i.titulo+' · '+loc+' · '+(rent?'Locação':'Venda')).slice(0,180),endereco:end,bairro:loc,cidade:i.cidade||'',uf:i.uf||'',regiao:i.cidade==='São Paulo'?region:loc,tipo_imovel:type,criativo_url:i.capa_url||'',finalidade:rent?'locacao':'venda',categoria_imovel:rent?'locacao':/usado/i.test(phase)?'usado':/pronto/i.test(phase)?'pronto':/planta|obra/i.test(phase)?'na_planta':'lancamento',destino_url:location.origin+'/imovel.html?id='+encodeURIComponent(i.id)+'&lp=1&utm_medium=paid&utm_campaign='+encodeURIComponent((i.titulo||'imovel').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)),palavras_chave:[i.titulo,deal+' '+tipoL+' em '+kl,tipoL+' '+kl,...extras].join(', '),palavras_negativas:'curso de corretor, vaga de emprego, trabalhar na construtora'+(rent?'':', aluguel, para alugar, leilão, cohab, cdhu, temporada')+(/usado/i.test(phase)?'':', usado'),objetivo:'formulario',whatsapp:cfg.whatsapp||cfg.whatsappAdeildo||''}
  };
- /* V150c: fim padrão = início + 30 dias (um mês); não reescreve o início enquanto a pessoa digita */
- const fimPadrao=dt=>new Date(Date.parse(dt)+29*86400000).toISOString().slice(0,10);
+ /* V150e: fim padrão = início + 7 dias de teste (V150c: não reescreve o início enquanto a pessoa digita) */
+ const fimPadrao=dt=>new Date(Date.parse(dt)+6*86400000).toISOString().slice(0,10);
  function periodo(){
  const dt=V('data_inicio')||today();if(!V('data_inicio'))F.data_inicio.value=dt;
  F.data_fim.value=fimPadrao(dt);F.data_fim.dataset.manual='0';
@@ -1898,7 +1898,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150d';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150e';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
