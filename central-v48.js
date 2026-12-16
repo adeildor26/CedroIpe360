@@ -5,7 +5,7 @@ import {createClient} from
 let T=null,EMPRESA='',CARGO='';
 // V104: módulos contratados. Cada área do menu depende de um módulo; 'plataforma' = só a administração da CedroIpê
 const PLATAFORMA_ID='b3e02226-6602-4775-8d7a-6155b2c0f993';
-let MODS=new Set(),ADMIN_PLATAFORMA=false;
+let MODS=new Set(),ADMIN_PLATAFORMA=false,ADM_PLAT_GERAL=false;
 const AREA_MOD={administracao:'users_permissions',equipes:'users_permissions',juridico:'documents_contracts',saas:'plataforma',
  leads:'leads_pipeline',ia:'ai_assistant',comercial:'leads_pipeline',agenda:'tasks_calendar',negociacoes:'real_estate_operations',
  marketing:'digital_presence',studio:'digital_presence',redes:'digital_presence',conteudo:'reports_dashboard',
@@ -373,8 +373,9 @@ async function aprovacoesAds(){
  if(/^https:\/\//i.test(url)){const a=e('a',url);a.href=url;a.rel='noopener noreferrer';a.target='_blank';row.append(a)}else row.append(url||'Não informado');d.append(row)
  }
  d.append(e('p',resumoRitmo(r)));painelVerbas(d)(r.orcamento_diario_total,r.limite_mensal_total);p.append(d);
- if(r.criado_por===user.id){d.append(e('b','Você criou este plano. Outra pessoa autorizada precisa decidir.'));continue}
- if(!perm.pode_aprovar){d.append(e('p','Somente a Superintendência ou um gerente autorizado pode decidir.'));continue}
+ if(r.criado_por===user.id&&!ADM_PLAT_GERAL){d.append(e('b','Você criou este plano. Outra pessoa autorizada precisa decidir.'));continue}
+ if(r.criado_por===user.id)d.append(e('p','Você criou este plano. Como administrador da plataforma, pode aprovar mesmo assim: fica registrado como autoaprovação.','warn')); /* V150l */
+ if(!perm.pode_aprovar&&!ADM_PLAT_GERAL){d.append(e('p','Somente a Superintendência ou um gerente autorizado pode decidir.'));continue}
  const why=e('textarea'),answer=e('p'),acts=e('div','','actions');why.placeholder='Motivo para devolver o plano (mínimo de 5 caracteres)';why.setAttribute('aria-label','Motivo da devolução');why.maxLength=800;
  async function decide(ok){
  if(!ok&&why.value.trim().length<5){answer.textContent='Explique o que precisa ser corrigido.';why.focus();return}
@@ -1917,9 +1918,9 @@ async function entrar(){
  // Mais de uma empresa: usa a escolhida antes nesta aba, senão a primeira
  let escolha=null;try{escolha=sessionStorage.getItem('ci360_central_empresa')}catch{}
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
- T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
+ T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;ADM_PLAT_GERAL=r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador');
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150k';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150l';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
