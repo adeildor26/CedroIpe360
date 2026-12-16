@@ -28,7 +28,7 @@ function interests(s){
 }
 
 export async function onRequestGet({request,env}){
- const key=env.SUPABASE_SERVICE_ROLE_KEY;
+ const key=(env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY);
  const token=request.headers.get('Authorization')||'';
  if(!token.startsWith('Bearer '))return json({erro:'Login necessario'},401);
  if(!key)return json({erro:'Configuracao indisponivel'},503);

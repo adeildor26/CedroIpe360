@@ -57,7 +57,7 @@ function priority(m){
 }
 
 export async function onRequestGet({request,env}){
- const key=env.SUPABASE_SERVICE_ROLE_KEY;
+ const key=(env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY);
 
  if(!key)return json({erro:'Catalogo nao configurado'},503);
 

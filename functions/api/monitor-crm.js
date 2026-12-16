@@ -5,7 +5,7 @@ const phone=v=>{let n=String(v||'').replace(/\D/g,'');return [10,11].includes(n.
 
 export async function onRequestGet({request,env}){
  const token=request.headers.get('Authorization')||'';
- const key=env.SUPABASE_SERVICE_ROLE_KEY;
+ const key=(env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY);
  if(!/^Bearer \S+$/.test(token))return json({erro:'Login necessario'},401);
  if(!key)return json({erro:'Backend nao configurado'},503);
  try{
