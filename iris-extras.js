@@ -146,4 +146,21 @@
     b.__acao();
   }, true);
   var n = 0; (function tenta() { if (instalar() || ++n > 60) return; setTimeout(tenta, 500); })();
+
+  // V145: o botão verde "WhatsApp da ..." da Iris leva sempre para o WhatsApp da Iris (atendimento automático),
+  // mesmo que a conversa troque o número. "Falar com atendente" continua indo para a pessoa.
+  var tag = document.querySelector('script[data-whatsapp][src*="ci360-site-chat"]');
+  var IRIS = tag ? String(tag.getAttribute('data-whatsapp') || '').replace(/\D/g, '') : '';
+  function fixaWhats() {
+    var box = caixa(); if (!box || !IRIS) return;
+    [].forEach.call(box.querySelectorAll('a[href*="wa.me/"]'), function (a) {
+      var m = a.getAttribute('href').match(/wa\.me\/(\d+)(.*)$/);
+      if (m && m[1] !== IRIS) a.setAttribute('href', 'https://wa.me/' + IRIS + m[2]);
+    });
+  }
+  (function vigia() {
+    var box = caixa(); if (!box) { setTimeout(vigia, 500); return; }
+    fixaWhats();
+    new MutationObserver(fixaWhats).observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] });
+  })();
 })();
