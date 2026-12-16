@@ -652,7 +652,7 @@ const suggested=(i)=>{
  F.data_inicio.onchange=()=>{if(V('data_inicio')&&(!V('data_fim')||V('data_fim')<V('data_inicio')))periodo();sync()};
  for(const provider of ['google','meta']){
  const daily=F['orcamento_'+provider+'_diario'],monthly=F['limite_'+provider+'_mensal'];
- monthly.oninput=()=>{monthly.dataset.manual=monthly.value?'1':'0'};
+ /* V150b: apagar o campo não o recalcula na hora (antes travava a digitação); vazio ao sair volta ao cálculo automático */monthly.oninput=()=>{monthly.dataset.manual='1'};monthly.onblur=()=>{if(!monthly.value){monthly.dataset.manual='0';sync()}};
 
  help[monthly.name].textContent='Divida o teto mensal de R$ 900 entre os canais. A projeção usa somente os dias planejados.';
  }
@@ -1889,7 +1889,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150b';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
