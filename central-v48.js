@@ -439,6 +439,7 @@ async function adsHome(){
  const lb=e('label',google?'ID do cliente Google Ads':'ID da conta de anúncios Meta'),inp=e('input');inp.inputMode='numeric';inp.placeholder=google?'000-000-0000':'Somente números';lb.append(inp);card.append(lb,e('small',google?'Use uma conta com acesso direto. O Google solicita acesso ao Ads. O CRM só consulta as contas disponíveis.':'Informe o número da conta de anúncios, diferente do ID da página. O CRM pede leitura de anúncios.'));
  const go=button(google?'Autorizar no Google':'Autorizar na Meta',async()=>{
  const conta=inp.value.trim().replace(/[- ]/g,'');if(!(google?/^[0-9]{10}$/:/^[0-9]{5,24}$/).test(conta)){inp.focus();inp.setCustomValidity('Confira o ID da conta.');inp.reportValidity();return}
+ if(!confirm('Vincular a conta '+conta+' à empresa '+EMPRESA+'?\n\nSe a conta for de outra empresa, cancele e troque a empresa no canto superior direito.'))return;
  if(form.dataset.dirty==='1'&&!confirm('Você sairá do CRM para autorizar. Alterações não salvas serão perdidas. Continuar?'))return;
  go.disabled=true;try{const r=await contasAds({acao:'iniciar',provedor:prov,conta});sessionStorage.setItem('ads_pending',JSON.stringify({empresa:T,provedor:prov,conta,nonce:r.nonce}));location.assign(r.url)}catch(err){note(err.message,true);go.disabled=false}
  });inp.oninput=()=>inp.setCustomValidity('');card.append(go,e('small','Abre a página oficial para você conferir as permissões e aceitar ou cancelar.'));
@@ -1871,7 +1872,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V149';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V149d';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
