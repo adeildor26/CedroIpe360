@@ -109,7 +109,18 @@
         if (f.legenda || f.ia) { var c = document.createElement('figcaption'); c.style.cssText = 'font-size:.82em;color:#6b5560;margin-top:.2em'; c.textContent = [f.legenda, f.ia ? 'Imagem ilustrativa' : ''].filter(Boolean).join(' · '); fig.appendChild(c); }
         g.appendChild(fig);
       });
-      falaIris(g);
+      var bolha = falaIris(g), linha = bolha && bolha.parentNode, msgs = linha && linha.parentNode;
+      // V140: quando a resposta em texto da Iris chegar, as fotos voltam para baixo dela e ficam visíveis
+      if (msgs && window.MutationObserver) {
+        var mo = new MutationObserver(function () {
+          var ult = msgs.lastElementChild;
+          if (!ult || ult === linha || /digitando/i.test(ult.textContent || '') || ult.classList.contains('eu')) return;
+          mo.disconnect(); msgs.appendChild(linha);
+          setTimeout(function () { msgs.scrollTop = linha.offsetTop - 8; }, 60);
+        });
+        mo.observe(msgs, { childList: true });
+        setTimeout(function () { mo.disconnect(); }, 30000);
+      }
     }
     perguntarIris('Como é o acesso ao ' + titulo() + '? Metrô, ônibus, avenidas e o que tem perto.');
   }
