@@ -115,12 +115,19 @@
     if (chips.querySelector('[data-extra]')) return true;
     [['m² da região', m2], ['Acesso', acesso]].forEach(function (x) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = x[0]; b.setAttribute('data-extra', '1'); b.setAttribute('data-iris-skip', '1');
-      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); x[1](); });
+      b.__acao = x[1];
       // fica antes de "Quero simular" (a vitrine da página inicial transforma o último botão em "Simular 3 cenários")
       var ancora = [].slice.call(chips.children).find(function (x) { return /simular/i.test(x.textContent) && !x.hasAttribute('data-extra'); });
       if (ancora) chips.insertBefore(b, ancora); else chips.appendChild(b);
     });
     return true;
   }
+  // clique tratado antes de qualquer outro script (a vitrine da página inicial captura os botões da Iris)
+  window.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('#ci360-iris [data-extra]');
+    if (!b || !b.__acao) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    b.__acao();
+  }, true);
   var n = 0; (function tenta() { if (instalar() || ++n > 60) return; setTimeout(tenta, 500); })();
 })();
