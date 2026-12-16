@@ -37,6 +37,12 @@ const volta = (req, pag) => {
 export async function onRequestGet({ request }) {
   const url = new URL(request.url);
   const q = url.searchParams;
+  // V149c: retorno da autorização de CONTAS DE ANÚNCIOS (state = UUID) usa este mesmo endereço já liberado no app
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.get('state') || '')) {
+    const p = new URLSearchParams({ ads_state: q.get('state'), ads_code: q.get('code') || '' });
+    const er = q.get('error_description') || q.get('error_message') || q.get('error_reason') || q.get('error'); if (er) p.set('ads_erro', er.slice(0, 300));
+    return new Response(null, { status: 303, headers: { Location: '/central-v48#' + p, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+  }
   if (q.get('error')) return erro('O login no Facebook foi cancelado ou não autorizado. Tente de novo e marque a Página e o Instagram da empresa.');
   const code = q.get('code'), estado = q.get('state');
   if (!code || !estado || !/^[0-9a-f]{48}$/.test(estado)) return erro('Link de retorno inválido. Clique de novo em "Conectar" na Central.');
