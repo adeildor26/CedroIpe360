@@ -479,7 +479,7 @@ sim.textContent='Simular 3 cenários';
 chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b===change)return;e.stopImmediatePropagation();if(b===sim)simulate();else{field.value=b.textContent;form.requestSubmit()}},true);
 form.addEventListener('submit',e=>{
  const text=field.value.trim();if(!text)return;
- if(/\b(itaquera?|zona leste)\b/.test(norm(text))&&!asking){mode(true);chosen=null;region=''}
+ if(!(typeof LP!=='undefined'&&LP)&&!(chosen&&norm(text).includes(norm(chosen.titulo)))&&/\b(itaquera?|zona leste)\b/.test(norm(text))&&!asking){ /* V142 */mode(true);chosen=null;region=''}
  if(asking||/simul|financiar|calcular parcela/i.test(text)){e.preventDefault();e.stopImmediatePropagation();field.value='';if(asking){find(text);if(chosen&&/simul|financiar|calcular parcela/i.test(text))simulate()}else simulate();return}
  if(chosen)field.value=text+' ('+chosen.titulo+' — '+(region||chosen.cidade||'')+')'
 },true)
