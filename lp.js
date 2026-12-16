@@ -12,7 +12,7 @@
     var a = e.target && e.target.closest && e.target.closest('a[href]');
     if (!a) return;
     var href = a.getAttribute('href') || '';
-    if (/^(https?:)?\/\/|^mailto:|^tel:/i.test(href) && !/cedroipeimoveis\.pages\.dev/i.test(href)) return; // WhatsApp, plantas externas etc.
+    if (/^(https?:)?\/\/|^mailto:|^tel:/i.test(href) && href.indexOf(location.host) < 0) return; // WhatsApp, plantas externas etc.
     if (/privacidade|termos|exclusao-dados/i.test(href)) return;
     var u; try { u = new URL(href, location.href); } catch (_) { return; }
     if (u.origin !== location.origin) return;
