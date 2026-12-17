@@ -55,7 +55,7 @@ const groups=[
   ['financeiro','Financeiro e Comissões','Resumo|Receitas|Despesas|Comissões|Faturamento']
  ]],
  ['Tecnologia',[
-  ['integracoes','Central de Integrações','Resumo|Supabase|n8n|WhatsApp|Studio|Redes sociais|Cloudflare'],
+  ['integracoes','Central de Integrações','Resumo|Supabase|n8n|Docker|WhatsApp|Studio|Redes sociais|Cloudflare'],
   ['mapas','Mapas oficiais','Áreas|Telas e formulários|Automações|Infraestrutura|Manutenção']
  ]]
 ];
@@ -1620,7 +1620,7 @@ function render(){
   const docs='https://github.com/adeildor26/CedroIpe360/blob/main/arquitetura/MAPA_OFICIAL_TELAS_FORMULARIOS.md';
   if(tab==='Telas e formulários'){links(p,[['Consultar documentação oficial',docs]]);revMapa();return;}
   if(tab==='Infraestrutura'){
-   revTabela(p,['Serviço','Finalidade','Acesso'],[['n8n','Automações e dependências',button('Inventário de workflows',()=>open('mapas','Automações'),'sec')],['Supabase','Dados, autenticação e armazenamento',button('Consultar integração',()=>open('integracoes','Supabase'),'sec')],['Cloudflare','Sites e hospedagem',button('Ver sites cadastrados',()=>open('administracao','Sites públicos'),'sec')],['Evolution','WhatsApp',button('Consultar integração',()=>open('integracoes','WhatsApp'),'sec')],['Studio','Produção de vídeos',button('Fila e agenda',()=>open('studio',FAB011_TAB),'sec')]]);
+   revTabela(p,['Serviço','Finalidade','Acesso'],[['n8n','Automações e dependências',button('Inventário de workflows',()=>open('mapas','Automações'),'sec')],['Docker','Containers e serviços locais',button('Inventário Docker',()=>open('integracoes','Docker'),'sec')],['Supabase','Dados, autenticação e armazenamento',button('Consultar integração',()=>open('integracoes','Supabase'),'sec')],['Cloudflare','Sites e hospedagem',button('Ver sites cadastrados',()=>open('administracao','Sites públicos'),'sec')],['Evolution','WhatsApp',button('Consultar integração',()=>open('integracoes','WhatsApp'),'sec')],['Studio','Produção de vídeos',button('Fila e agenda',()=>open('studio',FAB011_TAB),'sec')]]);
    links(p,[['Repositório GitHub','https://github.com/adeildor26/CedroIpe360'],['Documentação oficial',docs]]);p.append(e('p','Os acessos não representam confirmação de saúde em tempo real.'));return;
   }
   if(tab==='Manutenção'){
@@ -1635,7 +1635,7 @@ function render(){
   search.oninput=desenharMapa;desenharMapa();return;
  }
 
- if(area==='integracoes'&&tab==='n8n'&&revAdmin()){tecN8nPainel();return;}
+ if(area==='integracoes'&&revAdmin()){if(tab==='n8n'){tecN8nPainel();return;}tecCentralServico().catch(err=>{if(area==='integracoes')aviso('Consulta indisponível: '+err.message);});return;}
 
  if((area==='integracoes'&&tab==='Redes sociais')||(area==='redes'&&['Conexões','Facebook','Instagram'].includes(tab))){redesSociais();return}if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
  if(area==='studio'&&tab==='Criar vídeos'){fabrica();return}
@@ -2052,7 +2052,7 @@ const REV_BLOCOS=[
  ['REV013','Usuários e permissões','administracao',['Usuários','Permissões','Auditoria','Hierarquia'],'Conferir login, convite, bloqueio e escopo real.'],
  ['REV014','Pacotes e licenciamento','saas',['Licenças','Pacotes','Módulos',REV_SAAS,REV_EXTRAS],'Conferir preços, validade, liberação e cancelamento.'],
  ['REV015','Consumo, custos e rentabilidade','saas',[REV_LIMITES],'Limites de uso e medição de consumo ainda não homologados.'],
- ['REV016','Tecnologia e automações','integracoes',['Resumo','Supabase','n8n','WhatsApp','Studio','Redes sociais','Cloudflare'],'Conferir telemetria e saúde dos serviços.'],
+ ['REV016','Tecnologia e automações','integracoes',['Resumo','Supabase','n8n','Docker','WhatsApp','Studio','Redes sociais','Cloudflare'],'Conferir telemetria e saúde dos serviços.'],
  ['REV017','Segurança e backups','juridico',['LGPD','Pendências'],'Validar RLS, isolamento, logs, backups e restauração.'],
  ['REV018','Replicação e atualização dos clientes','saas',[REV_SAAS,REV_TAB],'Homologar matriz antes de replicar; sem publicação automática.']
 ];
@@ -2361,6 +2361,66 @@ function tecN8nPainel(){
  busca.oninput=draw;mod.onchange=draw;est.onchange=draw;
  bar.append(button('Carregar inventário FAB036',()=>file.click()),button('Limpar filtros',()=>{busca.value='';mod.value='';est.value='';draw();},'sec'));links(bar,[['Abrir n8n local','http://localhost:5678/home/workflows']]);
  p.append(note,bar,file,e('small','Arquivo original: C:\\CedroIpe360\\00_SUPERVISOR\\AUTOMACOES_N8N\\index.html. Leitura no navegador; não envia arquivo ao servidor e não altera workflows.'),graf);const filters=e('div','','actions');field(filters,'Pesquisar',busca);field(filters,'Módulo',mod);field(filters,'Estado',est);p.append(filters,info,list);options();draw();
+}
+
+
+// TEC-MAP004: visão operacional por serviço, somente dados autorizados.
+async function tecCentralServico(){
+ if(!revAdmin())return;
+ const view=tab,v=seq,p=panel(view==='Resumo'?'Visão geral de Tecnologia':view+' · Operação e manutenção');
+ const live=()=>revAdmin()&&seq===v&&p.isConnected&&tab===view;
+ $('descricao').textContent='Processos, dados verificados e pendências de integração';
+ const note=e('p','Consultando empresas autorizadas…','notice'),filters=e('div','','actions'),sel=select([['','Todas as empresas autorizadas']]),out=e('div');
+ p.append(note,filters,out);field(filters,'Escopo dos dados',sel);
+ const rootLinks=(host,pairs)=>{const row=e('div','','actions');for(const [id,t,label] of pairs)revLink(row,id,t,label||t);host.append(row);};
+ const box=(host,title,process,source,pending,actions=[])=>{const card=e('section','','panel');card.style.cssText='margin:0 0 14px;border-left:4px solid #245775';card.append(e('h3',title),e('p','Processo: '+process),e('p','Fonte: '+source),e('p','Atenção: '+pending));if(actions.length)rootLinks(card,actions);host.append(card);return card;};
+ const line=(host,label,value)=>{const d=e('div','','kpi');d.append(e('span',label),e('strong',value==null?'Indisponível':String(value)));host.append(d);};
+ const grid=(host)=>{const q=e('div','','grid');q.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0';host.append(q);return q;};
+ let companies=[];let request=0;
+ try{const r=await db.rpc('ci360_minhas_empresas');if(r.error)throw r.error;companies=(r.data||[]).filter(x=>x.imobiliaria_id);for(const x of companies)sel.add(new Option(x.nome,x.imobiliaria_id));}catch{companies=[{imobiliaria_id:T,nome:EMPRESA}];sel.replaceChildren(new Option(EMPRESA,T));note.textContent='Lista de empresas indisponível; consulta restrita à empresa selecionada.';}
+ if(!live())return;
+ function scope(){return sel.value?[sel.value]:companies.map(x=>x.imobiliaria_id);}
+ async function ct(table,filter,ids){if(!ids.length)return null;try{let q=db.from(table).select('imobiliaria_id',{count:'exact',head:true}).in('imobiliaria_id',ids);if(filter)q=filter(q);const r=await q;return r.error?null:r.count??null;}catch{return null;}}
+ async function slate(host,spec,ids){const g=grid(host);for(const [label] of spec)line(g,label,'Consultando…');const vals=await Promise.all(spec.map(([,t,f])=>ct(t,f,ids)));if(!live()||!g.isConnected)return;g.replaceChildren();spec.forEach(([label],i)=>line(g,label,vals[i]));if(vals.some(x=>x===null))g.append(e('small','Indisponível = consulta não autorizada ou não respondida; não significa zero.'));}
+ const fStatus=s=>q=>q.eq('status',s),fCanal=s=>q=>q.eq('canal',s);
+ function docker(host){
+  const card=box(host,'Docker · servidor Windows','Docker Desktop → containers → n8n / Evolution API / PostgreSQL / Ollama (quando instalados).','Inventário local; telemetria ainda não conectada.','O navegador da nuvem não consegue consultar o Docker do Windows. Não é possível afirmar quais containers estão rodando.');
+  const text=e('textarea');text.rows=5;text.placeholder='Cole a saída JSON do docker ps -a';text.setAttribute('aria-label','Inventário Docker');const msg=e('p'),table=e('div');
+  const command=e('code',"docker ps -a --format '{{json .}}' | Set-Clipboard");card.append(e('p','Comando de leitura no PowerShell (copia somente metadados dos containers):'),command,text,msg,table);
+  const key='ci360-docker:'+T+':'+user.id;
+  function renderDocker(rows,stamp){table.replaceChildren();const g=grid(table);line(g,'Containers',rows.length);line(g,'Em execução',rows.filter(x=>x.state==='running').length);line(g,'Outros estados',rows.filter(x=>x.state!=='running').length);msg.textContent='Inventário coletado em '+new Date(stamp).toLocaleString('pt-BR')+' · Não é telemetria ao vivo.';revTabela(table,['Container','Imagem','Estado','Status'],rows.map(x=>[x.name,x.image,x.state,x.status]));}
+  try{const old=JSON.parse(sessionStorage.getItem(key)||'null');if(Array.isArray(old?.rows))renderDocker(old.rows,old.stamp);}catch{}
+  card.append(button('Atualizar inventário Docker',()=>{try{const rows=text.value.trim().split(/\r?\n/).filter(Boolean).map(l=>JSON.parse(l)).map(x=>({name:String(x.Names||'').slice(0,200),image:String(x.Image||'').slice(0,200),state:String(x.State||'desconhecido').slice(0,50),status:String(x.Status||'').slice(0,200)}));if(!rows.length||rows.length>500||rows.some(x=>!x.name))throw Error('Saída vazia ou inválida.');const stamp=Date.now();try{sessionStorage.setItem(key,JSON.stringify({rows,stamp}));}catch{}renderDocker(rows,stamp);text.value='';}catch(err){msg.textContent='Inventário não carregado: '+err.message;}},'sec'));
+ }
+ function draw(){
+  if(!live())return;const n=++request,ids=scope();out.replaceChildren();note.textContent='Consulta somente leitura · '+(sel.value?companies.find(x=>x.imobiliaria_id===sel.value)?.nome||EMPRESA:companies.length+' empresas autorizadas')+' · '+new Date().toLocaleString('pt-BR');
+  const overview=view==='Resumo';
+  if(overview){
+   const overviewGrid=grid(out);
+   const items=[['Supabase','Dados, autenticação e armazenamento','Conta e sessão do CRM autenticadas. Catálogo: '+(catalogOK?'disponível':'indisponível'),'Saúde global do projeto não é confirmada por esta sessão.'],['n8n','Entrada de eventos → workflows → CRM','Inventário FAB036 disponível para leitura.','Sincronização e execuções ao vivo pendentes.'],['Docker','Containers e serviços locais','Inventário local disponível para carregar.','Host Windows não conectado à telemetria.'],['WhatsApp','Evolution → n8n → Íris/humano → CRM','Conversas armazenadas no banco.','Estado da instância Evolution não verificado.'],['Studio','Pedido → geração → revisão → agendamento → postagem','Fila e agenda integradas ao banco.','Saúde do motor/FFmpeg local não verificada.'],['Redes sociais','Autorização → conteúdo → publicação → interação','Registros e gerenciamento de redes existentes.','Autorização cadastrada não confirma entrega.'],['Cloudflare','GitHub → implantação → site público','Sites cadastrados e atalhos oficiais.','Status de deployment não conectado em tempo real.']];
+   for(const [name,proc,source,pending] of items)box(overviewGrid,name,proc,source,pending,[['integracoes',name,'Abrir '+name]]);
+   box(out,'Mapa e manutenção','Localizar área → tela → processo → backup → validar → publicar','Matriz oficial de telas e rotas.','Formulário de manutenção original ainda não recuperado.',[['mapas','Áreas','Áreas'],['mapas','Telas e formulários','Telas e formulários'],['mapas','Manutenção','Manutenção']]);
+   slate(out,[['Leads','leads'],['Conversas WhatsApp','ci360_conversas',fCanal('whatsapp')],['Lotes em geração','ci360_fabrica_pedidos',fStatus('gerando')],['Lotes com erro','ci360_fabrica_pedidos',fStatus('erro')],['Publicações agendadas','ci360_publicacoes',fStatus('agendado')],['Sites cadastrados ativos','tenant_configuracoes',q=>q.eq('site_ativo',true)]],ids);return;
+  }
+  if(view==='Supabase'){
+   const c=box(out,'Banco de dados, segurança e armazenamento','Login → permissões → RLS por empresa → dados do CRM → relatórios.','Sessão administrativa autenticada. Catálogo: '+(catalogOK?'disponível':'indisponível')+'; fila V48: '+(queueOK?'disponível':'indisponível')+'.','Saúde do projeto, storage, backups e Edge Functions requerem verificação administrativa própria.',[['administracao','Usuários','Usuários'],['administracao','Permissões','Permissões'],['imoveis','Catálogo','Catálogo'],['mapas','Manutenção','Manutenção']]);links(c,[['Painel Supabase','https://supabase.com/dashboard']]);slate(out,[['Leads','leads'],['Agendamentos','ci360_agendamentos'],['Usuários ativos','tenant_usuarios',q=>q.eq('ativo',true)],['Integrações cadastradas','tenant_integracoes'],['Conversas','ci360_conversas'],['Publicações','ci360_publicacoes']],ids);return;
+  }
+  if(view==='Docker'){docker(out);return;}
+  if(view==='WhatsApp'){
+   const c=box(out,'Atendimento WhatsApp','Evolution recebe → webhook n8n → Íris → lead no CRM → corretor responsável → SLA.','Conversas e leads do Supabase filtrados por empresa.','Conexão da instância, webhook e entrega ao vivo não verificados.',[['integracoes','n8n','Workflows'],['integracoes','Docker','Docker'],['ia','WhatsApp','Atendimento WhatsApp'],['leads','Operação da equipe','IA / humano'],['leads','Acompanhamento e conversas','Conversas']]);links(c,[['Evolution Manager local','http://localhost:8080/manager']]);slate(out,[['Conversas WhatsApp','ci360_conversas',fCanal('whatsapp')],['Conversas abertas','ci360_conversas',q=>q.eq('canal','whatsapp').eq('status','aberta')],['Leads de WhatsApp','leads',q=>q.eq('canal_origem','whatsapp')]],ids);return;
+  }
+  if(view==='Studio'){
+   box(out,'Fábrica de vídeos','Biblioteca → roteiro → geração → validação → agenda → publicação → resultado.','Pedidos e publicações do Supabase.','Lote em geração não confirma que o motor está saudável; conferir filas e falhas.',[['studio','Biblioteca','Biblioteca'],['studio','Criar vídeos','Criar vídeos'],['studio',FAB011_TAB,'Fila e agenda'],['redes','Publicações','Publicações'],['integracoes','Docker','Motor local']]);slate(out,[['Lotes prontos','ci360_fabrica_pedidos',fStatus('pronto')],['Lotes em geração','ci360_fabrica_pedidos',fStatus('gerando')],['Lotes com erro','ci360_fabrica_pedidos',fStatus('erro')],['Agendadas','ci360_publicacoes',fStatus('agendado')],['Publicadas','ci360_publicacoes',fStatus('publicado')],['Rascunhos','ci360_publicacoes',fStatus('rascunho')]],ids);return;
+  }
+  if(view==='Redes sociais'){
+   box(out,'Redes e publicações','Conta por empresa → autorização Meta → conteúdo aprovado → publicação → interação → lead.','Registros de integração, publicações e interações.','Conexão ativa cadastrada não garante postagem; verificar conta e resultado.',[['redes','Conexões','Gerenciar conexões'],['redes','Publicações','Publicações'],['redes','Interações','Comentários e mensagens'],['conteudo','Orgânico','Resultados orgânicos'],['marketing','Tráfego pago','Campanhas pagas']]);slate(out,[['Integrações Meta ativas','tenant_integracoes',q=>q.eq('provedor','meta').eq('ativo',true)],['Publicações realizadas','ci360_publicacoes',fStatus('publicado')],['Publicações agendadas','ci360_publicacoes',fStatus('agendado')],['Comentários registrados','ci360_social_comentarios'],['Mensagens registradas','ci360_social_mensagens']],ids);return;
+  }
+  if(view==='Cloudflare'){
+   const c=box(out,'Sites, GitHub e implantação','Repositório → homologação → aprovação → publicação Cloudflare → site por empresa.','Cadastro de sites no Supabase e links públicos já registrados no CRM.','Site ativo no cadastro não equivale a HTTP disponível; telemetria Cloudflare não conectada.',[['administracao','Sites públicos','Catálogo de sites'],['mapas','Manutenção','Processo de manutenção']]);links(c,[['Cloudflare Dashboard','https://dash.cloudflare.com/'],['Repositório GitHub','https://github.com/adeildor26/CedroIpe360']]);cardsSites(out);slate(out,[['Sites ativos no cadastro','tenant_configuracoes',q=>q.eq('site_ativo',true)],['Sites desativados no cadastro','tenant_configuracoes',q=>q.eq('site_ativo',false)]],ids);
+   const siteList=e('section','','panel');siteList.append(e('h3','Configuração por empresa'),e('p','Consultando…'));out.append(siteList);if(ids.length)db.from('tenant_configuracoes').select('imobiliaria_id,site_ativo,site_modo,dominio_personalizado').in('imobiliaria_id',ids).then(r=>{if(!live()||n!==request||!siteList.isConnected)return;siteList.replaceChildren(e('h3','Configuração por empresa'));if(r.error){siteList.append(e('p','Consulta indisponível.'));return;}revTabela(siteList,['Empresa','Cadastro','Modo','Domínio configurado'],(r.data||[]).map(x=>[companies.find(c=>c.imobiliaria_id===x.imobiliaria_id)?.nome||'Empresa autorizada',x.site_ativo===true?'Ativo':x.site_ativo===false?'Inativo':'Não informado',x.site_modo||'—',x.dominio_personalizado||'—']));});return;
+  }
+ }
+ filters.append(button('Atualizar indicadores',draw,'sec'));sel.onchange=draw;draw();
 }
 
 init();
