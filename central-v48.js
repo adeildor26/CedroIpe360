@@ -2017,6 +2017,10 @@ async function init(){
    }
   }
 
+  if(new URLSearchParams(location.search).get('demo')==='1'){
+   iniciarLoginDemo();
+   return;
+  }
   db=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 
   $('loginForm').onsubmit=async ev=>{
@@ -2201,6 +2205,7 @@ async function revPlataforma(){
  const nav=e('div','','actions');for(const t of ['Licenças','Pacotes','Módulos',REV_SAAS,REV_EXTRAS,REV_LIMITES,REV_TAB])if(t!==view)revLink(nav,'saas',t);p.append(nav);
  if(view===REV_LIMITES){p.append(e('p','Configuração real dos pacotes. Limite ausente não significa uso ilimitado. Medição de consumo e aplicação das quotas não estão homologadas.'));revTabela(p,['Pacote','Limites cadastrados','Situação'],limites.map(x=>[x.nome,JSON.stringify(x.limites||{}),Object.keys(x.limites||{}).length?'Configuração existente — verificar aplicação':'Não definidos']));return;}
  if(view===REV_SAAS){revTabela(p,['Empresa','Situação','Pacote','Licença','Validade','Usuários ativos','Usuários inativos','Módulos efetivos','Mensalidade'],emps.map(x=>{const r=real.get(x.id)||{},a=x.assinatura||{};return [x.nome,r.status,x.plataforma?'Matriz':nomePlano(a.plano_id),x.plataforma?'Matriz':a.status||'Sem licença',dataFim(a.fim),r.usuarios_ativos,r.usuarios_inativos,r.modulos_efetivos,x.plataforma?'Sem cobrança':dinheiro(a.preco)];}));p.append(e('p','Contagem de vínculos ativos, não confirmação de login. Criação de usuários, bloqueio de conta, limites e cobrança precisam de homologação própria.'));return;}
+ if(view==='Licenças')p.append(button('Cadastrar conta DEMO',cadastroLicencaDemo,'ok'));
  const emp=select([['','Selecione a empresa'],...emps.filter(x=>!x.plataforma).map(x=>[x.id,x.nome])]);field(p,'Empresa',emp);const body=e('div');p.append(body);let busy=false;
  function draw(){body.replaceChildren();const x=emps.find(y=>y.id===emp.value);if(!x||x.plataforma)return;const a=x.assinatura||{},r=real.get(x.id)||{};body.append(e('p','Situação cadastral: '+(r.status||'—')+' | Módulos efetivos: '+(r.modulos_efetivos??'—')));
  const form=e('div','','panel');body.append(form);
@@ -2573,6 +2578,204 @@ render=function(){
  for(const t of revTabs('executivo'))revLink($('submenus'),'executivo',t);
  rel002Gerencial().catch(err=>{if(empresaDemoGerencial()&&area==='executivo')aviso('Relatório indisponível: '+err.message)});
 };
+
+
+function cadastroLicencaDemo(){
+ if(!revAdmin())return;
+ const dialog=document.createElement('dialog'),form=document.createElement('form');
+ const email=e('input'),label=e('label','E-mail de login ');
+ email.type='email';email.required=true;label.append(email);
+ const criar=e('button','Gerar credencial');criar.type='submit';
+ const fechar=e('button','Fechar');fechar.type='button';fechar.onclick=()=>dialog.close();
+ const saida=e('p','7 dias a partir do primeiro login');saida.setAttribute('role','status');
+ const dados=e('textarea');dados.readOnly=true;dados.hidden=true;dados.rows=5;
+ form.append(label,criar,fechar,saida,dados);
+ dialog.append(e('h2','Cadastrar conta DEMO'),form);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ form.onsubmit=async ev=>{
+  ev.preventDefault();criar.disabled=true;saida.textContent='Gerando acesso…';dados.hidden=true;
+  try{
+   const {data,error}=await db.rpc('ci360_emitir_licenca_demo',{p_email:email.value});
+   if(error||!data?.senha)throw Error(error?.message||'Falha ao emitir a licença.');
+   dados.value=[location.origin+'/central-v48?demo=1','Login: '+data.email,'Senha: '+data.senha,'Validade: 7 dias a partir do primeiro login'].join('\n');
+   dados.hidden=false;dados.focus();dados.select();
+   saida.textContent='Credencial gerada. Copie os dados para enviar ao interessado.';
+  }catch(err){saida.textContent=err.message}
+  finally{criar.disabled=false}
+ };
+ document.body.append(dialog);dialog.showModal();
+}
+
+function iniciarLoginDemo(){
+ const cliente=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{
+  auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'ci360-demonstracao-anonima'}
+ });
+ $('login').querySelector('p').textContent='Demonstração comercial';
+ $('login').querySelector('a')?.remove();
+ $('loginForm').onsubmit=async ev=>{
+  ev.preventDefault();
+  const submit=$('loginForm').querySelector('button');
+  submit.disabled=true;
+  $('loginStatus').textContent='Validando acesso…';
+  const email=$('email').value.trim().toLowerCase(),senha=$('senha').value;
+  try{
+   const {data,error}=await cliente.rpc('ci360_entrar_demonstracao',{p_email:email,p_senha:senha});
+   if(error||!data?.expira_em)throw Error('Acesso inválido, temporariamente bloqueado ou vencido.');
+   const restante=Date.parse(data.expira_em)-Date.now();
+   if(!Number.isFinite(restante)||restante<=0)throw Error('O prazo da demonstração terminou.');
+   $('senha').value='';
+   T='7bb36f3a-ccc9-4fe9-a65c-2607d8ce17cb';
+   EMPRESA='CedroIpê 360 — Demonstração';
+   user={id:email,app_metadata:{ci360_demo_empresa:T}};
+   CARGO='';
+   MODS=new Set(['reports_dashboard']);
+   authorized=true;
+   area='executivo';tab='Resumo';
+   $('login').hidden=true;$('app').hidden=false;
+   $('app').querySelector('header b').textContent=EMPRESA;
+   $('app').querySelector('header small').textContent='Acesso temporário';
+   $('sidebar').querySelector('a')?.remove();
+   menu=()=>{
+    $('menu').replaceChildren();
+    for(const t of ['Resumo','Mapa inteligente','Vendas realizadas','Ranking por filial'])revLink($('menu'),'executivo',t);
+   };
+   menu();
+   $('buscaMenu').hidden=true;
+   $('toggleMenu').onclick=()=>$('app').classList.toggle('collapsed');
+   $('refresh').onclick=render;
+   $('logout').onclick=()=>location.reload();
+   instalarRascunhosDemo();
+   render();
+   setTimeout(()=>location.reload(),restante);
+  }catch(err){$('loginStatus').textContent=err.message}
+  finally{submit.disabled=false}
+ };
+}
+
+function instalarRascunhosDemo(){
+ const demoId='7bb36f3a-ccc9-4fe9-a65c-2607d8ce17cb';
+ if(T!==demoId||user.app_metadata?.ci360_demo_empresa!==demoId||$('btnRascunhosDemo'))return;
+ const abrir=button('Cadastros de teste',abrirRascunhosDemo,'sec');
+ abrir.id='btnRascunhosDemo';
+ const cores=button('Cores da demonstração',abrirCoresDemo,'sec');
+ cores.id='btnCoresDemo';
+ $('refresh').before(abrir,cores);
+ aplicarCoresDemo(lerCoresDemo());
+}
+
+function abrirRascunhosDemo(){
+ const chave='ci360-rascunhos-demo:'+user.id;
+ const maximo=3;
+ const dialog=document.createElement('dialog');
+ const form=document.createElement('form');
+ const status=e('p','');
+ status.setAttribute('role','status');
+ const lista=e('ul');
+ const nome=e('input');
+ nome.required=true;
+ nome.maxLength=80;
+ const campo=e('label','Nome fictício ');
+ campo.append(nome);
+ const salvar=e('button','Criar cadastro de teste');
+ salvar.type='submit';
+ const fechar=e('button','Fechar');
+ fechar.type='button';
+ fechar.onclick=()=>dialog.close();
+ function carregar(){
+  const itens=JSON.parse(localStorage.getItem(chave)||'[]');
+  if(!Array.isArray(itens))throw new Error('Rascunhos indisponíveis.');
+  return itens.slice(0,maximo);
+ }
+ function atualizar(){
+  const itens=carregar();
+  lista.replaceChildren(...itens.map(item=>e('li',item.nome)));
+  salvar.disabled=itens.length>=maximo;
+  status.textContent=itens.length+' de '+maximo+' cadastros usados neste navegador.';
+ }
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const valor=nome.value.trim();
+  if(!valor)return;
+  try{
+   const itens=carregar();
+   if(itens.length<maximo){
+    itens.push({nome:valor});
+    localStorage.setItem(chave,JSON.stringify(itens));
+    nome.value='';
+   }
+   atualizar();
+  }catch(error){status.textContent=error.message;salvar.disabled=true}
+ };
+ form.append(campo,salvar,fechar);
+ dialog.append(e('h2','Cadastros de teste'),e('p','Use nomes fictícios. Estes rascunhos ficam apenas neste navegador.'),form,status,lista);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ try{atualizar()}catch(error){status.textContent=error.message;salvar.disabled=true}
+ dialog.showModal();
+}
+
+const PALETAS_DEMO={
+ original:{nome:'Padrão do sistema'},
+ cedro:{nome:'Verde CedroIpê',cabecalho:'#10392B',lateral:'#174638',texto:'#FFFFFF'},
+ royal:{nome:'Azul royal',cabecalho:'#12369D',lateral:'#0047FF',texto:'#FFFFFF'},
+ petroleo:{nome:'Azul petróleo',cabecalho:'#114350',lateral:'#145967',texto:'#FFFFFF'},
+ ameixa:{nome:'Ameixa',cabecalho:'#42234C',lateral:'#633672',texto:'#FFFFFF'}
+};
+function lerCoresDemo(){
+ try{
+  const nome=localStorage.getItem('ci360-cores-demo:'+user.id);
+  return Object.hasOwn(PALETAS_DEMO,nome)?nome:'original';
+ }catch{return 'original'}
+}
+function aplicarCoresDemo(nome){
+ $('ci360EstiloDemo')?.remove();
+ if(nome==='original')return;
+ const tema=PALETAS_DEMO[nome];
+ if(!tema)return;
+ const css=e('style');
+ css.id='ci360EstiloDemo';
+ css.textContent=`
+  #app header {background-color:${tema.cabecalho}!important;color:${tema.texto}!important}
+  #app #sidebar {background-color:${tema.lateral}!important;color:${tema.texto}!important}
+  #app #sidebar summary,#app #sidebar a,#app #sidebar button{color:${tema.texto}!important}
+  #app #sidebar nav button:hover,#app #sidebar nav button[aria-current="page"]{background:#0004!important}
+ `;
+ document.head.append(css);
+}
+function abrirCoresDemo(){
+ const original=lerCoresDemo();
+ const dialog=document.createElement('dialog');
+ const form=document.createElement('form');
+ const campo=e('label','Paleta ');
+ const opcoes=select(Object.entries(PALETAS_DEMO).map(([id,tema])=>[id,tema.nome]));
+ opcoes.value=original;
+ campo.append(opcoes);
+ opcoes.onchange=()=>aplicarCoresDemo(opcoes.value);
+ const salvar=e('button','Guardar neste navegador');
+ salvar.type='submit';
+ const fechar=e('button','Cancelar');
+ fechar.type='button';
+ fechar.onclick=()=>dialog.close();
+ const status=e('p','');
+ status.setAttribute('role','status');
+ let guardado=false;
+ form.onsubmit=ev=>{
+  ev.preventDefault();
+  try{
+   localStorage.setItem('ci360-cores-demo:'+user.id,opcoes.value);
+   guardado=true;
+   dialog.close();
+  }catch{status.textContent='Este navegador bloqueou o armazenamento da preferência.'}
+ };
+ dialog.addEventListener('close',()=>{
+  if(!guardado)aplicarCoresDemo(original);
+  dialog.remove();
+ },{once:true});
+ form.append(campo,salvar,fechar,status);
+ dialog.append(e('h2','Cores da demonstração'),form);
+ document.body.append(dialog);
+ dialog.showModal();
+}
 
 init();
 
