@@ -302,14 +302,15 @@ function cardsSites(host){
 }
 function sitesPublicos(){const p=panel('Sites públicos');cardsSites(p);publicacaoSites()}
 // V158: criar e atualizar o site de cada cliente por aqui (sem entrar no Cloudflare ou GitHub)
-async function publicacaoSites(host){
+async function publicacaoSites(host,forcarToken){
  const my=seq;let p;if(host){p=e('section','','panel');p.append(e('h3','Publicar sites dos clientes'));host.append(p)}else p=panel('Publicar sites dos clientes');
  p.append(e('p','Cria o site do cliente no endereço escolhido e deixa ligado à atualização automática: toda melhoria publicada chega sozinha em todos os sites.'));
  const msg=e('p','Consultando...');p.append(msg);
  const chama=async body=>{const {data,error}=await db.functions.invoke('ci360-sites',{body});if(error)throw error;return data||{}};
  let d;try{d=await chama({acao:'estado'})}catch(err){msg.textContent='Consulta indisponível: '+(err.message||err);return}
  if(!host&&my!==seq)return;msg.remove();if(d.erro){msg.textContent=d.erro;p.append(msg);return}
- if(!d.token){const bx=e('div','','notice');bx.append(e('b','Passo único: '),document.createTextNode('cole o token do Cloudflare com permissão "Cloudflare Pages · Editar" (Cloudflare › Meu perfil › Tokens de API). Ele fica guardado no cofre do servidor; ninguém mais vê. '));
+ if(d.token){const tr=button('Trocar token do Cloudflare',()=>{tr.remove();d.token=false;p.remove();publicacaoSites(host,true)});tr.style.marginBottom='8px';p.append(tr)}
+ if(!d.token||forcarToken){const bx=e('div','','notice');bx.append(e('b','Passo único: '),document.createTextNode('cole o token do Cloudflare com permissão "Cloudflare Pages · Editar" (Cloudflare › Meu perfil › Tokens de API). Ele fica guardado no cofre do servidor; ninguém mais vê. '));
   const inp=e('input');inp.type='password';inp.autocomplete='off';inp.placeholder='Token do Cloudflare';inp.style.maxWidth='320px';
   bx.append(inp,document.createTextNode(' '),button('Salvar token',async()=>{const r=await db.rpc('ci360_cf_token_salvar',{p_token:inp.value});inp.value='';if(r.error){alert(r.error.message);return}alert('Token guardado.');p.remove();publicacaoSites(host)},'ok'));p.append(bx)}
  const slugSite=x=>String(x.projeto||x.slug||x.nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'e').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50);
@@ -1966,7 +1967,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;ADM_PLAT_GERAL=r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador');
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V159b';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V160';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
@@ -2127,6 +2128,16 @@ function controlesMenuCedro(nav){
   if(d.open)menuFechados.delete(d.dataset.rev);else menuFechados.add(d.dataset.rev);
  },true);
 }
+// V160: menu rápido do dia a dia (só telas que existem; cada cargo vê o que pode)
+function QUICK_DIA(){return [
+ ['imoveis','Importar','Cadastrar imóveis'],['imoveis','Catálogo','Catálogo de imóveis'],
+ ['leads','Funil','Kanban comercial'],['leads','Qualificação','Qualificar clientes'],['leads','Recuperação','Recuperar clientes parados'],
+ ['ia','Conversas','Conversas (Iris e WhatsApp)'],['ia','WhatsApp','WhatsApp'],
+ ['agenda','Visitas','Agenda de visitas'],['agenda','Compromissos','Compromissos'],
+ ['negociacoes','Propostas','Propostas'],['documentos','Documentos','Documentos'],
+ ['posvenda','Clientes','Pós-venda'],['financeiro','Comissões','Comissões'],
+ ['marketing','Criar campanha','Criar campanha'],['studio','Criar vídeos','Fábrica de vídeos'],
+ ['redes','Publicações','Publicações nas redes'],['equipes','Corretores','Gestão de corretores']]}
 function revMenu(){
  const nav=$('menu'),q=String($('buscaMenu').value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
  const norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -2144,7 +2155,7 @@ function revMenu(){
  function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||(cedro?!menuFechados.has(key):active||prev.has(key));host.append(d);}}
  const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context))revLink(host,id,t,label);};
  if(cedro){
- const quick=[['leads','Carteira de leads','Central de Leads'],['leads','Funil','Kanban comercial'],['leads','Operação da equipe','Operação da equipe — IA / humano'],['leads','Acompanhamento e conversas','Acompanhamento de conversas'],['imoveis','Cadastrar imóvel','Cadastrar imóveis'],['marketing','Acompanhamento de resultados','Resultados de marketing'],['studio','Criar vídeos','Fábrica de vídeos'],['redes','Publicações','Publicações nas redes'],['equipes','Corretores','Gestão de corretores']];
+ const quick=QUICK_DIA();
  quick.push(['administracao','Sites públicos','Sites públicos'],[acessoMidia(),'Aprovações','Aprovar campanhas'],[acessoMidia(),'Tráfego pago','Tráfego pago'],['equipes','Responsabilidade','Responsabilidade'],['studio',FAB011_TAB,'Fila e agenda de vídeos'],['executivo','Resumo','Painel Executivo']);
  const aliases={'Sites públicos':'clientes madami kazzas plano go eduardo miguel cedroipe vitrine','Aprovações':'gestor superintendencia gerente liberar campanhas','Tráfego pago':'google ads facebook instagram cpc palavras leilão orçamento campanha','Responsabilidade':'equipes prazos transferência rodízio gerente corretor','Funil':'kanban','Operação da equipe':'atendimento iris whatsapp','Fila e agenda de vídeos':'fabrica publicacoes producao controle'};
  group(nav,'favoritos','★ Favoritos',d=>{
@@ -2157,7 +2168,7 @@ function revMenu(){
  }else{
  add(nav,'executivo','Resumo','Painel Executivo');
  group(nav,'atalhos','Acessos rápidos',d=>{
- for(const [id,t,label] of [['leads','Carteira de leads','Central de Leads'],['leads','Funil','Kanban comercial'],['leads','Operação da equipe','Operação da equipe — IA / humano'],['leads','Acompanhamento e conversas','Acompanhamento de conversas'],['imoveis','Cadastrar imóvel','Cadastrar imóveis'],['marketing','Acompanhamento de resultados','Resultados de marketing'],['studio','Criar vídeos','Fábrica de vídeos'],['redes','Publicações','Publicações nas redes'],['equipes','Corretores','Gestão de corretores'],[acessoMidia(),'Tráfego pago','Tráfego pago'],[acessoMidia(),'Aprovações','Aprovar campanhas']])add(d,id,t,label,'atalhos'); /* V150i: tráfego pago no menu rápido de todas as empresas */
+ for(const [id,t,label] of [...QUICK_DIA(),[acessoMidia(),'Tráfego pago','Tráfego pago'],[acessoMidia(),'Aprovações','Aprovar campanhas']].sort((a,b)=>ordemMenu(a[2],b[2])))add(d,id,t,label,'atalhos'); /* V150i: tráfego pago no menu rápido de todas as empresas */
  },true);
 
  }
