@@ -105,7 +105,10 @@
     const sub = document.querySelector('.brand small'); if (sub) sub.textContent = e.slogan || '';
     // Contatos da equipe CedroIpê saem do site da empresa cliente
     document.querySelectorAll('a[href*="wa.me/5511940382866"], #navZapTecnico').forEach(a => a.closest('li,div,a')?.remove());
-    document.querySelectorAll('a[href*="wa.me/"]').forEach(a => { if (e.whatsapp) a.href = a.href.replace(/wa\.me\/\d+/, 'wa.me/' + e.whatsapp); });
+    document.querySelectorAll('a[href*="wa.me/"]').forEach(a => { if (e.whatsapp) a.href = a.href.replace(/wa\.me\/\d+/, 'wa.me/' + e.whatsapp); a.href = a.href.split(encodeURIComponent('CedroIpê Imóveis')).join(encodeURIComponent(nome)).split(encodeURIComponent('CedroIpê')).join(encodeURIComponent(nome)); });
+    // V153b: números da CedroIpê escritos na tela viram o WhatsApp da empresa
+    if (e.whatsapp) { const d = String(e.whatsapp).replace(/\D/g, '').replace(/^55/, ''); const fmt = '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4);
+      ['(11) 99810-5322', '(11) 94038-2866', '11 99810-5322'].forEach(x => trocarTextos(x, fmt)); trocarTextos('Pessoa da equipe técnica', 'Atendimento'); trocarTextos('Pessoa da equipe', 'Atendimento'); }
     if (!e.creci) document.getElementById('creciFooter')?.remove();
     // Conteúdo que o catálogo desenha depois também recebe o nome da empresa
     new MutationObserver(ms => { for (const m of ms) for (const nd of m.addedNodes) {
