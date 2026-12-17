@@ -164,3 +164,122 @@
     new MutationObserver(fixaWhats).observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] });
   })();
 })();
+
+/* CI360 V151 — Iris com movimento: pisca os olhos, respira, mexe a cabeça e o olhar, e "fala" quando responde.
+   Só troca o avatar padrão (desenho). Se a empresa usar foto própria (data-foto), a foto é mantida. */
+(function () {
+  if (window.__ciIrisAv) return; window.__ciIrisAv = 1;
+  function irisSVG(p, cor, anim){
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="ci-iris-av'+(anim?' anim':'')+'" aria-hidden="true">'+
+ '<defs>'+
+  '<radialGradient id="'+p+'bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#fff4f7"/><stop offset="1" stop-color="#f3cfdc"/></radialGradient>'+
+  '<linearGradient id="'+p+'pele" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d6bd"/><stop offset="1" stop-color="#ecbf9f"/></linearGradient>'+
+  '<linearGradient id="'+p+'cab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a3426"/><stop offset="1" stop-color="#2e1912"/></linearGradient>'+
+  '<linearGradient id="'+p+'roupa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+cor+'"/><stop offset="1" stop-color="'+cor+'" stop-opacity=".85"/></linearGradient>'+
+  '<radialGradient id="'+p+'olho" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#8a5a3a"/><stop offset="1" stop-color="#3d2416"/></radialGradient>'+
+  '<clipPath id="'+p+'c"><circle cx="50" cy="50" r="50"/></clipPath>'+
+ '</defs>'+
+ '<g clip-path="url(#'+p+'c)">'+
+  '<circle cx="50" cy="50" r="50" fill="url(#'+p+'bg)"/>'+
+  '<g class="corpo">'+
+   // cabelo de trás (longo)
+   '<g class="cabelo"><path d="M22 46c0-20 12-32 28-32s28 12 28 32c0 16-3 28-7 36H29c-4-8-7-20-7-36z" fill="url(#'+p+'cab)"/></g>'+
+   // pescoço e roupa
+   '<path d="M43 66h14v10H43z" fill="#e6b493"/>'+
+   '<path d="M14 100c2-16 15-26 36-26s34 10 36 26z" fill="url(#'+p+'roupa)"/>'+
+   '<path d="M41 74l9 11 9-11" fill="#fff" opacity=".95"/>'+
+   '<path d="M41 74l9 11 9-11" fill="none" stroke="'+cor+'" stroke-width="1.2" opacity=".5"/>'+
+   // cabeça
+   '<g class="cabeca">'+
+    '<ellipse cx="29.5" cy="49" rx="3.2" ry="4.5" fill="#ebbd9c"/><ellipse cx="70.5" cy="49" rx="3.2" ry="4.5" fill="#ebbd9c"/>'+
+    '<circle cx="29.5" cy="55" r="1.6" fill="#e3b24a"/><circle cx="70.5" cy="55" r="1.6" fill="#e3b24a"/>'+
+    '<ellipse cx="50" cy="47" rx="20" ry="23" fill="url(#'+p+'pele)"/>'+
+    // bochechas
+    '<ellipse cx="38" cy="55" rx="4.5" ry="2.6" fill="#f2a0a8" opacity=".45"/><ellipse cx="62" cy="55" rx="4.5" ry="2.6" fill="#f2a0a8" opacity=".45"/>'+
+    // sobrancelhas
+    '<path class="sob" d="M35 38.5c3-2.2 7-2.4 10-.8" stroke="#3a2016" stroke-width="1.6" fill="none" stroke-linecap="round"/>'+
+    '<path class="sob" d="M55 37.7c3-1.6 7-1.4 10 .8" stroke="#3a2016" stroke-width="1.6" fill="none" stroke-linecap="round"/>'+
+    // olhos
+    '<g class="olhos">'+
+     '<ellipse cx="41" cy="46" rx="4.6" ry="3.6" fill="#fff"/><ellipse cx="59" cy="46" rx="4.6" ry="3.6" fill="#fff"/>'+
+     '<g class="pupilas"><circle cx="41" cy="46.3" r="2.7" fill="url(#'+p+'olho)"/><circle cx="59" cy="46.3" r="2.7" fill="url(#'+p+'olho)"/>'+
+     '<circle cx="41" cy="46.3" r="1.2" fill="#1a0f0a"/><circle cx="59" cy="46.3" r="1.2" fill="#1a0f0a"/>'+
+     '<circle cx="42.1" cy="45.2" r=".8" fill="#fff"/><circle cx="60.1" cy="45.2" r=".8" fill="#fff"/></g>'+
+     // pálpebras (piscar) — só na versão animada
+     (anim?'<g class="palpebras"><ellipse cx="41" cy="46" rx="5.2" ry="4.4" fill="#f1c9ac"/><ellipse cx="59" cy="46" rx="5.2" ry="4.4" fill="#f1c9ac"/></g>':'')+
+     // cílios
+     '<path d="M36.2 45.2c2-3 7.6-3 9.6 0M35.6 44.6l-1.4-1M54.2 45.2c2-3 7.6-3 9.6 0M64.4 44.6l1.4-1" stroke="#2a160f" stroke-width="1.1" fill="none" stroke-linecap="round"/>'+
+    '</g>'+
+    // nariz
+    '<path d="M50 49c-.6 2.6-1.4 4.2-2.4 5.2 1 .6 2.6.6 3.6 0" stroke="#d49a7c" stroke-width="1" fill="none" stroke-linecap="round"/>'+
+    // boca (sorriso e falando)
+    '<path class="sorriso" d="M43.5 59.5c3.6 3.4 9.4 3.4 13 0" stroke="#c24f6a" stroke-width="2" fill="none" stroke-linecap="round"/>'+
+    (anim?'<ellipse class="fala" cx="50" cy="60.6" rx="3.6" ry="2.4" fill="#a5354f"/>':'')+
+    // franja
+    '<path d="M28 44c1-16 11-25 23-25 12 0 21 8 22 22-6-3-11-8-14-14-4 7-13 13-31 17z" fill="url(#'+p+'cab)"/>'+
+    // headset
+    '<path d="M26 47c0-15 10-26 24-26s24 11 24 26" stroke="#2b2b33" stroke-width="2.2" fill="none" opacity=".85"/>'+
+    '<rect x="23" y="43" width="6" height="11" rx="3" fill="#2b2b33"/>'+
+    '<path d="M26 54c0 7 5 10 12 10" stroke="#2b2b33" stroke-width="1.6" fill="none"/><circle cx="39" cy="64" r="2" fill="'+cor+'"/>'+
+   '</g>'+
+  '</g>'+
+ '</g></svg>';
+}
+
+  var css = '' +
+   '.ci-iris-wrap{display:inline-block;flex:none;border-radius:50%;overflow:hidden;border:2px solid #fff;background:#fde8ef;box-shadow:0 2px 8px rgba(0,0,0,.18);position:relative}' +
+   '#ci360-iris-btn .ci-iris-wrap{width:42px;height:42px;animation:ciOi 9s ease-in-out infinite}' +
+   '#ci360-iris header .ci-iris-wrap{width:48px;height:48px;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 2px 10px rgba(0,0,0,.25)}' +
+   '#ci360-iris header .ci-iris-wrap:after{content:"";position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#3ad16f;border:2px solid #fff}' +
+   '.ci-iris-av{display:block;width:100%;height:100%;transform:scale(1.32) translateY(7%)}' +
+   '.ci-iris-av.anim .palpebras ellipse{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);animation:ciPisca 4.8s infinite}' +
+   '.ci-iris-av.anim .palpebras ellipse+ellipse{animation-delay:.02s}' +
+   '.ci-iris-av.anim .cabeca{transform-box:view-box;transform-origin:50px 72px;animation:ciCabeca 7s ease-in-out infinite}' +
+   '.ci-iris-av.anim .corpo{transform-box:view-box;transform-origin:50px 100px;animation:ciResp 4.2s ease-in-out infinite}' +
+   '.ci-iris-av.anim .pupilas{animation:ciOlhar 8s ease-in-out infinite}' +
+   '.ci-iris-av.anim .sob{animation:ciSob 8s ease-in-out infinite}' +
+   '.ci-iris-av.anim .fala{opacity:0;transform-box:fill-box;transform-origin:50% 50%}' +
+   '.falando .ci-iris-av.anim .fala{animation:ciFala .22s ease-in-out infinite alternate}' +
+   '.falando .ci-iris-av.anim .sorriso{opacity:0}' +
+   '@keyframes ciPisca{0%,90%,100%{transform:scaleY(0)}93%{transform:scaleY(1)}96%{transform:scaleY(0)}}' +
+   '@keyframes ciCabeca{0%,100%{transform:rotate(0)}22%{transform:rotate(-3deg)}48%{transform:rotate(0) translateY(-.8px)}74%{transform:rotate(2.5deg)}}' +
+   '@keyframes ciResp{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}' +
+   '@keyframes ciOlhar{0%,18%,100%{transform:translate(0,0)}24%,40%{transform:translate(-1.3px,.2px)}50%,62%{transform:translate(1.3px,-.2px)}70%{transform:translate(0,0)}}' +
+   '@keyframes ciSob{0%,46%,58%,100%{transform:translateY(0)}50%,54%{transform:translateY(-1px)}}' +
+   '@keyframes ciFala{from{opacity:1;transform:scaleY(.25)}to{opacity:1;transform:scaleY(1)}}' +
+   '@keyframes ciOi{0%,88%,100%{transform:translateY(0) rotate(0)}91%{transform:translateY(-3px) rotate(-6deg)}94%{transform:translateY(0) rotate(5deg)}97%{transform:rotate(0)}}' +
+   '@media (prefers-reduced-motion:reduce){.ci-iris-av *,.ci-iris-wrap{animation:none!important}}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  var n = 0, ESTATICO = null;
+  function cor() { var h = document.querySelector('#ci360-iris header'); var c = h && getComputedStyle(h).backgroundColor; return c && c !== 'rgba(0, 0, 0, 0)' ? c : '#7a1f3d'; }
+  function padrao(img) { return img && /^data:image\/svg/.test(img.getAttribute('src') || ''); }
+  function estatico() { if (!ESTATICO) ESTATICO = 'data:image/svg+xml,' + encodeURIComponent(irisSVG('s', cor(), false)); return ESTATICO; }
+  function troca(img) {
+    if (!img || img.__ciAv || !padrao(img)) return; img.__ciAv = 1;
+    var w = document.createElement('span'); w.className = 'ci-iris-wrap'; w.innerHTML = irisSVG('a' + (n++) + '_', cor(), true);
+    img.parentNode.insertBefore(w, img); img.style.display = 'none'; img.src = estatico();
+  }
+  function aplica() {
+    troca(document.querySelector('#ci360-iris-btn img'));
+    troca(document.querySelector('#ci360-iris header img'));
+    [].forEach.call(document.querySelectorAll('#ci360-iris .msgs img'), function (i) { if (padrao(i) && i.src !== estatico()) i.src = estatico(); });
+  }
+  var tFala = 0;
+  function falar(ms) {
+    var hw = document.querySelector('#ci360-iris header .ci-iris-wrap'); if (!hw) return;
+    hw.classList.add('falando'); clearTimeout(tFala); tFala = setTimeout(function () { hw.classList.remove('falando'); }, ms);
+  }
+  function vigia() {
+    var box = document.getElementById('ci360-iris'); if (!box) { setTimeout(vigia, 400); return; }
+    aplica();
+    new MutationObserver(function (lista) {
+      aplica();
+      lista.forEach(function (m) { [].forEach.call(m.addedNodes || [], function (no) {
+        if (no.nodeType !== 1) return;
+        var ia = no.matches && no.matches('.m.ia') ? no : no.querySelector && no.querySelector('.m.ia');
+        if (ia) falar(Math.min(4000, 900 + (ia.textContent || '').length * 25));
+      }); });
+    }).observe(box, { subtree: true, childList: true });
+  }
+  vigia();
+})();
