@@ -17,7 +17,7 @@ async function cf(path:string,init:RequestInit={}){
  const r=await fetch(CF+path,{...init,headers:{Authorization:'Bearer '+TOKEN,...(init.body instanceof FormData?{}:{'Content-Type':'application/json'}),...(init.headers||{})}});
  const d=await r.json().catch(()=>({}));
  if(r.status===404)return null;
- if(!r.ok||d.success===false){const m=(d.errors||[]).map((e:any)=>e.message).join('; ');throw Error('Cloudflare: '+(m||('erro '+r.status)))}
+ if(!r.ok||d.success===false){const m=(d.errors||[]).map((e:any)=>e.code+' '+e.message).join('; ');throw Error('Cloudflare ('+(init.method||'GET')+' '+(path||'/')+'): '+(m||('erro '+r.status))+(/auth/i.test(m)?' — confira se o token tem Cloudflare Pages com EDITAR.':''))}
  return d.result;
 }
 const resumo=(p:any)=>p&&({nome:p.name,endereco:'https://'+(p.subdomain||p.name+'.pages.dev'),git:p.source?.type==='github',ramificacao:p.source?.config?.production_branch||p.production_branch||null,
@@ -69,8 +69,9 @@ Deno.serve(async req=>{
    if(z.ok&&z.d.result?.length)zona=z.d.result[0];
    else{const c=await cfx('/zones',{method:'POST',body:JSON.stringify({name:raiz,account:{id:CONTA},type:'full'})});if(c.ok)zona=c.d.result;else semZona=(c.d.errors||[]).map((e:any)=>e.message).join('; ')||('erro '+c.status)}
    // 2) liga raiz e www ao site
-   const ligados:string[]=[];
-   for(const n of [raiz,'www.'+raiz]){const r=await cfx('/accounts/'+CONTA+'/pages/projects/'+emp.projeto+'/domains',{method:'POST',body:JSON.stringify({name:n})});if(r.ok||/already/i.test(JSON.stringify(r.d.errors||'')))ligados.push(n)}
+   const ligados:string[]=[],erros:string[]=[];
+   for(const n of [raiz,'www.'+raiz]){const r=await cfx('/accounts/'+CONTA+'/pages/projects/'+emp.projeto+'/domains',{method:'POST',body:JSON.stringify({name:n})});if(r.ok||/already/i.test(JSON.stringify(r.d.errors||'')))ligados.push(n);else erros.push(n+': '+((r.d.errors||[]).map((e:any)=>e.code+' '+e.message).join('; ')||('erro '+r.status)))}
+   if(!ligados.length)return fail('O Cloudflare recusou ligar o domínio ao site. '+erros.join(' | ')+(/auth/i.test(erros.join(''))?' — confira se o token tem a permissão Cloudflare Pages com EDITAR (não só Ler).':''));
    // 3) guarda no banco (o site reconhece a empresa por esse endereço)
    const [tc]=await svc('tenant_configuracoes?imobiliaria_id=eq.'+emp.id+'&select=regras_negocio');
    const rn=tc?.regras_negocio||{},ds=new Set([...(rn.dominios||[]),raiz,'www.'+raiz]);
