@@ -383,7 +383,7 @@ async function aprovacoesAds(){
  acts.inert=true;try{await api(db.rpc('ci360_ads_decidir_aprovacao',{p_campanha:r.id,p_aprovada:ok,p_justificativa:ok?null:why.value.trim()}));
  /* V150j: aprovou → envia sozinha para a Meta (sempre PAUSADA). Se não der, fica o botão "Publicar na Meta" em Tráfego pago */
  if(ok&&r.plataformas.includes('meta_ads')&&CARGO==='administrador'){answer.textContent='Aprovada. Enviando para a Meta (pausada)…';
-  try{const x=await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id});aviso('Aprovada e criada na Meta (pausada) · campanha '+x.campanha+'. Ative no Gerenciador de Anúncios.')}
+  try{const x=await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id});aviso(x.parcial?'Aprovada. Campanha e conjunto criados na Meta (pausados); falta o anúncio: '+x.motivo+' Termine na lista abaixo com um post da Página.':'Aprovada e criada na Meta (pausada) · campanha '+x.campanha+'. Ative no Gerenciador de Anúncios.')}
   catch(err){aviso('Aprovada. Envio automático para a Meta não concluído: '+err.message+' Use "Publicar na Meta" em Tráfego pago.')}}
  render()}catch(err){answer.textContent=err.message;acts.inert=false}
  }
@@ -401,7 +401,12 @@ async function aprovacoesAds(){
   ln.append(e('b',r.nome),e('span',' · '+(ST[r.status]||r.status)+' · '+r.data_inicio.split('-').reverse().join('/')+' a '+r.data_fim.split('-').reverse().join('/')+' · Meta '+money(r.orcamento_meta_diario)+'/dia'+(r.plataformas.includes('google_ads')?' · Google '+money(r.orcamento_google_diario)+'/dia':'')));
   if(['rascunho','reprovada'].includes(r.status)&&r.criado_por===user.id){const b=button('Enviar para aprovação',async()=>{if(!confirm('Enviar "'+r.nome+'" para aprovação? Não publica o anúncio.'))return;b.disabled=true;try{await api(db.rpc('ci360_ads_solicitar_aprovacao',{p_campanha:r.id}));aviso('Enviada para aprovação.');render()}catch(err){aviso(err.message);b.disabled=false}},'ok');ln.append(b)}
   if(['rascunho','reprovada'].includes(r.status))ln.append(button('Editar em Tráfego pago',()=>open(acessoMidia(),'Tráfego pago'),'sec'));
-  if(r.status==='aprovada'&&!r.id_externo_meta&&r.plataformas.includes('meta_ads')&&CARGO==='administrador'){const b=button('Publicar na Meta (pausada)',async()=>{if(!confirm('Criar "'+r.nome+'" na conta de anúncios da '+EMPRESA+'? Nasce PAUSADA.'))return;b.disabled=true;b.textContent='Enviando…';try{const x=await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id});aviso('Criada na Meta (pausada) · campanha '+x.campanha+'.');render()}catch(err){aviso(err.message);render()}},'ok');ln.append(b)}
+  // V150m: escolher o anúncio — post novo (precisa do app publicado) ou um post que já existe na Página (funciona com o app em teste)
+  const seletorPost=()=>{const s=e('select');s.style.cssText='max-width:420px;margin:4px 8px 4px 0';s.add(new Option('Anúncio: criar post novo com a foto do imóvel',''));s.add(new Option('Carregando posts da Página…','',false,false));s.options[1].disabled=true;
+   contasAds({acao:'posts'}).then(x=>{s.remove(1);for(const p of x.posts||[])s.add(new Option('Usar post de '+new Date(p.data).toLocaleDateString('pt-BR')+': '+(p.texto||'(sem texto)').slice(0,70),p.id))}).catch(err=>{s.options[1].text='Posts da Página indisponíveis: '+err.message});return s};
+  const fimPublicar=x=>{aviso(x.parcial?'Campanha e conjunto criados na Meta (pausados). O anúncio não foi criado: '+x.motivo+' Termine abaixo com um post da Página ou no Gerenciador de Anúncios.':'Criada na Meta (pausada) · campanha '+x.campanha+'. Ative no Gerenciador de Anúncios.');render()};
+  if(r.status==='aprovada'&&!r.id_externo_meta&&r.plataformas.includes('meta_ads')&&CARGO==='administrador'){const sp=seletorPost();const b=button('Publicar na Meta (pausada)',async()=>{if(!confirm('Criar "'+r.nome+'" na conta de anúncios da '+EMPRESA+'? Nasce PAUSADA.'))return;b.disabled=true;b.textContent='Enviando…';try{fimPublicar(await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id,post:sp.value}))}catch(err){aviso(err.message);render()}},'ok');ln.append(sp,b)}
+  if(mt&&mt.falta_anuncio&&CARGO==='administrador'){ln.append(e('small','Falta o anúncio: '+(mt.motivo_anuncio||'')+' ','warn'));const sp=seletorPost();sp.remove(0);const b=button('Criar anúncio com este post',async()=>{if(!sp.value){aviso('Escolha um post da Página.');return}b.disabled=true;try{await contasAds({acao:'completar',campanha:r.id,post:sp.value});aviso('Anúncio criado (pausado).');render()}catch(err){aviso(err.message);b.disabled=false}},'ok');ln.append(sp,b)}
   if(mt&&mt.campanha){const a2=e('a','Abrir no Gerenciador de Anúncios');a2.href='https://adsmanager.facebook.com/adsmanager/manage/campaigns?act='+mt.conta+'&selected_campaign_ids='+mt.campanha;a2.target='_blank';a2.rel='noopener';ln.append(a2)}
   const er=(r.resultado_integracao||{}).meta_erro;if(er&&!mt)ln.append(e('small','Última tentativa na Meta: '+er.mensagem,'warn'));
   sec.append(ln)}
@@ -740,7 +745,7 @@ const suggested=(i)=>{
     else{const pb=button('Publicar na Meta (pausada)',async()=>{
      if(!confirm('Criar esta campanha na conta de anúncios da '+EMPRESA+'?\n\nEla nasce PAUSADA: nada é cobrado até alguém ativar no Gerenciador de Anúncios.\nVerba: '+money(r.orcamento_meta_diario)+'/dia · Categoria especial Habitação · público amplo.'))return;
      pb.disabled=true;pb.textContent='Enviando para a Meta…';
-     try{const x=await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id});adsMessage='Campanha criada na Meta (pausada): '+x.campanha+'.';render()}
+     try{const x=await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id});adsMessage=x.parcial?'Campanha e conjunto criados na Meta (pausados), falta o anúncio: '+x.motivo+' Termine em Aprovações (post da Página) ou no Gerenciador.':'Campanha criada na Meta (pausada): '+x.campanha+'.';render()}
      catch(err){adsMessage=err.message;render()}},'ok');d.append(pb)}}
    if(r.plataformas.includes('google_ads'))d.append(e('small','Google Ads: publicação automática liberada quando o acesso à API do Google for aprovado.'));
   }}
@@ -1920,7 +1925,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;ADM_PLAT_GERAL=r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador');
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150l';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150m';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
