@@ -25,7 +25,11 @@ function json(data,status=200,extra={}){
  });
 }
 
+// V163: fotos mandadas pelo WhatsApp ficam no bucket público imoveis/wa/... (já têm url)
+const WA_PUB=BASE+'/storage/v1/object/public/imoveis/wa/';
+const waFoto=m=>m?.bucket==='imoveis'&&typeof m.url==='string'&&m.url.startsWith(WA_PUB)&&!m.url.includes('..')&&image.test(m.url);
 function valid(m){
+ if(waFoto(m))return true;
  const p=m?.storage_path;
  return m?.bucket===BUCKET
   &&typeof p==='string'
@@ -100,8 +104,9 @@ export async function onRequestGet({request,env}){
    };
   });
 
-  const paths=[...new Set(selected.flatMap(x=>x.media.map(m=>m.storage_path)))];
+  const paths=[...new Set(selected.flatMap(x=>x.media.filter(m=>!waFoto(m)).map(m=>m.storage_path)))];
   const signed=new Map();
+  for(const x of selected)for(const m of x.media)if(waFoto(m))signed.set(m.storage_path,m.url);
 
   for(let i=0;i<paths.length;i+=100){
    const batch=paths.slice(i,i+100);
