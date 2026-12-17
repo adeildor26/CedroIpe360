@@ -1967,7 +1967,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;ADM_PLAT_GERAL=r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador');
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V160b';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V160c';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
@@ -2134,8 +2134,7 @@ function QUICK_DIA(){return [
  ['leads','Funil','Funil de vendas'],['leads','Qualificação','Qualificar clientes'],['leads','Recuperação','Recuperar clientes parados'],
  ['ia','Conversas','Conversas (Iris e WhatsApp)'],['ia','WhatsApp','WhatsApp'],
  ['agenda','Visitas','Agenda de visitas'],['agenda','Compromissos','Compromissos'],
- ['negociacoes','Propostas','Propostas'],['documentos','Documentos','Documentos'],
- ['posvenda','Clientes','Pós-venda'],['financeiro','Comissões','Comissões'],
+ ['negociacoes','Propostas','Propostas'],
  ['marketing','Criar campanha','Criar campanha'],['studio','Criar vídeos','Fábrica de vídeos'],
  ['redes','Publicações','Publicações nas redes'],['equipes','Corretores','Gestão de corretores']]}
 function revMenu(){
