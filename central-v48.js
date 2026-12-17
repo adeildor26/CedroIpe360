@@ -2103,15 +2103,16 @@ function revMenu(){
  const match=x=>!q||(cedro?q.split(/\s+/).every(w=>norm(x).includes(w)):norm(x).includes(q));
  const prev=new Set([...nav.querySelectorAll('details[open][data-rev]')].map(x=>x.dataset.rev));
  const cedro=authorized&&T===PLATAFORMA_ID;
+ controlesMenuCedro(nav);
+ $('menuFav').hidden=!cedro;
  if(cedro){
-  controlesMenuCedro(nav);
   const f=$('menuFav'),saved=lerMenu('favoritos').some(([a,t])=>a===area&&t===tab);
   f.hidden=!revPode(area,tab);f.textContent=saved?'★ Remover dos favoritos':'☆ Favoritar tela';
   f.title=nomeMenu([area,tab]);f.setAttribute('aria-pressed',String(saved));
  }
  const scroll=$('sidebar').scrollTop;
  nav.replaceChildren();
- function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||(cedro?!menuFechados.has(key):active||prev.has(key));host.append(d);}}
+ function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||!menuFechados.has(key);host.append(d);}}
  const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context))revLink(host,id,t,label);};
  if(cedro){
  const quick=[['leads','Carteira de leads','Central de Leads'],['leads','Funil','Kanban comercial'],['leads','Operação da equipe','Operação da equipe — IA / humano'],['leads','Acompanhamento e conversas','Acompanhamento de conversas'],['imoveis','Cadastrar imóvel','Cadastrar imóveis'],['marketing','Acompanhamento de resultados','Resultados de marketing'],['studio','Criar vídeos','Fábrica de vídeos'],['redes','Publicações','Publicações nas redes'],['equipes','Corretores','Gestão de corretores']];
