@@ -32,6 +32,6 @@ Deno.serve(async req=>{
   const total=typeof n==='number'?n:(Array.isArray(n)?n[0]:Number(n))||d.fotos+1;
   // não responde foto por foto (quem manda 10 fotos recebe 10 mensagens): só na 1ª, a cada 5 e na 20ª
   const fala=total===1||total%5===0||total>=20;
-  return ok({resposta:fala?('📷 '+(total===1?'Foto recebida ('+NOME_CAT[cat]+') e colocada no imóvel. Pode mandar as outras (até 20); eu separo por fachada, sala, cozinha, quartos, banheiros… Quando terminar, é só aprovar na Central › Catálogo de imóveis.':total+' fotos já estão no imóvel, separadas por ambiente.')):null,url,total,categoria:cat});
+  return ok({resposta:fala?('📷 '+(total===1?'Foto recebida ('+NOME_CAT[cat]+') e colocada no imóvel. Pode mandar as outras (até 20); eu separo por fachada, sala, cozinha, quartos, banheiros…':total+' fotos já estão no imóvel, separadas por ambiente.')):null,url,total,categoria:cat});
  }catch(e){return ok({erro:String((e as Error).message||e)})}
 });

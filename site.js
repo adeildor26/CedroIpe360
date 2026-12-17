@@ -24,7 +24,8 @@ async function getImoveis(){
   let rows=await res.json();if(!Array.isArray(rows))throw Error('Resposta inválida');
   // CI360_V54: catálogo da empresa do site (filtro por construtora e/ou bairro)
   const emp=await (window.ci360Empresa||Promise.resolve(null)).catch(()=>null);
-  if(emp&&emp.site_filtro){const k=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');const fc=(emp.site_filtro.construtoras||[]).map(k),fb=(emp.site_filtro.bairros||[]).map(k),fi=(emp.site_filtro.imoveis||[]).map(String);/* V152: lista fixa de imóveis por empresa */const f=rows.filter(r=>(!fi.length||fi.includes(String(r.id)))&&(!fc.length||fc.includes(k(r.construtora)))&&(!fb.length||fb.includes(k(r.bairro))));if(f.length)rows=f;}
+  /* V163: imóvel cadastrado por corretor (WhatsApp) aparece só no site da empresa dele */{const meu=(emp&&emp.slug)||'cedro-ipe';rows=rows.filter(r=>!r.empresa_slug||r.empresa_slug===meu);}
+  if(emp&&emp.site_filtro){const k=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');const fc=(emp.site_filtro.construtoras||[]).map(k),fb=(emp.site_filtro.bairros||[]).map(k),fi=(emp.site_filtro.imoveis||[]).map(String);/* V152: lista fixa de imóveis por empresa */const f=rows.filter(r=>r.empresa_slug||(!fi.length||fi.includes(String(r.id)))&&(!fc.length||fc.includes(k(r.construtora)))&&(!fb.length||fb.includes(k(r.bairro))));if(f.length)rows=f;}
   let vit=new URLSearchParams(location.search).get('vitrine');
   if(!vit){try{const sv=JSON.parse(sessionStorage.getItem('ci360_empresa')||'null');if(sv&&sv.tipo==='vitrine')vit=sv.valor}catch(e){}}
   if(vit){const k=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');const f=rows.filter(r=>k(r.construtora)===k(vit));if(f.length)rows=f;}
