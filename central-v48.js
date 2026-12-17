@@ -1967,7 +1967,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;ADM_PLAT_GERAL=r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador');
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V160';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V160b';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
@@ -2053,7 +2053,7 @@ for(const t of [REV_TAB,REV_SAAS,REV_EXTRAS,REV_LIMITES]){
 const REV_BLOCOS=[
  ['REV001','Diretoria e inteligência executiva','executivo',['Resumo','Visão gerencial'],'Painel V18 original, VGV e comissão: recuperar e conferir.'],
  ['REV002','Relatórios e gráficos gerenciais','executivo',['Visão geral','Regionais','Diretorias','Superintendências','Gerências','Equipes','Corretores','Metas e rankings'],'Comparativos, gráficos ampliáveis e exportação: homologar.'],
- ['REV003','CRM e Kanban','leads',['Carteira de leads','Funil','Temperatura','Qualificação','Recuperação'],'Conferir ações por etapa e carteira real.'],
+ ['REV003','CRM e funil','leads',['Carteira de leads','Funil','Temperatura','Qualificação','Recuperação'],'Conferir ações por etapa e carteira real.'],
  ['REV004','Atendimento IA e humano','leads',['Operação da equipe','Acompanhamento e conversas'],'Conferir transferência, histórico, SLA e entrega real.'],
  ['REV005','Equipes e distribuição','equipes',['Corretores','Hierarquia','Metas','Desempenho'],'Separar cadastro de corretor, vínculo de login e rodízio.'],
  ['REV006','Imóveis e empreendimentos','imoveis',['Cadastrar imóvel','Catálogo','Importar','Fotos','Plantas','Vídeos'],'Homologar cadastro, mídia, aprovação e publicação.'],
@@ -2131,7 +2131,7 @@ function controlesMenuCedro(nav){
 // V160: menu rápido do dia a dia (só telas que existem; cada cargo vê o que pode)
 function QUICK_DIA(){return [
  ['imoveis','Importar','Cadastrar imóveis'],['imoveis','Catálogo','Catálogo de imóveis'],
- ['leads','Funil','Kanban comercial'],['leads','Qualificação','Qualificar clientes'],['leads','Recuperação','Recuperar clientes parados'],
+ ['leads','Funil','Funil de vendas'],['leads','Qualificação','Qualificar clientes'],['leads','Recuperação','Recuperar clientes parados'],
  ['ia','Conversas','Conversas (Iris e WhatsApp)'],['ia','WhatsApp','WhatsApp'],
  ['agenda','Visitas','Agenda de visitas'],['agenda','Compromissos','Compromissos'],
  ['negociacoes','Propostas','Propostas'],['documentos','Documentos','Documentos'],
@@ -2156,8 +2156,8 @@ function revMenu(){
  const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context))revLink(host,id,t,label);};
  if(cedro){
  const quick=QUICK_DIA();
- quick.push(['administracao','Sites públicos','Sites públicos'],[acessoMidia(),'Aprovações','Aprovar campanhas'],[acessoMidia(),'Tráfego pago','Tráfego pago'],['equipes','Responsabilidade','Responsabilidade'],['studio',FAB011_TAB,'Fila e agenda de vídeos'],['executivo','Resumo','Painel Executivo']);
- const aliases={'Sites públicos':'clientes madami kazzas plano go eduardo miguel cedroipe vitrine','Aprovações':'gestor superintendencia gerente liberar campanhas','Tráfego pago':'google ads facebook instagram cpc palavras leilão orçamento campanha','Responsabilidade':'equipes prazos transferência rodízio gerente corretor','Funil':'kanban','Operação da equipe':'atendimento iris whatsapp','Fila e agenda de vídeos':'fabrica publicacoes producao controle'};
+ quick.push(['administracao','Sites públicos','Sites públicos'],[acessoMidia(),'Aprovações','Aprovar campanhas'],[acessoMidia(),'Tráfego pago','Anúncios pagos'],['equipes','Responsabilidade','Responsáveis por cliente'],['studio',FAB011_TAB,'Agenda de vídeos'],['executivo','Resumo','Painel geral']);
+ const aliases={'Sites públicos':'clientes madami kazzas plano go eduardo miguel cedroipe vitrine','Aprovações':'gestor superintendencia gerente liberar campanhas','Tráfego pago':'google ads facebook instagram cpc palavras leilão orçamento campanha','Responsabilidade':'equipes prazos transferência rodízio gerente corretor','Funil':'kanban funil vendas','Operação da equipe':'atendimento iris whatsapp','Fila e agenda de vídeos':'fabrica publicacoes producao controle'};
  group(nav,'favoritos','★ Favoritos',d=>{
   for(const pair of lerMenu('favoritos').sort((a,b)=>ordemMenu(nomeMenu(a),nomeMenu(b))))add(d,...pair,nomeMenu(pair),'favoritos');
  },true);
@@ -2166,9 +2166,9 @@ function revMenu(){
  },true);
  group(nav,'recentes','Recentes',d=>{for(const pair of lerMenu('recentes'))add(d,...pair,nomeMenu(pair),'recentes')});
  }else{
- add(nav,'executivo','Resumo','Painel Executivo');
+ add(nav,'executivo','Resumo','Painel geral');
  group(nav,'atalhos','Acessos rápidos',d=>{
- for(const [id,t,label] of [...QUICK_DIA(),[acessoMidia(),'Tráfego pago','Tráfego pago'],[acessoMidia(),'Aprovações','Aprovar campanhas']].sort((a,b)=>ordemMenu(a[2],b[2])))add(d,id,t,label,'atalhos'); /* V150i: tráfego pago no menu rápido de todas as empresas */
+ for(const [id,t,label] of [...QUICK_DIA(),[acessoMidia(),'Tráfego pago','Anúncios pagos'],[acessoMidia(),'Aprovações','Aprovar campanhas']].sort((a,b)=>ordemMenu(a[2],b[2])))add(d,id,t,label,'atalhos'); /* V150i: tráfego pago no menu rápido de todas as empresas */
  },true);
 
  }
