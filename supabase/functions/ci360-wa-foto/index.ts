@@ -26,8 +26,8 @@ Deno.serve(async req=>{
   const url=base+'/storage/v1/object/public/imoveis/'+path;
   const n=await rpc('ci360_wa_foto_adicionar',{p_imovel:d.imovel_id,p_url:url});
   const total=typeof n==='number'?n:(Array.isArray(n)?n[0]:Number(n))||d.fotos+1;
-  // não responde foto por foto (quem manda 10 fotos recebe 10 mensagens): só na 1ª, a cada 5 e na 30ª
-  const fala=total===1||total%5===0||total>=30;
-  return ok({resposta:fala?('📷 '+(total===1?'Foto recebida e colocada no imóvel. Pode mandar as outras (até 30). Quando terminar, é só aprovar na Central › Catálogo de imóveis.':total+' fotos já estão no imóvel.')):null,url,total});
+  // não responde foto por foto (quem manda 10 fotos recebe 10 mensagens): só na 1ª, a cada 5 e na 20ª
+  const fala=total===1||total%5===0||total>=20;
+  return ok({resposta:fala?('📷 '+(total===1?'Foto recebida e colocada no imóvel. Pode mandar as outras (até 20). Quando terminar, é só aprovar na Central › Catálogo de imóveis.':total+' fotos já estão no imóvel.')):null,url,total});
  }catch(e){return ok({erro:String((e as Error).message||e)})}
 });
