@@ -12,7 +12,8 @@ const gcall=async(token:string,path:string,params:Record<string,unknown>={},meth
  if(!r.ok||d.error){const e=d.error||{};throw Error((e.error_user_title?e.error_user_title+': ':'')+(e.error_user_msg||e.message||'Erro da Meta ('+r.status+')'))}return d};
 const semAcento=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 // V150: publica na Meta uma campanha APROVADA no CRM — sempre PAUSADA (categoria especial Habitação, público amplo)
-async function publicarMeta(empresa:string,campanha:string,uid:string){
+async function publicarMeta(empresa:string,campanha:string,uid:string,post=''){
+ if(post&&!/^\d+(_\d+)?$/.test(post))throw Error('Post inválido.');
  if(!UUID.test(campanha))throw Error('Campanha inválida.');
  const [c]=await rest('ci360_ads_campanhas?id=eq.'+campanha+'&imobiliaria_id=eq.'+empresa+'&select=*');
  if(!c)throw Error('Campanha não encontrada nesta empresa.');
@@ -59,19 +60,51 @@ async function publicarMeta(empresa:string,campanha:string,uid:string){
   if(/^https:\/\//.test(foto)&&!/\.(mp4|mov)(\?|$)/i.test(foto))ld.picture=foto;
   const spec:Record<string,unknown>={page_id:integ.identificador,link_data:ld};
   const ig=integ.configuracao?.instagram_id;if(ig&&pos.includes('instagram'))spec.instagram_user_id=ig;
-  let cri;try{cri=await gcall(tk,act+'/adcreatives',{name:c.nome+' · Criativo',object_story_spec:spec})}
-  catch(e){if(!ld.picture)throw e;delete ld.picture;cri=await gcall(tk,act+'/adcreatives',{name:c.nome+' · Criativo',object_story_spec:spec})} // sem foto: a Meta usa a imagem da página
-  const ad=await gcall(tk,act+'/ads',{name:c.nome+' · Anúncio',adset_id:conj.id,creative:{creative_id:cri.id},status:'PAUSED'});
-  const res={...(c.resultado_integracao||{}),meta:{conta:cred.conta,campanha:camp.id,conjunto:conj.id,criativo:cri.id,anuncio:ad.id,cidade:alvo.name,raio_km:raio,link,publicado_em:new Date().toISOString(),publicado_por:uid,situacao:'PAUSED'}};
+  // V150m: anúncio — (a) post já existente da Página (funciona com o app em teste) ou (b) post novo com foto e link.
+  // Se a Meta recusar o anúncio, MANTÉM campanha e conjunto pausados e avisa para terminar o anúncio no Gerenciador ou com um post da Página.
+  const base_meta={conta:cred.conta,campanha:camp.id,conjunto:conj.id,cidade:alvo.name,raio_km:raio,link,publicado_em:new Date().toISOString(),publicado_por:uid,situacao:'PAUSED'};
+  let anuncio:any=null,falta='';
+  try{anuncio=await criarAnuncio(tk,act,c,conj.id,integ,pos,post,spec,ld)}catch(e){falta=String((e as Error).message||e).slice(0,400)}
+  const res:any={...(c.resultado_integracao||{}),meta:{...base_meta,...(anuncio||{}),...(falta?{falta_anuncio:true,motivo_anuncio:falta}:{})}};
+  delete res.meta_erro;
   await rest('ci360_ads_campanhas?id=eq.'+campanha,{method:'PATCH',body:JSON.stringify({status:'pausada',id_externo_meta:camp.id,resultado_integracao:res,atualizado_em:new Date().toISOString()})});
-  return {ok:true,campanha:camp.id,conta:cred.conta,link:'https://adsmanager.facebook.com/adsmanager/manage/campaigns?act='+cred.conta+'&selected_campaign_ids='+camp.id};
+  return {ok:true,parcial:!!falta,motivo:falta||undefined,campanha:camp.id,conta:cred.conta,link:'https://adsmanager.facebook.com/adsmanager/manage/campaigns?act='+cred.conta+'&selected_campaign_ids='+camp.id};
  }catch(err){
   for(const id of criados.reverse()){try{await gcall(tk,'/'+id,{},'DELETE')}catch{}}
   const msg=String((err as Error).message||err).slice(0,500);
   await rest('ci360_ads_campanhas?id=eq.'+campanha,{method:'PATCH',body:JSON.stringify({status:'aprovada',resultado_integracao:{...(c.resultado_integracao||{}),meta_erro:{mensagem:msg,em:new Date().toISOString()}},atualizado_em:new Date().toISOString()})}).catch(()=>{});
   throw Error('A Meta recusou: '+msg);
  }
+}async function criarAnuncio(tk:string,act:string,c:any,adset:string,integ:any,pos:string[],post:string,spec:Record<string,unknown>,ld:Record<string,unknown>){
+ const ig=integ?.configuracao?.instagram_id;let cri;
+ if(post){const sid=post.includes('_')?post:integ.identificador+'_'+post;
+  const pr:Record<string,unknown>={name:c.nome+' · Criativo (post da Página)',object_story_id:sid};if(ig&&pos.includes('instagram'))pr.instagram_user_id=ig;
+  cri=await gcall(tk,act+'/adcreatives',pr)}
+ else{try{cri=await gcall(tk,act+'/adcreatives',{name:c.nome+' · Criativo',object_story_spec:spec})}
+  catch(e){if(!ld.picture)throw e;delete ld.picture;cri=await gcall(tk,act+'/adcreatives',{name:c.nome+' · Criativo',object_story_spec:spec})}}
+ const ad=await gcall(tk,act+'/ads',{name:c.nome+' · Anúncio',adset_id:adset,creative:{creative_id:cri.id},status:'PAUSED'});
+ return {criativo:cri.id,anuncio:ad.id,post:post||undefined};
 }
+// V150m: completa o anúncio de uma campanha já criada na Meta (campanha+conjunto) usando um post da Página
+async function completarMeta(empresa:string,campanha:string,post:string){
+ if(!UUID.test(campanha))throw Error('Campanha inválida.');if(!/^\d+(_\d+)?$/.test(post))throw Error('Escolha um post da Página.');
+ const [c]=await rest('ci360_ads_campanhas?id=eq.'+campanha+'&imobiliaria_id=eq.'+empresa+'&select=*');
+ const mt=c?.resultado_integracao?.meta;if(!mt?.conjunto||!mt.falta_anuncio)throw Error('Esta campanha não está esperando anúncio.');
+ const cred=await rpc('ci360_ads_credencial',{p_empresa:empresa,p_provedor:'meta_ads'});if(!cred?.credencial)throw Error('Conecte a conta de anúncios.');
+ const [integ]=await rest('tenant_integracoes?imobiliaria_id=eq.'+empresa+'&provedor=eq.meta&select=identificador,configuracao,ativo');
+ if(!integ?.identificador)throw Error('Conecte a Página do Facebook da empresa.');
+ let an;try{an=await criarAnuncio(cred.credencial,'/act_'+cred.conta,c,mt.conjunto,integ,c.posicionamentos_meta||['facebook','instagram'],post,{},{})}catch(e){throw Error('A Meta recusou: '+(e as Error).message)}
+ const meta={...mt,...an};delete meta.falta_anuncio;delete meta.motivo_anuncio;
+ await rest('ci360_ads_campanhas?id=eq.'+campanha,{method:'PATCH',body:JSON.stringify({resultado_integracao:{...c.resultado_integracao,meta},atualizado_em:new Date().toISOString()})});
+ return {ok:true,anuncio:an.anuncio};
+}
+// V150m: últimos posts da Página da empresa (para usar no anúncio)
+async function postsPagina(empresa:string){
+ const pc=await rpc('ci360_meta_pagina_credencial',{p_empresa:empresa});if(!pc?.token)throw Error('Conecte a Página do Facebook da empresa em Redes sociais.');
+ const d=await gcall(pc.token,'/'+pc.pagina+'/published_posts',{fields:'id,message,full_picture,created_time,permalink_url',limit:20},'GET');
+ return {pagina:pc.pagina,posts:(d.data||[]).map((p:any)=>({id:p.id,texto:String(p.message||'').slice(0,160),foto:p.full_picture,data:p.created_time,link:p.permalink_url}))};
+}
+
 Deno.serve(async req=>{
  const reqOrigin=req.headers.get('origin')||'';const headers=mk(reqOrigin);
  const answer=(v:unknown)=>Response.json(v,{headers});const fail=(erro:string)=>answer({erro});
@@ -95,7 +128,9 @@ Deno.serve(async req=>{
  const meta=env('META_APP_ID')||'2248470059062674',ms=env('META_APP_SECRET')||await rpc('ci360_meta_app_segredo',{});
  const ready={google_ads:Boolean(google&&secret&&dev),meta_ads:Boolean(meta&&ms)};
  if(b.acao==='estado')return answer(ready);
- if(b.acao==='publicar'){if(b.provedor!=='meta_ads')return fail('Publicação automática no Google Ads ainda não liberada (faltam as credenciais da API).');try{return answer(await publicarMeta(empresa,String(b.campanha||''),uid))}catch(e){return fail((e as Error).message)}}
+ if(b.acao==='publicar'){if(b.provedor!=='meta_ads')return fail('Publicação automática no Google Ads ainda não liberada (faltam as credenciais da API).');try{return answer(await publicarMeta(empresa,String(b.campanha||''),uid,String(b.post||'')))}catch(e){return fail((e as Error).message)}}
+ if(b.acao==='posts'){try{return answer(await postsPagina(empresa))}catch(e){return fail((e as Error).message)}}
+ if(b.acao==='completar'){try{return answer(await completarMeta(empresa,String(b.campanha||''),String(b.post||'')))}catch(e){return fail((e as Error).message)}}
  const g=b.provedor==='google_ads',id=b.conta;
  if((!g&&b.provedor!=='meta_ads')||typeof id!=='string'||!(g?/^\d{10}$/:/^\d{5,24}$/).test(id))return fail('Confira o número da conta.');
  const args={p_usuario:uid,p_empresa:empresa,p_provedor:b.provedor,p_conta:id};
