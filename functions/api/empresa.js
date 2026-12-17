@@ -11,7 +11,7 @@ export async function onRequestGet({ request, env }) {
   const slug = norm(p.get('slug')), host = String(p.get('host') || '').toLowerCase().replace(/^www\./, '');
   if (!slug && !host) return json(null);
   const q = new URLSearchParams({
-    select: 'imobiliaria_id,nome_exibicao,logo_url,cor_primaria,cor_escura,cor_destaque,whatsapp,creci,slogan,site_modo,site_filtro,dominio_personalizado,dominios:regras_negocio->dominios,imobiliarias(slug,nome,tipo,status)',
+    select: 'imobiliaria_id,nome_exibicao,logo_url,cor_primaria,cor_escura,cor_destaque,whatsapp,creci,slogan,site_modo,site_filtro,dominio_personalizado,cor_laterais:regras_negocio->>cor_laterais,dominios:regras_negocio->dominios,imobiliarias(slug,nome,tipo,status)',
     site_ativo: 'eq.true'
   });
   const r = await fetch(BASE + '/rest/v1/tenant_configuracoes?' + q, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
@@ -23,7 +23,7 @@ export async function onRequestGet({ request, env }) {
   if (!e) return json(null);
   return json({
     slug: e.imobiliarias.slug, nome: e.nome_exibicao || e.imobiliarias.nome, tipo: e.imobiliarias.tipo,
-    logo_url: e.logo_url, cor_primaria: e.cor_primaria, cor_escura: e.cor_escura, cor_destaque: e.cor_destaque,
+    cor_laterais: e.cor_laterais, logo_url: e.logo_url, cor_primaria: e.cor_primaria, cor_escura: e.cor_escura, cor_destaque: e.cor_destaque,
     whatsapp: e.whatsapp, creci: e.creci, slogan: e.slogan, site_modo: e.site_modo, site_filtro: e.site_filtro || {}
   });
 }

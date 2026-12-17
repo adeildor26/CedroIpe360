@@ -1982,6 +1982,11 @@ async function entrar(){
  if(T===PLATAFORMA_ID&&CARGO==='gerente'&&MODS.has('digital_presence')&&!areas.midia){
  const a=['midia','Campanhas pagas','Tráfego pago|Aprovações'];areas.midia=a;AREA_MOD.midia='digital_presence';CARGO_AREAS.gerente.push('midia');groups.find(g=>g[0]==='Marketing e Divulgação')[1].push(a)
  }
+ if(CARGO==='administrador'&&!$('btnTemaVitrine')){
+  const b=button('Aparência da vitrine',abrirTemaVitrine,'sec');
+  b.id='btnTemaVitrine';
+  $('refresh').before(b);
+ }
  authorized=true;
  $('login').hidden=true;
  $('app').hidden=false;
@@ -2303,3 +2308,58 @@ function fab011Tela(){
 
 
 init();
+
+async function abrirTemaVitrine(){
+ const dialog=document.createElement('dialog');
+ const form=document.createElement('form');
+ const status=e('p','Carregando a paleta…');
+ status.setAttribute('role','status');
+ const previa=e('div','Prévia das laterais');
+ previa.style.cssText='padding:16px;text-align:center;margin:12px 0;border-inline:24px solid transparent';
+ const campos=[['cor_primaria','Cor principal'],['cor_escura','Cabeçalho e rodapé'],['cor_destaque','Destaques'],['cor_laterais','Laterais']];
+ const inputs=campos.map(([chave,nome])=>{
+  const label=e('label',nome+' ');
+  const input=document.createElement('input');
+  input.type='color';
+  input.disabled=true;
+  input.addEventListener('input',()=>{previa.style.borderColor=inputs[3].value});
+  label.append(input);
+  form.append(label);
+  return input;
+ });
+ const salvar=document.createElement('button');
+ salvar.type='submit';
+ salvar.disabled=true;
+ salvar.textContent='Salvar tema';
+ const fechar=document.createElement('button');
+ fechar.type='button';
+ fechar.textContent='Fechar';
+ fechar.onclick=()=>dialog.close();
+ form.append(previa,status,salvar,fechar);
+ dialog.append(e('h2','Aparência da vitrine'),form);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ dialog.showModal();
+ const empresa=T;
+ const {data,error}=await db.rpc('ci360_tema_vitrine',{p_empresa:empresa});
+ if(error){status.textContent='Falha ao carregar o tema: '+error.message;return}
+ campos.forEach(([chave],i)=>{
+  inputs[i].value=data[chave]||'#FFFFFF';
+  inputs[i].disabled=false;
+ });
+ previa.style.borderColor=inputs[3].value;
+ salvar.disabled=false;
+ status.textContent='';
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  salvar.disabled=true;
+  status.textContent='Salvando…';
+  const paleta=Object.fromEntries(campos.map(([chave],i)=>[chave,inputs[i].value]));
+  try{
+   const {error}=await db.rpc('ci360_tema_vitrine',{p_empresa:empresa,p_paleta:paleta});
+   if(error)throw error;
+   status.textContent='Tema salvo.';
+  }catch(error){status.textContent='Falha ao salvar: '+error.message}
+  finally{salvar.disabled=false}
+ };
+}

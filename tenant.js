@@ -132,6 +132,9 @@
       });
       const pronto = () => {
         aplicarTema({ primaria: e.cor_primaria, escura: e.cor_escura || e.cor_primaria, destaque: e.cor_destaque || e.cor_primaria });
+        if (/^#[0-9a-f]{6}$/i.test(e.cor_laterais || '')) {
+          document.body.style.setProperty('background-color', e.cor_laterais, 'important');
+        }
         if (!e.vitrine) aplicarIdentidade(e);
         document.documentElement.dataset.empresa = e.slug;
       };
