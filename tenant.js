@@ -90,6 +90,12 @@
     trocarTextos('Falar com Adeildo', 'Falar com a equipe');
     trocarTextos('Adeildo — ', '');
     trocarTextos('Adeildo', 'Nossa equipe');
+    // V153: textos fixos da equipe técnica CedroIpê (Tavares / CRECI 317363) viram o CRECI da empresa ou somem
+    const cr = e.creci ? 'CRECI ' + e.creci : '';
+    trocarTextos('Tavares e equipe técnica — CRECI-SP 317363:', cr ? cr + ':' : '');
+    trocarTextos('Atendimento humano · CRECI-SP 317363.', 'Atendimento humano' + (cr ? ' · ' + cr : '') + '.');
+    trocarTextos('CRECI-SP 317363', cr); trocarTextos('CRECI 317363', cr);
+    trocarTextos(' · Tavares', ''); trocarTextos('Tavares · Equipe técnica', 'Equipe'); trocarTextos('Tavares', nome);
     const simbolo = document.querySelector('.brand-symbol');
     if (simbolo) simbolo.textContent = nome.replace(/^Imobili[aá]ria\s+/i, '').trim().charAt(0).toUpperCase();
     if (e.logo_url) {
@@ -99,12 +105,15 @@
     const sub = document.querySelector('.brand small'); if (sub) sub.textContent = e.slogan || '';
     // Contatos da equipe CedroIpê saem do site da empresa cliente
     document.querySelectorAll('a[href*="wa.me/5511940382866"], #navZapTecnico').forEach(a => a.closest('li,div,a')?.remove());
-    document.querySelectorAll('a[href*="wa.me/"]').forEach(a => { if (e.whatsapp) a.href = a.href.replace(/wa\.me\/\d+/, 'wa.me/' + e.whatsapp); });
+    document.querySelectorAll('a[href*="wa.me/"]').forEach(a => { if (e.whatsapp) a.href = a.href.replace(/wa\.me\/\d+/, 'wa.me/' + e.whatsapp); a.href = a.href.split(encodeURIComponent('CedroIpê Imóveis')).join(encodeURIComponent(nome)).split(encodeURIComponent('CedroIpê')).join(encodeURIComponent(nome)); });
+    // V153b: números da CedroIpê escritos na tela viram o WhatsApp da empresa
+    if (e.whatsapp) { const d = String(e.whatsapp).replace(/\D/g, '').replace(/^55/, ''); const fmt = '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4);
+      ['(11) 99810-5322', '(11) 94038-2866', '11 99810-5322'].forEach(x => trocarTextos(x, fmt)); trocarTextos('Pessoa da equipe técnica', 'Atendimento'); trocarTextos('Pessoa da equipe', 'Atendimento'); }
     if (!e.creci) document.getElementById('creciFooter')?.remove();
     // Conteúdo que o catálogo desenha depois também recebe o nome da empresa
     new MutationObserver(ms => { for (const m of ms) for (const nd of m.addedNodes) {
       const alvo = nd.nodeType === 3 ? [nd] : nd.nodeType === 1 ? (() => { const a = [], w = document.createTreeWalker(nd, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) a.push(x); return a; })() : [];
-      for (const t of alvo) if (/CedroIpê|Adeildo/.test(t.nodeValue)) t.nodeValue = t.nodeValue.split('CedroIpê Imóveis').join(nome).split('CedroIpê').join(nome).split('Adeildo').join('Nossa equipe');
+      for (const t of alvo) if (/CedroIpê|Adeildo|317363|Tavares/.test(t.nodeValue)) t.nodeValue = t.nodeValue.split('CedroIpê Imóveis').join(nome).split('CedroIpê').join(nome).split('Adeildo').join('Nossa equipe').split('Atendimento humano · CRECI-SP 317363').join('Atendimento humano' + (cr ? ' · ' + cr : '')).split('CRECI-SP 317363').join(cr).split('Tavares').join(nome);
     } }).observe(document.body, { childList: true, subtree: true });
   }
 
