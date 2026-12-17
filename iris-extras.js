@@ -230,6 +230,7 @@
   var css = '' +
    '.ci-iris-wrap{display:inline-block;flex:none;border-radius:50%;overflow:hidden;border:2px solid #fff;background:#fde8ef;box-shadow:0 2px 8px rgba(0,0,0,.18);position:relative}' +
    '#ci360-iris-btn .ci-iris-wrap{width:56px;height:56px}' +
+   '#ci360-iris .ci-iris-msg{border-width:1px;box-shadow:none;align-self:flex-end}' +
    '#ci360-iris header .ci-iris-wrap{width:64px;height:64px;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 2px 10px rgba(0,0,0,.25)}' +
    '#ci360-iris header .ci-iris-wrap:after{content:"";position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#3ad16f;border:2px solid #fff}' +
    '.ci-iris-av{display:block;width:100%;height:100%;transform:scale(1.32) translateY(7%)}' +
@@ -273,7 +274,14 @@
   function aplica() {
     troca(document.querySelector('#ci360-iris-btn img'));
     troca(document.querySelector('#ci360-iris header img'));
-    [].forEach.call(document.querySelectorAll('#ci360-iris .msgs img'), function (i) { if (padrao(i) && i.src !== estatico()) i.src = estatico(); });
+    // V156: avatar pequeno das mensagens com o mesmo enquadramento do rosto (antes mostrava a foto inteira).
+    [].forEach.call(document.querySelectorAll('#ci360-iris .msgs img'), function (i) {
+      if (i.__ciAv || i.classList.contains('ci-iris-photo') || !(padrao(i) || /iris-estatica/.test(i.getAttribute('src') || ''))) return;
+      i.__ciAv = 1; var t = i.offsetWidth || parseInt(getComputedStyle(i).width, 10) || 30;
+      var w = document.createElement('span'); w.className = 'ci-iris-wrap ci-iris-msg'; w.style.width = w.style.height = t + 'px';
+      var f = new Image(); f.alt = ''; f.className = 'ci-iris-photo'; f.src = estatico(); w.appendChild(f);
+      i.parentNode.insertBefore(w, i); i.style.display = 'none';
+    });
   }
   var tFala = 0;
   function falar(ms) {
