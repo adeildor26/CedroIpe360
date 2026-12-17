@@ -2736,44 +2736,93 @@ function aplicarCoresDemo(nome){
  css.id='ci360EstiloDemo';
  css.textContent=`
   #app header {background-color:${tema.cabecalho}!important;color:${tema.texto}!important}
+  #app header small{color:${tema.texto}!important}
   #app #sidebar {background-color:${tema.lateral}!important;color:${tema.texto}!important}
   #app #sidebar summary,#app #sidebar a,#app #sidebar button{color:${tema.texto}!important}
-  #app #sidebar nav button:hover,#app #sidebar nav button[aria-current="page"]{background:#0004!important}
+  #app #sidebar nav button{background:#0003!important;border-color:#ffffff55!important}
+  #app #sidebar nav button:hover,#app #sidebar nav button.active{background:#0008!important;border-color:#ffffffa8!important}
  `;
  document.head.append(css);
 }
 function abrirCoresDemo(){
  const original=lerCoresDemo();
+ let selecionada=original,guardado=false;
  const dialog=document.createElement('dialog');
+ dialog.setAttribute('aria-labelledby','tituloTemaDemo');
+ dialog.style.cssText='width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);padding:24px;border:1px solid #ced9e2;border-radius:14px;color:#182b3e';
+ const titulo=e('h2','Cores da demonstração');
+ titulo.id='tituloTemaDemo';
  const form=document.createElement('form');
- const campo=e('label','Paleta ');
- const opcoes=select(Object.entries(PALETAS_DEMO).map(([id,tema])=>[id,tema.nome]));
- opcoes.value=original;
- campo.append(opcoes);
- opcoes.onchange=()=>aplicarCoresDemo(opcoes.value);
- const salvar=e('button','Guardar neste navegador');
+ const lista=document.createElement('fieldset');
+ lista.style.cssText='margin:16px 0;border:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px';
+ const legenda=e('legend','Escolha uma paleta');
+ legenda.style.cssText='margin-bottom:8px;font-weight:700';
+ lista.append(legenda);
+ const previa=e('div');
+ previa.style.cssText='display:grid;grid-template-columns:minmax(95px,30%) 1fr;overflow:hidden;border:1px solid #d6e0e8;border-radius:10px;margin:12px 0';
+ previa.setAttribute('aria-label','Prévia do cabeçalho e do menu lateral');
+ const topo=e('strong','CedroIpê 360');
+ topo.style.cssText='grid-column:1/-1;padding:10px 12px';
+ const lateral=e('span','Menu lateral');
+ lateral.style.cssText='padding:12px;font-size:13px';
+ const conteudo=e('b','Painel executivo');
+ conteudo.style.cssText='padding:12px;background:#f2f6fa;color:#182b3e;font-size:14px';
+ previa.append(topo,lateral,conteudo);
+ function atualizar(){
+  const tema=PALETAS_DEMO[selecionada];
+  topo.style.backgroundColor=tema.cabecalho||'#ffffff';
+  topo.style.color=tema.texto||'#182b3e';
+  lateral.style.backgroundColor=tema.lateral||'#10263d';
+  lateral.style.color=tema.texto||'#e4eaf0';
+  for(const opcao of lista.querySelectorAll('label')){
+   const selecionado=opcao.querySelector('input').checked;
+   opcao.style.borderColor=selecionado?'#21598f':'#ced9e2';
+   opcao.style.backgroundColor=selecionado?'#eaf3fa':'#fff';
+  }
+  aplicarCoresDemo(selecionada);
+ }
+ for(const [id,tema] of Object.entries(PALETAS_DEMO)){
+  const label=e('label');
+  label.style.cssText='display:flex;align-items:center;gap:8px;border:1px solid #ced9e2;border-radius:8px;padding:9px;cursor:pointer;font-size:14px';
+  const radio=e('input');
+  radio.type='radio';radio.name='paleta';radio.value=id;radio.checked=id===original;
+  radio.style.cssText='width:auto;margin:0';
+  radio.onchange=()=>{selecionada=id;atualizar()};
+  for(const cor of [tema.cabecalho||'#ffffff',tema.lateral||'#10263d']){
+   const amostra=e('span');
+   amostra.style.cssText='width:14px;height:14px;flex:none;border-radius:50%;border:1px solid #8295a7;background:'+cor;
+   amostra.setAttribute('aria-hidden','true');
+   label.append(amostra);
+  }
+  label.prepend(radio);
+  label.append(e('span',tema.nome));
+  lista.append(label);
+ }
+ const salvar=e('button','Aplicar tema');
  salvar.type='submit';
  const fechar=e('button','Cancelar');
  fechar.type='button';
  fechar.onclick=()=>dialog.close();
+ const botoes=e('div','','actions');
+ botoes.append(salvar,fechar);
  const status=e('p','');
  status.setAttribute('role','status');
- let guardado=false;
  form.onsubmit=ev=>{
   ev.preventDefault();
   try{
-   localStorage.setItem('ci360-cores-demo:'+user.id,opcoes.value);
+   localStorage.setItem('ci360-cores-demo:'+user.id,selecionada);
    guardado=true;
    dialog.close();
-  }catch{status.textContent='Este navegador bloqueou o armazenamento da preferência.'}
+  }catch{status.textContent='Não foi possível guardar a preferência neste navegador.'}
  };
  dialog.addEventListener('close',()=>{
   if(!guardado)aplicarCoresDemo(original);
   dialog.remove();
  },{once:true});
- form.append(campo,salvar,fechar,status);
- dialog.append(e('h2','Cores da demonstração'),form);
+ form.append(lista,previa,e('p','A escolha fica apenas neste navegador.'),botoes,status);
+ dialog.append(titulo,form);
  document.body.append(dialog);
+ atualizar();
  dialog.showModal();
 }
 
