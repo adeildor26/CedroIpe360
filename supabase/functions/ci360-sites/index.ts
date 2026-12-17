@@ -70,7 +70,7 @@ Deno.serve(async req=>{
    else{const c=await cfx('/zones',{method:'POST',body:JSON.stringify({name:raiz,account:{id:CONTA},type:'full'})});if(c.ok)zona=c.d.result;else semZona=(c.d.errors||[]).map((e:any)=>e.message).join('; ')||('erro '+c.status)}
    // 2) liga raiz e www ao site
    const ligados:string[]=[];
-   for(const n of zona?[raiz,'www.'+raiz]:['www.'+raiz]){const r=await cfx('/accounts/'+CONTA+'/pages/projects/'+emp.projeto+'/domains',{method:'POST',body:JSON.stringify({name:n})});if(r.ok||/already/i.test(JSON.stringify(r.d.errors||'')))ligados.push(n)}
+   for(const n of [raiz,'www.'+raiz]){const r=await cfx('/accounts/'+CONTA+'/pages/projects/'+emp.projeto+'/domains',{method:'POST',body:JSON.stringify({name:n})});if(r.ok||/already/i.test(JSON.stringify(r.d.errors||'')))ligados.push(n)}
    // 3) guarda no banco (o site reconhece a empresa por esse endereço)
    const [tc]=await svc('tenant_configuracoes?imobiliaria_id=eq.'+emp.id+'&select=regras_negocio');
    const rn=tc?.regras_negocio||{},ds=new Set([...(rn.dominios||[]),raiz,'www.'+raiz]);

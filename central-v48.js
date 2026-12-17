@@ -335,7 +335,7 @@ async function publicacaoSites(host){
    try{const r=await chama({acao:'dominio',empresa:x.id,dominio:v});if(r.erro){alert(r.erro);return}
     let t='Domínio '+r.dominio+' registrado no sistema.\n\n';
     if(r.servidores&&r.servidores.length)t+=(r.zona_ativa?'O DNS já está no Cloudflare: o site entra no ar sozinho em alguns minutos.':'Último passo (no registro.br, feito pelo dono do domínio):\nDomínio › DNS › Alterar servidores DNS › trocar para:\n  '+r.servidores.join('\n  ')+'\n\nDepois disso o site entra no ar sozinho (pode levar algumas horas).');
-    else t+='O token não tem permissão para criar a zona DNS ('+(r.sem_zona||'sem permissão')+').\nNo registro.br crie o registro: CNAME  www  →  '+r.cname.valor+'\n(ou adicione a permissão "Zona · Editar" ao token e clique de novo).';
+    else t+='Domínio ligado ao site ('+(r.ligados||[]).join(', ')+').\nSe o domínio já foi adicionado no Cloudflare (Adicionar domínio), use os 2 servidores que o Cloudflare mostrou no registro.br e pronto.\nSe ainda não foi: Cloudflare › Adicionar domínio › '+r.dominio+' › plano Free › copie os 2 servidores › registro.br › Alterar servidores DNS.';
     alert(t);p.remove();publicacaoSites(host)}catch(err){alert('Falhou: '+(err.message||err))}finally{db2.disabled=false}});
   if(!d.token||!x.site)db2.disabled=true;
   dom.append(di,db2);
@@ -1966,7 +1966,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;ADM_PLAT_GERAL=r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador');
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V159';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V159b';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
