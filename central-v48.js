@@ -56,7 +56,7 @@ const groups=[
  ]],
  ['Tecnologia',[
   ['integracoes','Central de Integrações','Resumo|Supabase|n8n|WhatsApp|Studio|Redes sociais|Cloudflare'],
-  ['mapas','Mapas oficiais','Áreas']
+  ['mapas','Mapas oficiais','Áreas|Telas e formulários|Automações|Infraestrutura|Manutenção']
  ]]
 ];
 
@@ -1610,15 +1610,32 @@ function render(){
   $('submenus').append(b);
  }
 
- // TEC-MAP001: mapa oficial, somente administração da plataforma.
+ // TEC-MAP003: catálogo de áreas, telas e processos da matriz.
  if(area==='mapas'){
   if(!revAdmin()){aviso('Acesso exclusivo da administração da plataforma.');return;}
-  $('breadcrumb').textContent='Tecnologia / Mapas oficiais / Áreas';
-  $('descricao').textContent='Inventário de áreas, telas e formulários para manutenção.';
-  const p=panel('Mapa oficial de telas e formulários');
-  links(p,[['Consultar documentação oficial no GitHub','https://github.com/adeildor26/CedroIpe360/blob/main/arquitetura/MAPA_OFICIAL_TELAS_FORMULARIOS.md']]);
-  revMapa();return;
+  $('breadcrumb').textContent='Tecnologia / Mapas oficiais / '+tab;
+  $('descricao').textContent='Inventário e manutenção da matriz oficial.';
+  if(tab==='Automações'){tecN8nPainel();return;}
+  const p=panel(tab==='Áreas'?'Mapa das áreas do CRM':tab);
+  const docs='https://github.com/adeildor26/CedroIpe360/blob/main/arquitetura/MAPA_OFICIAL_TELAS_FORMULARIOS.md';
+  if(tab==='Telas e formulários'){links(p,[['Consultar documentação oficial',docs]]);revMapa();return;}
+  if(tab==='Infraestrutura'){
+   revTabela(p,['Serviço','Finalidade','Acesso'],[['n8n','Automações e dependências',button('Inventário de workflows',()=>open('mapas','Automações'),'sec')],['Supabase','Dados, autenticação e armazenamento',button('Consultar integração',()=>open('integracoes','Supabase'),'sec')],['Cloudflare','Sites e hospedagem',button('Ver sites cadastrados',()=>open('administracao','Sites públicos'),'sec')],['Evolution','WhatsApp',button('Consultar integração',()=>open('integracoes','WhatsApp'),'sec')],['Studio','Produção de vídeos',button('Fila e agenda',()=>open('studio',FAB011_TAB),'sec')]]);
+   links(p,[['Repositório GitHub','https://github.com/adeildor26/CedroIpe360'],['Documentação oficial',docs]]);p.append(e('p','Os acessos não representam confirmação de saúde em tempo real.'));return;
+  }
+  if(tab==='Manutenção'){
+   revTabela(p,['Etapa','Procedimento'],[['Inventariar','Localizar área, tela e workflow no mapa.'],['Proteger','Backup e versão anterior antes de modificar.'],['Corrigir','Alteração isolada na homologação; preservar permissões e RLS.'],['Validar','Testar a função afetada e navegação das áreas relacionadas.'],['Publicar','Liberar na matriz somente após validação; registrar revisão.']]);
+   p.append(e('p','O formulário FAB037–FAB043 permanece pendente de recuperação do Windows. Não foi substituído por um formulário fictício.'));links(p,[['Procedimento e mapa mestre',docs]]);return;
+  }
+  const search=e('input');search.placeholder='Buscar área, tela ou formulário';search.setAttribute('aria-label','Buscar no mapa oficial');const body=e('div');p.append(search,body);
+  const all=[['Executivo',[areas.executivo]],...groups];
+  const allowed=all.flatMap(([g,a])=>a.filter(x=>x[0]!=='mapas'&&liberada(x[0])).map(x=>({group:g,id:x[0],name:x[1],tabs:revTabs(x[0]).filter(t=>revPode(x[0],t))}))).filter(x=>x.tabs.length);
+  metric('Áreas autorizadas',allowed.length);metric('Telas e controles',allowed.reduce((s,x)=>s+x.tabs.length,0));metric('Departamentos',new Set(allowed.map(x=>x.group)).size);
+  function desenharMapa(){body.replaceChildren();const norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const q=norm(search.value.trim());for(const name of [...new Set(allowed.map(x=>x.group))]){const rows=allowed.filter(x=>x.group===name&&norm([x.group,x.name,...x.tabs].join(' ')).includes(q));if(!rows.length)continue;const d=e('details','','panel');d.open=true;d.append(e('summary',name+' · '+rows.length+' áreas'));revTabela(d,['Área','Telas e controles'],rows.map(x=>{const a=e('div','','actions');for(const t of x.tabs)revLink(a,x.id,t);return [x.name,a];}));body.append(d);}if(!body.children.length)body.append(e('p','Nenhuma área corresponde à busca.'));}
+  search.oninput=desenharMapa;desenharMapa();return;
  }
+
+ if(area==='integracoes'&&tab==='n8n'&&revAdmin()){tecN8nPainel();return;}
 
  if((area==='integracoes'&&tab==='Redes sociais')||(area==='redes'&&['Conexões','Facebook','Instagram'].includes(tab))){redesSociais();return}if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
  if(area==='studio'&&tab==='Criar vídeos'){fabrica();return}
@@ -2262,5 +2279,88 @@ function fab011Tela(){
  carregar();
 }
 
+
+
+// TEC-N8N001: inventário FAB036, somente leitura, sem transmitir arquivos ou credenciais.
+function tecN8nPainel(){
+ if(!revAdmin()){aviso('Inventário n8n exclusivo da administração da matriz.');return;}
+ $('descricao').textContent='Central de automações · Inventário FAB036 · Somente leitura';
+ const p=panel('Central de automações n8n'), key='ci360-fab036:'+T+':'+user.id;
+ const note=e('p','','notice'),bar=e('div','','actions'), file=e('input');file.type='file';file.accept='.html,.htm,.json,.csv';file.setAttribute('aria-label','Arquivo de inventário FAB036');file.style.display='none';
+ const busca=e('input');busca.placeholder='Buscar workflow, módulo ou ID';busca.setAttribute('aria-label','Buscar workflow');
+ const mod=select([['','Todos os módulos']]),est=select([['','Todos os estados'],['ATIVO','Ativos'],['INATIVO','Inativos'],['DESCONHECIDO','Não informado']]);
+ const list=e('div'),info=e('p'),graf=e('div');graf.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0';
+ const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const txt=v=>typeof v==='string'||typeof v==='number'?String(v).trim().slice(0,500):'';
+ const count=v=>Array.isArray(v)?v.length:v!==null&&v!==undefined&&String(v).trim()!==''&&/^\d+$/.test(String(v).trim())?Number(v):null;
+ const status=v=>[true,1,'true','1','ativo','active','sim','yes'].includes(typeof v==='string'?norm(v):v)?'ATIVO':[false,0,'false','0','inativo','inactive','nao','no'].includes(typeof v==='string'?norm(v):v)?'INATIVO':'DESCONHECIDO';
+ function clean(o,m=''){
+  if(!o||typeof o!=='object'||Array.isArray(o))return null;
+  const x=Object.fromEntries(Object.entries(o).map(([k,v])=>[norm(k).replace(/[ _-]/g,''),v]));
+  const name=txt(x.workflow??x.nome??x.name??x.workflownome??x.workflowname);if(!name)return null;
+  const id=txt(x.id??x.workflowid);const link=txt(x.url??x.link??x.abrir??x.editor??x.editorurl??x.workflowurl);
+  const fromLink=link.match(/\/workflow\/([A-Za-z0-9_-]+)(?:[/?#]|$)/)?.[1]||'';
+  const ident=/^[A-Za-z0-9_-]{1,120}$/.test(id)?id:fromLink;
+  const group=txt(x.modulo??x.module??x.area??x.categoria??x.grupo??x.group??m)||'Sem módulo informado';
+  return {name,id:ident,group,status:status(x.active??x.ativo??x.estado??x.status),nodes:count(x.nos??x.nodes??x.nodecount??x.qtdnos??x.totalnos),deps:count(x.dependencias??x.dependencies??x.deps??x.dependencycount),updated:txt(x.atualizadoem??x.updatedat??x.ultimaalteracao)};
+ }
+ function extract(data,m='',depth=0){
+  if(depth>8||data==null)return [];
+  if(Array.isArray(data))return data.flatMap(o=>extract(o,m,depth+1));
+  if(typeof data!=='object')return [];
+  for(const k of ['workflows','rows','items','data','registros'])if(Array.isArray(data[k]))return extract(data[k],txt(data.modulo??data.module??data.area??data.nome??data.name)||m,depth+1);
+  const direct=clean(data,m);if(direct)return [direct];
+  return Object.entries(data).flatMap(([k,v])=>typeof v==='object'?extract(v,depth===0&&Array.isArray(v)?k:m,depth+1):[]);
+ }
+ function csv(s){
+  const line=s.split(/\r?\n/)[0],sep=line.includes(';')?';':line.includes('\t')?'\t':',';const rows=[];let row=[],v='',quoted=false;
+  for(let i=0;i<s.length;i++){const c=s[i];if(c==='"'){if(quoted&&s[i+1]==='"'){v+='"';i++;}else quoted=!quoted;}else if(!quoted&&c===sep){row.push(v);v='';}else if(!quoted&&(c==='\n'||c==='\r')){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);if(row.some(x=>x.trim()))rows.push(row);row=[];v='';}else v+=c;}
+  row.push(v);if(row.some(x=>x.trim()))rows.push(row);const heads=rows.shift()||[];return rows.map(r=>Object.fromEntries(heads.map((k,i)=>[k,r[i]??''])));
+ }
+ function jsonCandidates(source){
+  const out=[];for(const mt of source.matchAll(/(?:const|let|var)\s+[\w$]+\s*=\s*(\[|\{)/g)){
+   const start=mt.index+mt[0].length-1;let depth=0,quote=false,escape=false;
+   for(let i=start;i<source.length;i++){const c=source[i];if(quote){if(escape)escape=false;else if(c==='\\')escape=true;else if(c==='"')quote=false;continue;}if(c==='"')quote=true;else if(c==='['||c==='{')depth++;else if(c===']'||c==='}'){if(--depth===0){try{out.push(JSON.parse(source.slice(start,i+1)));}catch{}break;}}}
+  }return out;
+ }
+ function parse(s,name){
+  s=s.replace(/^\uFEFF/,'');let rows=[];
+  if(/\.json$/i.test(name))rows=extract(JSON.parse(s));
+  else if(/\.csv$/i.test(name))rows=extract(csv(s));
+  else{
+   const inert=document.createElement('template');inert.innerHTML=s;let group='';
+   for(const n of inert.content.querySelectorAll('h2,h3,h4,table')){
+    if(n.tagName!=='TABLE'){group=txt(n.textContent);continue;}
+    const header=norm(n.querySelector('tr')?.textContent);if(!header.includes('workflow')||!header.includes('estado'))continue;
+    for(const tr of n.querySelectorAll('tr')){const cells=[...tr.querySelectorAll('td')];if(cells.length<4)continue;const a=cells[4]?.querySelector('a');const row=clean({nome:cells[0].textContent,estado:cells[1].textContent,nos:cells[2].textContent,dependencias:cells[3].textContent,link:a?.getAttribute('href')},group);if(row)rows.push(row);}
+   }
+   const embedded=[];for(const sc of inert.content.querySelectorAll('script')){const src=sc.textContent;try{embedded.push(...extract(JSON.parse(src)));}catch{}for(const d of jsonCandidates(src))embedded.push(...extract(d));}
+   if(embedded.length>rows.length)rows=embedded;
+  }
+  if(!rows.length)throw Error('Nenhum workflow reconhecido. Use o inventário HTML FAB036 completo ou o CSV/JSON de inventário.');
+  if(rows.length>5000)throw Error('Inventário excede 5.000 registros.');
+  const seen=new Set();return rows.filter(r=>!r.id||(!seen.has(r.id)&&seen.add(r.id)));
+ }
+ let data=null;try{const raw=JSON.parse(sessionStorage.getItem(key)||'null');if(raw&&Array.isArray(raw.rows))data=raw;}catch{}
+ function options(){const old=mod.value;mod.replaceChildren(new Option('Todos os módulos',''));for(const m of [...new Set((data?.rows||[]).map(r=>r.group))].sort((a,b)=>a.localeCompare(b,'pt-BR')))mod.add(new Option(m,m));mod.value=[...mod.options].some(o=>o.value===old)?old:'';}
+ function draw(){
+  if(!p.isConnected||!revAdmin())return;
+  $('indicadores').replaceChildren();list.replaceChildren();graf.replaceChildren();
+  if(!data){note.textContent='Inventário histórico FAB036 de 16/12/2026 às 15:18:58: 83 workflows, 21 ativos, 62 inativos, 11 módulos. A lista atual ainda não foi carregada.';for(const [l,v] of [['Total (histórico)',83],['Ativos (histórico)',21],['Inativos (histórico)',62],['Módulos (histórico)',11]])metric(l,v);info.textContent='Importe o arquivo original para exibir todos os processos, inclusive links individuais.';return;}
+  const rows=data.rows,groups=[...new Set(rows.map(r=>r.group))],a=rows.filter(r=>r.status==='ATIVO').length,i=rows.filter(r=>r.status==='INATIVO').length;
+  note.textContent='Inventário importado em '+new Date(data.loaded).toLocaleString('pt-BR')+' · '+data.file+' · Fotografia do arquivo, não telemetria ao vivo.';
+  metric('Total importado',rows.length);metric('Ativos',a);metric('Inativos',i);metric('Módulos',groups.length);if(rows.length-a-i)metric('Estado não informado',rows.length-a-i);
+  const q=norm(busca.value),visible=rows.filter(r=>(!mod.value||r.group===mod.value)&&(!est.value||r.status===est.value)&&norm([r.name,r.group,r.id].join(' ')).includes(q));
+  info.textContent=visible.length+' de '+rows.length+' workflows · '+visible.filter(r=>r.status==='ATIVO').length+' ativos no filtro';
+  for(const m of groups.sort((a,b)=>a.localeCompare(b,'pt-BR'))){const r=rows.filter(x=>x.group===m),n=r.filter(x=>x.status==='ATIVO').length,b=button(m+' · '+r.length+' ('+n+' ativos)',()=>{mod.value=m;draw();},'sec');b.style.cssText='text-align:left;white-space:normal';graf.append(b);}
+  for(const m of [...new Set(visible.map(r=>r.group))].sort((a,b)=>a.localeCompare(b,'pt-BR'))){const part=visible.filter(r=>r.group===m),box=e('section');box.append(e('h3',m+' · '+part.length));
+   revTabela(box,['Workflow','Estado','Nós','Dependências','Atualização','Ações'],part.map(r=>{const st=e('strong',r.status);st.style.color=r.status==='ATIVO'?'#08734f':r.status==='INATIVO'?'#94620c':'#52657a';const acts=e('div','','actions');if(r.id){links(acts,[['Abrir','http://localhost:5678/workflow/'+encodeURIComponent(r.id)],['Execuções','http://localhost:5678/workflow/'+encodeURIComponent(r.id)+'/executions']]);}else acts.append(e('small','ID não informado'));return [r.name,st,r.nodes,r.deps,r.updated||'—',acts];}));list.append(box);}
+  if(!visible.length)list.append(e('p','Nenhum workflow corresponde ao filtro.'));
+ }
+ file.onchange=async()=>{const f=file.files?.[0];if(!f)return;try{if(f.size>10000000)throw Error('Arquivo maior que 10 MB.');const rows=parse(await f.text(),f.name);if(!p.isConnected||!revAdmin())return;data={rows,file:f.name,loaded:Date.now()};try{sessionStorage.setItem(key,JSON.stringify(data));}catch{}options();draw();}catch(err){if(p.isConnected)note.textContent='Importação não concluída: '+err.message;}finally{file.value='';}};
+ busca.oninput=draw;mod.onchange=draw;est.onchange=draw;
+ bar.append(button('Carregar inventário FAB036',()=>file.click()),button('Limpar filtros',()=>{busca.value='';mod.value='';est.value='';draw();},'sec'));links(bar,[['Abrir n8n local','http://localhost:5678/home/workflows']]);
+ p.append(note,bar,file,e('small','Arquivo original: C:\\CedroIpe360\\00_SUPERVISOR\\AUTOMACOES_N8N\\index.html. Leitura no navegador; não envia arquivo ao servidor e não altera workflows.'),graf);const filters=e('div','','actions');field(filters,'Pesquisar',busca);field(filters,'Módulo',mod);field(filters,'Estado',est);p.append(filters,info,list);options();draw();
+}
 
 init();
