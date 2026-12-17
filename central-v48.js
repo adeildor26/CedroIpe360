@@ -300,7 +300,35 @@ function cardsSites(host){
  }}
  sel.onchange=draw;draw();
 }
-function sitesPublicos(){const p=panel('Sites públicos');cardsSites(p)}
+function sitesPublicos(){const p=panel('Sites públicos');cardsSites(p);publicacaoSites()}
+// V158: criar e atualizar o site de cada cliente por aqui (sem entrar no Cloudflare ou GitHub)
+async function publicacaoSites(){
+ const my=seq,p=panel('Publicar sites dos clientes');
+ p.append(e('p','Cria o site do cliente no endereço escolhido e deixa ligado à atualização automática: toda melhoria publicada chega sozinha em todos os sites.'));
+ const msg=e('p','Consultando...');p.append(msg);
+ const chama=async body=>{const {data,error}=await db.functions.invoke('ci360-sites',{body});if(error)throw error;return data||{}};
+ let d;try{d=await chama({acao:'estado'})}catch(err){msg.textContent='Consulta indisponível: '+(err.message||err);return}
+ if(my!==seq)return;msg.remove();if(d.erro){aviso(d.erro);return}
+ if(!d.token){const bx=e('div','','notice');bx.append(e('b','Passo único: '),document.createTextNode('cole o token do Cloudflare com permissão "Cloudflare Pages · Editar" (Cloudflare › Meu perfil › Tokens de API). Ele fica guardado no cofre do servidor; ninguém mais vê. '));
+  const inp=e('input');inp.type='password';inp.autocomplete='off';inp.placeholder='Token do Cloudflare';inp.style.maxWidth='320px';
+  bx.append(inp,document.createTextNode(' '),button('Salvar token',async()=>{const r=await db.rpc('ci360_cf_token_salvar',{p_token:inp.value});inp.value='';if(r.error){aviso(r.error.message);return}aviso('Token guardado.');render()},'ok'));p.append(bx)}
+ const slugSite=x=>String(x.projeto||x.slug||x.nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'e').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50);
+ const situ=s=>!s?'Sem site':s.erro?'Erro: '+s.erro:(s.git?'Atualiza sozinho':'Envio manual (não atualiza)')+(s.ultima?' · última publicação: '+(s.ultima.situacao==='success'?'ok':s.ultima.situacao||'—')+(s.ultima.quando?' em '+new Date(s.ultima.quando).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):''):'');
+ const rows=(d.empresas||[]).map(x=>{
+  const nome=e('input');nome.value=slugSite(x);nome.style.width='11em';nome.disabled=x.id===PLATAFORMA_ID||!!(x.site&&x.site.git);
+  const cel=e('span');cel.append(nome,document.createTextNode('.pages.dev'));
+  const go=button(x.site?'Atualizar agora':'Criar site',async()=>{
+   const projeto=nome.value.trim().toLowerCase();if(!/^[a-z0-9][a-z0-9-]*$/.test(projeto)){aviso('Use só letras minúsculas, números e hífen.');return}
+   if(!confirm((x.site?'Publicar agora a versão mais nova em ':'Criar o site ')+projeto+'.pages.dev para '+x.nome+'?'))return;
+   go.disabled=true;try{let r=await chama({acao:'publicar',empresa:x.id,projeto});
+    if(r.precisa_recriar&&confirm(r.erro))r=await chama({acao:'publicar',empresa:x.id,projeto,recriar:true});
+    if(r.erro&&!r.precisa_recriar){aviso(r.erro);return}if(r.ok){aviso('Pronto: '+r.endereco+' está sendo publicado (1 a 2 minutos).');render()}}
+   catch(err){aviso('Falhou: '+(err.message||err))}finally{go.disabled=false}},'ok');
+  if(!d.token)go.disabled=true;
+  const abrir=x.site?.endereco?(()=>{const a=e('a','Abrir ↗');a.href=x.site.endereco+'/?v='+Date.now();a.target='_blank';a.rel='noopener';return a})():'—';
+  return [x.nome,cel,situ(x.site),abrir,go]});
+ revTabela(p,['Empresa','Endereço','Situação','Site','Ação'],rows);
+}
 function abrirSitesPublicos(){
  document.getElementById('ciSitesBox')?.remove();
  const box=e('div');box.id='ciSitesBox';box.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,15,35,.55);display:flex;align-items:flex-start;justify-content:center;padding:40px 14px;overflow:auto';
@@ -1925,7 +1953,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;ADM_PLAT_GERAL=r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador');
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150m';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V158';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
