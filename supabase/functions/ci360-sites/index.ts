@@ -30,6 +30,10 @@ async function criar(nome:string){
   build_config:{build_command:'',destination_dir:'.',root_dir:''},
   deployment_configs:{production:{env_vars:vars},preview:{env_vars:vars}}})});
 }
+// V159: domínio próprio (ex.: eduardomiguel.com.br) — cria a zona no Cloudflare (se o token permitir) e liga ao site
+async function cfx(url:string,init:RequestInit={}){const r=await fetch('https://api.cloudflare.com/client/v4'+url,{...init,headers:{Authorization:'Bearer '+TOKEN,'Content-Type':'application/json',...(init.headers||{})}});const d=await r.json().catch(()=>({}));return {ok:r.ok&&d.success!==false,status:r.status,d}}
+const DOM=/^(?!-)(?:[a-z0-9-]{1,63}\.)+[a-z]{2,}$/;
+async function dominios(nome:string){const r=await cf('/'+nome+'/domains');return (r||[]).map((x:any)=>({nome:x.name,situacao:x.status,validacao:x.validation_data?.status||null}))}
 async function publicar(nome:string){const f=new FormData();f.set('branch',PROPRIOS[nome]||'main');return await cf('/'+nome+'/deployments',{method:'POST',body:f});}
 
 Deno.serve(async req=>{
@@ -48,8 +52,30 @@ Deno.serve(async req=>{
    return {id:e.id,nome:e.nome,slug:e.slug,dominio:dom,projeto:(dom.match(/^([a-z0-9-]+)\.pages\.dev$/)||[])[1]||(e.id===PLATAFORMA?'cedroipeimoveis':''),site_ativo:c?.site_ativo!==false}});
   if(b.acao==='estado'){
    if(!TOKEN)return answer({token:false,empresas:lista});
-   const out=[];for(const x of lista){let p=null;try{p=x.projeto?resumo(await cf('/'+x.projeto)):null}catch(e){p={erro:String((e as Error).message)}}out.push({...x,site:p})}
+   const out=[];for(const x of lista){let p:any=null;try{p=x.projeto?resumo(await cf('/'+x.projeto)):null;if(p)p.dominios=await dominios(x.projeto).catch(()=>[])}catch(e){p={erro:String((e as Error).message)}}out.push({...x,site:p})}
    return answer({token:true,empresas:out});
+  }
+  if(b.acao==='dominio'){
+   if(!TOKEN)return fail('Falta guardar o token do Cloudflare.');
+   const emp=lista.find((x:any)=>x.id===String(b.empresa||''));if(!emp)return fail('Empresa inválida.');
+   if(!emp.projeto||!(await cf('/'+emp.projeto)))return fail('Crie o site desta empresa antes de ligar o domínio.');
+   const raiz=String(b.dominio||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/^www\./,'');
+   if(!DOM.test(raiz)||raiz.endsWith('.pages.dev'))return fail('Domínio inválido. Ex.: eduardomiguel.com.br');
+   const outro=(await svc('tenant_configuracoes?select=imobiliaria_id,regras_negocio')).find((t:any)=>t.imobiliaria_id!==emp.id&&(t.regras_negocio?.dominios||[]).includes(raiz));
+   if(outro)return fail('Esse domínio já está ligado a outra empresa.');
+   // 1) zona DNS no Cloudflare (precisa da permissão Zona · Editar no token)
+   let zona:any=null,semZona='';
+   const z=await cfx('/zones?name='+raiz+'&account.id='+CONTA);
+   if(z.ok&&z.d.result?.length)zona=z.d.result[0];
+   else{const c=await cfx('/zones',{method:'POST',body:JSON.stringify({name:raiz,account:{id:CONTA},type:'full'})});if(c.ok)zona=c.d.result;else semZona=(c.d.errors||[]).map((e:any)=>e.message).join('; ')||('erro '+c.status)}
+   // 2) liga raiz e www ao site
+   const ligados:string[]=[];
+   for(const n of zona?[raiz,'www.'+raiz]:['www.'+raiz]){const r=await cfx('/accounts/'+CONTA+'/pages/projects/'+emp.projeto+'/domains',{method:'POST',body:JSON.stringify({name:n})});if(r.ok||/already/i.test(JSON.stringify(r.d.errors||'')))ligados.push(n)}
+   // 3) guarda no banco (o site reconhece a empresa por esse endereço)
+   const [tc]=await svc('tenant_configuracoes?imobiliaria_id=eq.'+emp.id+'&select=regras_negocio');
+   const rn=tc?.regras_negocio||{},ds=new Set([...(rn.dominios||[]),raiz,'www.'+raiz]);
+   await svc('tenant_configuracoes?imobiliaria_id=eq.'+emp.id,{method:'PATCH',body:JSON.stringify({regras_negocio:{...rn,dominios:[...ds]},atualizado_em:new Date().toISOString()})});
+   return answer({ok:true,dominio:raiz,ligados,servidores:zona?.name_servers||[],zona_ativa:zona?.status==='active',sem_zona:semZona||null,cname:{nome:'www',valor:emp.projeto+'.pages.dev'}});
   }
   if(b.acao!=='publicar')return fail('Ação inválida.');
   if(!TOKEN)return fail('Falta guardar o token do Cloudflare (passo único nesta tela).');
