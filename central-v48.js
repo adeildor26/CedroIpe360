@@ -326,8 +326,21 @@ async function publicacaoSites(host){
    catch(err){alert('Falhou: '+(err.message||err))}finally{go.disabled=false}},'ok');
   if(!d.token)go.disabled=true;
   const abrir=x.site?.endereco?(()=>{const a=e('a','Abrir ↗');a.href=x.site.endereco+'/?v='+Date.now();a.target='_blank';a.rel='noopener';return a})():'—';
-  return [x.nome,cel,situ(x.site),abrir,go]});
- revTabela(p,['Empresa','Endereço','Situação','Site','Ação'],rows);
+  // V159: domínio próprio do cliente (ex.: eduardomiguel.com.br)
+  const dom=e('div');const lig=(x.site&&x.site.dominios)||[];
+  for(const g of lig){const t=e('div',g.nome+' · '+(g.situacao==='active'?'ativo ✓':'aguardando DNS'));t.style.fontSize='12px';dom.append(t)}
+  const di=e('input');di.placeholder='meudominio.com.br';di.style.width='12em';
+  const db2=button('Ligar domínio',async()=>{const v=di.value.trim();if(!v){alert('Digite o domínio do cliente.');return}
+   if(!confirm('Ligar '+v+' ao site de '+x.nome+'?'))return;db2.disabled=true;
+   try{const r=await chama({acao:'dominio',empresa:x.id,dominio:v});if(r.erro){alert(r.erro);return}
+    let t='Domínio '+r.dominio+' registrado no sistema.\n\n';
+    if(r.servidores&&r.servidores.length)t+=(r.zona_ativa?'O DNS já está no Cloudflare: o site entra no ar sozinho em alguns minutos.':'Último passo (no registro.br, feito pelo dono do domínio):\nDomínio › DNS › Alterar servidores DNS › trocar para:\n  '+r.servidores.join('\n  ')+'\n\nDepois disso o site entra no ar sozinho (pode levar algumas horas).');
+    else t+='O token não tem permissão para criar a zona DNS ('+(r.sem_zona||'sem permissão')+').\nNo registro.br crie o registro: CNAME  www  →  '+r.cname.valor+'\n(ou adicione a permissão "Zona · Editar" ao token e clique de novo).';
+    alert(t);p.remove();publicacaoSites(host)}catch(err){alert('Falhou: '+(err.message||err))}finally{db2.disabled=false}});
+  if(!d.token||!x.site)db2.disabled=true;
+  dom.append(di,db2);
+  return [x.nome,cel,situ(x.site),abrir,go,dom]});
+ revTabela(p,['Empresa','Endereço','Situação','Site','Ação','Domínio próprio'],rows);
 }
 function abrirSitesPublicos(){
  document.getElementById('ciSitesBox')?.remove();
@@ -1953,7 +1966,7 @@ async function entrar(){
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
  T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;ADM_PLAT_GERAL=r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador');
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V158';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V159';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
