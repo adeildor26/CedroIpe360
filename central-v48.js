@@ -17,7 +17,7 @@ const CARGO_AREAS={
  gerente:['executivo','equipes','leads','comercial','agenda','negociacoes','ia','conteudo','imoveis'],
  corretor:['executivo','leads','agenda','imoveis']};
 const NOME_CARGO={administrador:'Administração',diretoria:'Diretoria',superintendencia:'Superintendência',gerente:'Gerência',corretor:'Corretor'};
-const liberada=id=>{if(CARGO_AREAS[CARGO]&&!CARGO_AREAS[CARGO].includes(id))return false;if(id==='executivo')return MODS.has('reports_dashboard')||MODS.has('leads_pipeline');const m=AREA_MOD[id];if(!m)return true;if(m==='plataforma')return ADMIN_PLATAFORMA;return MODS.has(m)};
+const liberada=id=>{if(id==='mapas')return revAdmin();if(CARGO_AREAS[CARGO]&&!CARGO_AREAS[CARGO].includes(id))return false;if(id==='executivo')return MODS.has('reports_dashboard')||MODS.has('leads_pipeline');const m=AREA_MOD[id];if(!m)return true;if(m==='plataforma')return ADMIN_PLATAFORMA;return MODS.has(m)};
 const Q='ci360_v48_homologacao';
 const $=id=>document.getElementById(id);
 const cfg=window.CONFIG||{};
@@ -55,7 +55,8 @@ const groups=[
   ['financeiro','Financeiro e Comissões','Resumo|Receitas|Despesas|Comissões|Faturamento']
  ]],
  ['Tecnologia',[
-  ['integracoes','Central de Integrações','Resumo|Supabase|n8n|WhatsApp|Studio|Redes sociais|Cloudflare']
+  ['integracoes','Central de Integrações','Resumo|Supabase|n8n|WhatsApp|Studio|Redes sociais|Cloudflare'],
+  ['mapas','Mapas oficiais','Áreas']
  ]]
 ];
 
@@ -1607,6 +1608,16 @@ function render(){
   const b=button(t,()=>{tab=t;render()});
   if(tab===t)b.className='active';
   $('submenus').append(b);
+ }
+
+ // TEC-MAP001: mapa oficial, somente administração da plataforma.
+ if(area==='mapas'){
+  if(!revAdmin()){aviso('Acesso exclusivo da administração da plataforma.');return;}
+  $('breadcrumb').textContent='Tecnologia / Mapas oficiais / Áreas';
+  $('descricao').textContent='Inventário de áreas, telas e formulários para manutenção.';
+  const p=panel('Mapa oficial de telas e formulários');
+  links(p,[['Consultar documentação oficial no GitHub','https://github.com/adeildor26/CedroIpe360/blob/main/arquitetura/MAPA_OFICIAL_TELAS_FORMULARIOS.md']]);
+  revMapa();return;
  }
 
  if((area==='integracoes'&&tab==='Redes sociais')||(area==='redes'&&['Conexões','Facebook','Instagram'].includes(tab))){redesSociais();return}if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
