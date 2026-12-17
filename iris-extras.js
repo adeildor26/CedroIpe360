@@ -232,6 +232,7 @@
    '#ci360-iris header .ci-iris-wrap{width:48px;height:48px;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 2px 10px rgba(0,0,0,.25)}' +
    '#ci360-iris header .ci-iris-wrap:after{content:"";position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#3ad16f;border:2px solid #fff}' +
    '.ci-iris-av{display:block;width:100%;height:100%;transform:scale(1.32) translateY(7%)}' +
+   '#ci360-iris .ci-iris-wrap .ci-iris-photo,#ci360-iris-btn .ci-iris-wrap .ci-iris-photo{display:block!important;width:100%!important;height:100%!important;object-fit:cover;object-position:50% 0%;border:0!important;margin:0!important;border-radius:0!important}' +
    '.ci-iris-av.anim .palpebras ellipse{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);animation:ciPisca 4.8s infinite}' +
    '.ci-iris-av.anim .palpebras ellipse+ellipse{animation-delay:.02s}' +
    '.ci-iris-av.anim .cabeca{transform-box:view-box;transform-origin:50px 72px;animation:ciCabeca 7s ease-in-out infinite}' +
@@ -253,10 +254,14 @@
   var n = 0, ESTATICO = null;
   function cor() { var h = document.querySelector('#ci360-iris header'); var c = h && getComputedStyle(h).backgroundColor; return c && c !== 'rgba(0, 0, 0, 0)' ? c : '#7a1f3d'; }
   function padrao(img) { return img && /^data:image\/svg/.test(img.getAttribute('src') || ''); }
-  function estatico() { if (!ESTATICO) ESTATICO = 'data:image/svg+xml,' + encodeURIComponent(irisSVG('s', cor(), false)); return ESTATICO; }
+  function estatico() { return '/assets/iris-estatica-v152.webp'; }
   function troca(img) {
     if (!img || img.__ciAv || !padrao(img)) return; img.__ciAv = 1;
     var w = document.createElement('span'); w.className = 'ci-iris-wrap'; w.innerHTML = irisSVG('a' + (n++) + '_', cor(), true);
+    // V152: foto oficial, com piscada e aceno; desenho V151 permanece como fallback.
+    var foto = new Image(); foto.alt = ''; foto.className = 'ci-iris-photo';
+    foto.onload = function () { var svg = w.querySelector('svg'); if (svg) svg.remove(); w.appendChild(foto); };
+    foto.src = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? '/assets/iris-estatica-v152.webp' : '/assets/iris-animada-v152.webp';
     img.parentNode.insertBefore(w, img); img.style.display = 'none'; img.src = estatico();
   }
   function aplica() {
