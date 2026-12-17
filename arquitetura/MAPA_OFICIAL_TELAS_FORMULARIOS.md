@@ -48,6 +48,7 @@ Localização comum: [central-v48.html](../central-v48.html) e [central-v48.js](
 | Operações Imobiliárias | documentos | Documentos e Contratos | Resumo; Documentos; Contratos; Assinaturas |
 | Operações Imobiliárias | financeiro | Financeiro e Comissões | Resumo; Receitas; Despesas; Comissões; Faturamento |
 | Tecnologia | integracoes | Central de Integrações | Resumo; Supabase; n8n; WhatsApp; Studio; Redes sociais; Cloudflare |
+| Tecnologia | tecnologia | Tecnologia e Manutenção | Mapa de telas e formulários; Manutenção; Revisão integral |
 
 ## 3. Cadastro de formulários e telas que precisam de recuperação ou inventário detalhado
 
@@ -81,6 +82,6 @@ Não declarar ausente do sistema inteiro apenas porque não aparece na raiz ou n
 6. Se a tela desaparecer, marcar indisponível e recuperar o trecho original por comparação, não por sobrescrita de toda a Central.
 7. Reconciliar periodicamente com o mapa do Supervisor, eliminando duplicidades por ID lógico e mantendo o histórico.
 
-## 6. Próxima integração operacional
+## 6. Integração operacional TEC001
 
-Na Central Inteligente: Tecnologia > Mapa de Telas e Formulários. A futura interface deve permitir busca por nome/ID, filtro por departamento/estado, abertura de tela autorizada, consulta ao arquivo/versão e histórico. Este documento é o inventário inicial; a interface e a recuperação da manutenção ainda precisam ser implementadas e homologadas.
+Na Central Inteligente: Tecnologia > Tecnologia e Manutenção > Mapa de telas e formulários. Implementado na main pelo commit 0b327f5 e referência de cache 614a06e. Inventário dinâmico das abas registradas, busca por nome/ID/arquivo, filtro por departamento/estado e acesso pelas permissões existentes. A aba Manutenção consulta o estado disponível da sessão/catálogo/fila e oferece uma ficha de triagem JSON em rascunho, sem gravação no banco. Revisão integral reutiliza revMapa. Acesso exclusivo do administrador da matriz. Testado por análise de sintaxe e simulações de autorização, busca e navegação; homologação autenticada em produção pendente. O formulário original FAB037–FAB043 permanece pendente de recuperação.
