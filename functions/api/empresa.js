@@ -11,14 +11,15 @@ export async function onRequestGet({ request, env }) {
   const slug = norm(p.get('slug')), host = String(p.get('host') || '').toLowerCase().replace(/^www\./, '');
   if (!slug && !host) return json(null);
   const q = new URLSearchParams({
-    select: 'imobiliaria_id,nome_exibicao,logo_url,cor_primaria,cor_escura,cor_destaque,whatsapp,creci,slogan,site_modo,site_filtro,dominio_personalizado,imobiliarias(slug,nome,tipo,status)',
+    select: 'imobiliaria_id,nome_exibicao,logo_url,cor_primaria,cor_escura,cor_destaque,whatsapp,creci,slogan,site_modo,site_filtro,dominio_personalizado,dominios:regras_negocio->dominios,imobiliarias(slug,nome,tipo,status)',
     site_ativo: 'eq.true'
   });
   const r = await fetch(BASE + '/rest/v1/tenant_configuracoes?' + q, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
   if (!r.ok) return json({ erro: 'Consulta indisponivel' }, 502);
   const rows = (await r.json()).filter(x => x.imobiliarias && x.imobiliarias.status === 'ativa');
   const e = rows.find(x => slug && (norm(x.imobiliarias.slug) === slug || norm(x.nome_exibicao) === slug || norm(x.imobiliarias.nome) === slug))
-         || rows.find(x => host && String(x.dominio_personalizado || '').toLowerCase().replace(/^www\./, '') === host);
+         || rows.find(x => host && String(x.dominio_personalizado || '').toLowerCase().replace(/^www\./, '') === host)
+         || rows.find(x => host && Array.isArray(x.dominios) && x.dominios.map(d => String(d).toLowerCase().replace(/^www\./, '')).includes(host)); // V159: domínio próprio
   if (!e) return json(null);
   return json({
     slug: e.imobiliarias.slug, nome: e.nome_exibicao || e.imobiliarias.nome, tipo: e.imobiliarias.tipo,
