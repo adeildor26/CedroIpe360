@@ -149,9 +149,10 @@
 
   // V145: o botão verde "WhatsApp da ..." da Iris leva sempre para o WhatsApp da Iris (atendimento automático),
   // mesmo que a conversa troque o número. "Falar com atendente" continua indo para a pessoa.
-  var tag = document.querySelector('script[data-whatsapp][src*="ci360-site-chat"]');
-  var IRIS = tag ? String(tag.getAttribute('data-whatsapp') || '').replace(/\D/g, '') : '';
+  // V153: a Iris pode ser carregada depois (iris-loader.js), então lê o número na hora
+  function numIris() { var tag = document.querySelector('script[data-whatsapp][src*="ci360-site-chat"]'); return tag ? String(tag.getAttribute('data-whatsapp') || '').replace(/\D/g, '') : ''; }
   function fixaWhats() {
+    var IRIS = numIris();
     var box = caixa(); if (!box || !IRIS) return;
     [].forEach.call(box.querySelectorAll('a[href*="wa.me/"]'), function (a) {
       var m = a.getAttribute('href').match(/wa\.me\/(\d+)(.*)$/);
