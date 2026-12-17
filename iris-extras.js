@@ -232,7 +232,7 @@
    '#ci360-iris header .ci-iris-wrap{width:64px;height:64px;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 2px 10px rgba(0,0,0,.25)}' +
    '#ci360-iris header .ci-iris-wrap:after{content:"";position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#3ad16f;border:2px solid #fff}' +
    '.ci-iris-av{display:block;width:100%;height:100%;transform:scale(1.32) translateY(7%)}' +
-   '#ci360-iris .ci-iris-wrap .ci-iris-photo,#ci360-iris-btn .ci-iris-wrap .ci-iris-photo{display:block!important;width:100%!important;height:100%!important;object-fit:cover;object-position:50% 0%;transform:scale(1.85);transform-origin:50% 0%;border:0!important;margin:0!important;border-radius:0!important}' +
+   '#ci360-iris .ci-iris-wrap .ci-iris-photo,#ci360-iris-btn .ci-iris-wrap .ci-iris-photo{display:block!important;width:100%!important;height:100%!important;object-fit:cover;object-position:50% 0%;transform:translateY(-18%) scale(2.35);transform-origin:50% 0%;border:0!important;margin:0!important;border-radius:0!important}' +
    '.ci-iris-av.anim .palpebras ellipse{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);animation:ciPisca 4.8s infinite}' +
    '.ci-iris-av.anim .palpebras ellipse+ellipse{animation-delay:.02s}' +
    '.ci-iris-av.anim .cabeca{transform-box:view-box;transform-origin:50px 72px;animation:ciCabeca 7s ease-in-out infinite}' +
