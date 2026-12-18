@@ -2926,4 +2926,207 @@ render=function(){
  return lic008RenderAnterior();
 };
 /* FIM LIC008 */
+
+/* LIC009 — navegação integral da demonstração; não altera cargo, MODS, RLS nem banco. */
+const lic009Extras={
+ administracao:['Sites públicos','Hierarquia','Configurações'],
+ equipes:['Responsabilidade','Hierarquia','Distribuição de leads'],
+ leads:['Carteira de leads','Cadastrar lead','Operação da equipe','Acompanhamento e conversas'],
+ imoveis:['Cadastrar imóvel'],
+ marketing:['Acompanhamento de resultados'],
+ financeiro:['Contas a pagar e receber','Faturas','Repasses'],
+ documentos:['Registro de contratos'],
+};
+const lic009Legacy={
+ Resumo:['executivo','Resumo'],'Carteira de leads':['leads','Carteira de leads'],
+ Funil:['leads','Funil'],Financeiro:['financeiro','Resumo'],
+ 'Equipes e rankings':['equipes','Desempenho'],'Mapa inteligente':['executivo','Mapa inteligente']
+};
+const lic009Normal=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function lic009Modulos(){
+ const list=[['executivo','Painel Executivo',[...new Set([...REL002_TABS,...areas.executivo[2].split('|')])].join('|')],...groups.flatMap(g=>g[1])];
+ return Object.fromEntries(list.map(([id,label,str])=>[id,{id,label,tabs:[...new Set([...str.split('|').filter(Boolean),...(lic009Extras[id]||[])])]}]));
+}
+const lic009Key=(id,t)=>id+'::'+t;
+function lic009ValidaTela(tela){
+ const mods=lic009Modulos(),a=lic009Legacy[tela]||String(tela||'').split('::'),id=mods[a[0]]?a[0]:'executivo',m=mods[id];
+ return [id,m.tabs.includes(a[1])?a[1]:m.tabs[0]];
+}
+function lic009Menu(id,t){
+ if(!lic008Dados?.liberada)return;
+ const mods=lic009Modulos(),nav=$('menu'),search=$('buscaMenu'),scroll=$('sidebar').scrollTop;
+ const prevOpen=new Set(Array.from(nav.querySelectorAll('details[open][data-demo]')).map(x=>x.dataset.demo));
+ search.hidden=false;search.placeholder='Buscar módulo ou tela';search.setAttribute('aria-label','Buscar módulo ou tela DEMO');search.oninput=()=>lic009Menu(id,t);
+ const q=lic009Normal(search.value).trim(),matches=x=>!q||q.split(/\s+/).every(w=>lic009Normal(x).includes(w));
+ nav.replaceChildren();
+ nav.dataset.lic009='integral';
+ function sub(host,m,t,label=t){const b=button(label,()=>lic008DesenharDemo(lic009Key(m.id,t)),'sec');b.dataset.demoArea=m.id;b.dataset.demoTab=t;if(m.id===id&&t===lic009ValidaTela(lic008TelaAtual)[1]){b.classList.add('active');b.setAttribute('aria-current','page')}host.append(b)}
+ function details(host,key,label,fn,def){const d=e('details');d.dataset.demo=key;d.append(e('summary',label));fn(d);if(d.children.length>1){d.open=!!q||def||prevOpen.has(key);host.append(d)}return d}
+ const bar=e('div','','actions');bar.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:5px';
+ bar.append(button('Abrir todos',()=>nav.querySelectorAll('details').forEach(d=>d.open=true),'sec'),button('Recolher',()=>nav.querySelectorAll('details').forEach(d=>d.open=false),'sec'));nav.append(bar);
+ if(matches('Painel executivo resumo geral'))sub(nav,mods.executivo,'Resumo','Painel Executivo');
+ details(nav,'exec','Relatórios Gerenciais',d=>mods.executivo.tabs.forEach(x=>{if(matches('Relatórios Gerenciais '+x))sub(d,mods.executivo,x)}),id==='executivo');
+ for(const [name,items] of groups)details(nav,'g:'+name,name,d=>{
+  for(const a of items){const m=mods[a[0]];
+   details(d,'a:'+m.id,m.label,inner=>m.tabs.forEach(x=>{if(matches(name+' '+m.label+' '+x))sub(inner,m,x)}),id===m.id);
+  }
+ },true);
+ if(nav.children.length===1)nav.append(e('p','Nenhuma tela encontrada.'));
+ $('sidebar').scrollTop=q?0:scroll;
+}
+function lic009Tabs(id,t){
+ const m=lic009Modulos()[id];$('submenus').replaceChildren();
+ for(const x of m.tabs){const b=button(x,()=>lic008DesenharDemo(lic009Key(id,x)),'sec');if(x===t){b.classList.add('active');b.setAttribute('aria-current','page')} $('submenus').append(b)}
+}
+function lic009Data(d){
+ const l=Array.isArray(d.leads)?d.leads:[],n=Array.isArray(d.negocios)?d.negocios:[],eq=Array.isArray(d.equipe)?d.equipe:[];
+ const money=lic008Moeda;const ganhos=n.filter(x=>x.status==='ganha'),abertos=n.filter(x=>x.status==='aberta');
+ const total=ganhos.reduce((a,x)=>a+Number(x.valor_fechado||0),0),props=abertos.filter(x=>Number(x.valor_proposto)>0);
+ const im=[...new Set(l.map(x=>x.empreendimento).filter(Boolean))].map((nome,i)=>({nome,bairro:nome.replace(/^Residencial Demo\s*/i,''),preco:Math.max(...l.filter(x=>x.empreendimento===nome).map(x=>Number(x.valor_potencial)||0),0),tipo:['Novo','Usado','Aluguel'][i%3],quartos:2+i%2,area:40+i*3}));
+ return {l,n,eq,ganhos,abertos,total,props,im,money};
+}
+function lic009Tabela(t,cols,rows,search=true){
+ const p=panel(t),host=e('div');rows=rows.map(r=>r.map(v=>v??'—'));
+ if(search){const b=e('input');b.placeholder='Buscar nesta visão';b.setAttribute('aria-label','Buscar nesta visão');b.oninput=()=>draw(b.value);p.append(b)}
+ function draw(q=''){host.replaceChildren();const found=rows.filter(r=>lic009Normal(r.join(' ')).includes(lic009Normal(q)));revTabela(host,cols,found)}
+ p.append(host);draw();return p;
+}
+function lic009Form(title,fields){
+ const p=panel(title),f=e('form'),g=e('div','','grid'),msg=e('p','','muted');msg.setAttribute('role','status');
+ for(const [label,type,options] of fields){const inp=options?select(options.map(x=>[x,x])):e('input');if(!options){inp.type=type||'text';inp.maxLength=100;if(type==='number'){inp.min='0';inp.step='0.01'}}inp.required=true;field(g,label,inp)}
+ const bt=e('button','Simular preenchimento','btn-ok');bt.type='submit';
+ f.onsubmit=ev=>{ev.preventDefault();if(f.reportValidity())msg.textContent='Simulação concluída. Nenhum registro, publicação, cobrança ou mensagem foi enviado.'};
+ f.append(g,bt,msg);p.append(e('p','Preencha somente dados fictícios. Este formulário é uma simulação local, sem gravação.'),f);return p;
+}
+function lic009Kanban(l){
+ const p=panel('Funil comercial — Kanban'),wrap=e('div');
+ wrap.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px';
+ const stages=['Novo','Em atendimento','Visita agendada','Proposta enviada','Ganho','Perdido'];
+ for(const s of stages){const col=e('section','','panel');col.style.cssText='background:#eef3f7;padding:10px;margin:0;min-width:0';
+ const rows=l.filter(x=>x.status===s);col.append(e('h3',s+' ('+rows.length+')'));
+ for(const x of rows){const c=e('article','','panel');c.style.cssText='margin:8px 0 0;padding:10px;border-left:3px solid #3e789a;overflow-wrap:anywhere';c.append(e('strong',x.nome),e('p',x.empreendimento),e('small',lic008Moeda(x.valor_potencial)));col.append(c)}
+ wrap.append(col)}p.append(wrap);
+}
+function lic009Simular(id,t,d){
+ const {l,n,eq,ganhos,abertos,total,props,im,money}=lic009Data(d);
+ const statusRows=rows=>[...rows.reduce((m,x)=>m.set(x.status||'Não informado',(m.get(x.status||'Não informado')||0)+1),new Map())].map(([nome,n])=>({nome,n}));
+ const leads=(rows=l)=>lic009Tabela('Carteira de clientes',['Cliente','Empreendimento','Origem','Etapa','Valor potencial'],rows.map(x=>[x.nome,x.empreendimento,x.origem,x.status,money(x.valor_potencial)]));
+ const equipe=()=>lic009Tabela('Equipe demonstrativa',['Profissional','Cargo','Regional','Equipe','Leads','Ganhos','Meta'],eq.map(x=>[x.nome,x.cargo,x.regional,x.equipe,x.leads_mes,x.ganhos_mes,x.meta_ganhos]));
+ const negoc=(rows=n)=>lic009Tabela('Negociações',['Empreendimento','Etapa','Situação','Proposta','Fechado'],rows.map(x=>[x.empreendimento,x.etapa,x.status,money(x.valor_proposto),money(x.valor_fechado)]));
+ const catalog=()=>lic009Tabela('Catálogo demonstrativo',['Empreendimento','Bairro','Categoria','Quartos','Área ilustrativa','Valor de referência'],im.map(x=>[x.nome,x.bairro,x.tipo,x.quartos,x.area+' m²',money(x.preco)]));
+ const rel=(x)=>button('Abrir relatório '+x,()=>lic008DesenharDemo(lic009Key('executivo',x)),'sec');
+ const labels=[['Leads',l.length],['Vendas',ganhos.length],['VGV',money(total)],['Propostas abertas',props.length]];
+ switch(id){
+ case 'leads':case 'comercial':{
+  labels.forEach(x=>metric(...x));
+  if(t==='Cadastrar lead')lic009Form('Cadastro de lead (teste)',[['Nome fictício'],['Empreendimento','text',im.map(x=>x.nome)],['Origem','text',['Site','WhatsApp','Instagram','Facebook']],['Etapa','text',['Novo','Em atendimento','Qualificado']]]);
+  else if(t==='Funil'){lic009Kanban(l);panel('Distribuição por etapa').append(barras(statusRows(l),'Sem leads.'))}
+  else if(t==='Qualificação'||t==='Temperatura'){lic009Tabela(t+' da carteira',['Cliente','Empreendimento','Valor potencial','Classificação ilustrativa','Próximo passo'],l.map((x,i)=>[x.nome,x.empreendimento,money(x.valor_potencial),['Quente','Morno','Frio'][i%3],['Confirmar interesse','Simular financiamento','Agendar retorno'][i%3]]))}
+  else if(t==='Recuperação')leads(l.filter(x=>['Perdido','Em atendimento','Novo'].includes(x.status)));
+  else if(t==='Operação da equipe'||t==='Acompanhamento e conversas'){equipe();panel('Atendimento').append(rel('Atendimento e SLA'))}
+  else if(t==='Conversões')panel('Relatório de conversão').append(rel('Funil e conversões'));
+  else if(t==='Oportunidades')leads(l.filter(x=>!['Ganho','Perdido'].includes(x.status)));
+  else leads();
+  break}
+ case 'equipes':{
+  metric('Profissionais',eq.length);metric('Ganhos',ganhos.length);metric('Regiões',new Set(eq.map(x=>x.regional).filter(Boolean)).size);
+  equipe();if(t==='Distribuição de leads'||t==='Responsabilidade')lic009Form('Simular distribuição de lead',[['Cliente fictício','text',l.map(x=>x.nome)],['Responsável','text',eq.map(x=>x.nome)],['Prioridade','text',['Normal','Urgente']]]);
+  if(t==='Desempenho'||t==='Metas')panel('Resultados por responsável').append(rel('Ranking de corretores'),rel('Gerências'));break}
+ case 'ia':{
+  metric('Carteira',l.length);metric('Assistentes','Íris e Ravi');metric('Canais de teste','4');
+  if(t==='Íris e Ravi'){lic009Tabela('Assistentes virtuais',['Assistente','Especialidade','Fluxo'],[['Íris','Atendimento comercial','Qualificação e agenda'],['Ravi','Simulação financeira','Cenários de exemplo']]);lic009Form('Simulação de atendimento',[['Nome fictício'],['Interesse','text',['Comprar','Alugar','Agendar visita']],['Renda de exemplo','number']])}
+  else if(t==='SLA')panel('Atendimento e tempo de resposta').append(rel('Atendimento e SLA'));
+  else{lic009Tabela('Conversas de exemplo',['Cliente','Canal','Etapa','Responsável'],l.slice(0,12).map((x,i)=>[x.nome,['WhatsApp','Site','Instagram','Facebook'][i%4],x.status,i%3?'Íris':'Corretor Demo '+(i%9+1)]));const p=panel('Histórico ilustrativo');p.append(e('p','Íris: Olá! Qual região você busca?'),e('p','Cliente Demo: Zona Leste, apartamento com dois quartos.'),e('p','Íris: Posso ajudar na qualificação e organizar uma visita.'))}
+  break}
+ case 'agenda':{
+  const visits=l.filter(x=>/visita/i.test(x.status||''));metric('Visitas',visits.length);metric('Compromissos',visits.length+2);
+  const rows=(t==='Publicações'?['Instagram','Facebook','YouTube'].map((x,i)=>['Publicação demo '+(i+1),x,'09:00','Agendado']):visits.map((x,i)=>[x.nome,x.empreendimento,(9+i)+':00','Agendado']));
+  lic009Tabela(t==='Publicações'?'Agenda editorial':'Agenda comercial',['Compromisso','Referência','Horário ilustrativo','Situação'],rows);
+  lic009Form('Simular agendamento',[['Título fictício'],['Data','date'],['Horário','time']]);break}
+ case 'negociacoes': labels.forEach(x=>metric(...x));negoc(t==='Fechamentos'?ganhos:t==='Propostas'?props:n);break;
+ case 'financeiro':{
+  metric('VGV fechado',money(total));metric('Comissões ilustrativas (5%)',money(total*.05));metric('Vendas',ganhos.length);
+  if(['Comissões','Repasses','Receitas','Faturamento','Faturas'].includes(t))lic009Tabela('Valores de exemplo — não são receitas reais',['Empreendimento','VGV','Comissão simulada 5%','Situação'],ganhos.map(x=>[x.empreendimento,money(x.valor_fechado),money(Number(x.valor_fechado)*.05),'Simulado']));
+  else if(['Despesas','Contas a pagar e receber'].includes(t))lic009Tabela('Lançamentos ilustrativos',['Descrição','Categoria','Valor','Situação'],[['Marketing demo','Despesa',money(420),'A pagar'],['Operação demo','Despesa',money(150),'Pago'],['Comissão demo','Receita',money(total*.05),'A receber']]);
+  else negociacoesResumo();function negociacoesResumo(){negoc();panel('Análise financeira').append(rel('Negociações e VGV'),rel('Vendas realizadas'))}break}
+ case 'imoveis':{
+  metric('Imóveis de exemplo',im.length);metric('Categorias',new Set(im.map(x=>x.tipo)).size);
+  if(['Cadastrar imóvel','Importar'].includes(t))lic009Form('Cadastro de imóvel — teste',[['Título fictício'],['Bairro'],['Categoria','text',['Novo','Usado','Aluguel']],['Preço ilustrativo','number'],['Área (m²)','number'],['Quartos','number']]);
+  else if(['Fotos','Plantas','Vídeos'].includes(t))lic009Tabela('Acervo demonstrativo — sem mídia real',['Empreendimento','Tipo de acervo','Situação de exemplo'],im.map(x=>[x.nome,t,'Revisão ilustrativa']));
+  else catalog();break}
+ case 'mercado':{
+  metric('Bairros',im.length);metric('Regionais',4);
+  catalog();panel('Inteligência territorial').append(rel('Mapa inteligente'),rel('Ranking regional'),rel('Ranking por filial'));break}
+ case 'parceiros':{
+  metric('Parceiros de exemplo',4);lic009Tabela('Construtoras e parceiros fictícios',['Parceiro','Especialidade','Status'],['Construtora Modelo A','Construtora Modelo B','Parceiro Modelo C','Imobiliária Modelo Demo'].map((x,i)=>[x,i%2?'Prontos e usados':'Lançamentos','Demonstração']));if(t==='Importações')panel('Catálogo').append(button('Abrir importação demonstrativa',()=>lic008DesenharDemo(lic009Key('imoveis','Importar'))));break}
+ case 'marketing':case 'midia':{
+  const campaigns=['Campanha Itaquera Demo','Campanha Santana Demo','Campanha Santo Amaro Demo'];
+  metric('Campanhas de exemplo',3);metric('Orçamento ilustrativo',money(30));metric('Publicações reais',0);
+  lic009Tabela('Campanhas demonstrativas',['Nome','Canal','Orçamento diário de exemplo','Status'],campaigns.map((x,i)=>[x,['Google Ads','Meta Ads','Orgânico'][i],money(i===2?0:15),['Rascunho','Aguardando aprovação','Planejada'][i]]));
+  if(['Criar campanha','Tráfego pago'].includes(t))lic009Form('Planejamento de campanha — simulação',[['Nome da campanha'],['Empreendimento','text',im.map(x=>x.nome)],['Canal','text',['Google Ads','Meta Ads','Orgânico']],['Orçamento diário (R$)','number'],['Bairro'],['Raio (km)','number'],['Início','date'],['Fim','date'],['Destino','text',['WhatsApp','Site','Formulário']]]);
+  if(t==='Acompanhamento de resultados')panel('Resultados comerciais').append(rel('Marketing e origens'));break}
+ case 'studio':{
+  metric('Vídeos de exemplo',6);metric('Aguardando revisão',2);metric('Publicações reais',0);
+  lic009Tabela('Fila da fábrica de vídeos — ilustrativa',['Roteiro','Duração','Formato','Canal','Situação'],['Apresentação do empreendimento','Localização e mobilidade','Qualificação','Família','Financiamento','Agendamento'].map((x,i)=>[x,[10,20,30][i%3]+' s','9:16',['Instagram','Facebook','YouTube'][i%3],['Rascunho','Revisão','Aprovado'][i%3]]));
+  if(t==='Criar vídeos'||t==='Criar roteiro')lic009Form('Planejar roteiro (teste)',[['Título fictício'],['Empreendimento','text',im.map(x=>x.nome)],['Duração','text',['10 segundos','20 segundos','30 segundos']],['Formato','text',['9:16','4:5']],['Tema','text',['Localização','Lazer','Financiamento']]]);
+  break}
+ case 'redes':case 'conteudo':{
+  const channels=['Facebook','Instagram','WhatsApp','YouTube','TikTok','Pinterest'];const target=channels.includes(t)?[t]:channels;
+  metric('Canais demonstrados',target.length);metric('Publicações de exemplo',target.length*3);metric('Conexões reais',0);
+  lic009Tabela(t==='Conexões'?'Conexões — simulação':'Desempenho ilustrativo',['Canal','Publicações','Alcance exemplo','Cliques exemplo','Interações exemplo','Situação'],target.map((x,i)=>[x,'3',2400+i*600,48+i*8,24+i*5,t==='Conexões'?'Não conectado':'Dados fictícios']));
+  if(id==='conteudo')panel('Conversões').append(rel('Marketing e origens'));break}
+ case 'posvenda':{
+  metric('Clientes de exemplo',ganhos.length);negoc(ganhos);
+  lic009Tabela('Acompanhamento pós-venda',['Empreendimento','Acompanhamento','Status'],ganhos.map((x,i)=>[x.empreendimento,['Documentos','Acompanhamento','Relacionamento'][i%3],'Exemplo']));break}
+ case 'juridico':case 'documentos':{
+  metric('Documentos ilustrativos',ganhos.length);metric('Assinaturas reais',0);
+  lic009Tabela(t==='LGPD'?'Governança e privacidade — exemplo':'Documentos e contratos — exemplo',['Referência','Tipo','Status'],ganhos.map((x,i)=>[x.empreendimento,['Proposta','Contrato','Termo de ciência'][i%3],'Simulado']));
+  if(t==='LGPD')panel('Controles de privacidade').append(e('p','Isolamento de empresas, consentimento, acesso por perfil e auditoria. Nenhum documento real é exibido.'));break}
+ case 'administracao':{
+  metric('Contas simuladas',eq.length);metric('Empresas de teste',1);
+  if(t==='Sites públicos')lic009Tabela('Vitrines de exemplo',['Empresa','Situação','Publicação'],[['Imobiliária Modelo Demo','Prévia ilustrativa','Bloqueada na DEMO']]);
+  else if(t==='Auditoria')lic009Tabela('Auditoria demonstrativa',['Evento','Ambiente','Resultado'],[['Login','DEMO','Validado'],['Visualização','DEMO','Permitida'],['Alteração real','Produção','Não permitida']]);
+  else if(t==='Permissões')lic009Tabela('Modelo de permissões',['Perfil','Escopo'],[['Diretoria','Indicadores consolidados'],['Superintendência','Regionais'],['Gerência','Equipes'],['Corretor','Carteira própria'],['DEMO','Navegação simulada, sem privilégio real']]);
+  else equipe();break}
+ case 'saas':{
+  metric('Tipo de licença','DEMO');metric('Validade',d.validade_dias||7);metric('Operação real','Bloqueada');
+  lic009Tabela('Licença desta demonstração',['Conta','Tipo','Vencimento','Estado'],[[d.nome,'DEMO',lic008Fmt(d.vencimento_em),'Liberada']]);
+  if(t==='Módulos'||t===REV_TAB||t==='Pacotes')lic009Tabela('Áreas disponíveis na demonstração',['Departamento','Visões','Acesso'],Object.values(lic009Modulos()).map(x=>[x.label,x.tabs.length,'Demonstração']));
+  else if(t===REV_LIMITES)lic009Tabela('Limites da demonstração',['Recurso','Regra'],[['Licença','Prazo individual'],['Cadastro de teste','Até 3 no navegador'],['Publicações reais','Não disponíveis']]);
+  break}
+ case 'integracoes':{
+  const services=['Supabase','n8n','WhatsApp','Studio','Redes sociais','Cloudflare'];
+  metric('Integrações demonstradas',services.length);metric('Operações externas',0);
+  lic009Tabela('Serviços — visão ilustrativa, não monitoramento real',['Serviço','Papel','Estado DEMO'],services.filter(s=>t==='Resumo'||s===t).map(s=>[s,({Supabase:'Banco e autenticação',n8n:'Automações',WhatsApp:'Mensageria',Studio:'Produção de conteúdo','Redes sociais':'Distribuição',Cloudflare:'Hospedagem'})[s],'Somente simulação']));break}
+ default:panel(t).append(e('p','Aqui são exibidos somente dados demonstrativos.'));
+ }
+}
+const lic009AbrirReal=open;
+open=function(id,t){if(lic008Dados?.liberada){const m=lic009Modulos()[id];if(m)lic008DesenharDemo(lic009Key(id,t||m.tabs[0]));return}return lic009AbrirReal(id,t)};
+const lic009ResumoOriginal=lic008DesenharDemo;
+lic008DesenharDemo=function(tela='Resumo'){
+ if(!lic008Dados?.liberada)return;
+ const [id,t]=lic009ValidaTela(tela),m=lic009Modulos()[id];
+ if(id==='executivo'&&t==='Resumo'){
+  lic009ResumoOriginal('Resumo');area=id;tab=t;
+  lic008TelaAtual=lic009Key(id,t);lic009Menu(id,t);lic009Tabs(id,t);
+  const p=panel('Acessos da Central DEMO'),grid=e('div','','grid');
+  for(const v of Object.values(lic009Modulos()).filter(x=>x.id!=='executivo')){
+    const c=e('article','','panel');c.style.margin='0';c.append(e('h3',v.label),e('p',v.tabs.length+' visões'),button('Abrir '+v.label,()=>lic008DesenharDemo(lic009Key(v.id,v.tabs[0])),'sec'));grid.append(c);
+  }p.append(grid);return;
+ }
+ lic008TelaAtual=lic009Key(id,t);seq++;area=id;tab=t;
+ for(const x of ['submenus','indicadores','conteudo','aviso'])$(x).replaceChildren();
+ $('titulo').textContent=m.label+' · '+t;$('breadcrumb').textContent='Demonstração / '+m.label+' / '+t;
+ $('descricao').textContent=lic008Dados.nome+' · Acesso até '+lic008Fmt(lic008Dados.vencimento_em)+' · Dados fictícios';
+ lic009Menu(id,t);lic009Tabs(id,t);
+ if(id==='executivo'&&t==='Aprovações'){aviso('Demonstração — ações reais bloqueadas.');lic009Tabela('Fila de aprovações de exemplo',['Módulo','Objeto fictício','Situação'],[['Marketing','Campanha Demo Itaquera','Aguardando revisão'],['Studio','Roteiro Demo','Em revisão'],['Imóveis','Cadastro demonstrativo','Aguardando análise']]);return}
+ if(id==='executivo'){rel002Gerencial().catch(err=>{if(lic008Dados?.liberada&&area==='executivo'&&tab===t)aviso('Relatório indisponível: '+err.message)});return}
+ aviso('Demonstração — dados fictícios e ações simuladas. A operação real não pode ser alterada.');
+ lic009Simular(id,t,lic008Dados);
+};
+const lic009BloqueioOriginal=lic008Bloquear;
+lic008Bloquear=function(motivo){$('buscaMenu').hidden=true;$('buscaMenu').value='';$('buscaMenu').oninput=menu;return lic009BloqueioOriginal(motivo)};
+/* FIM LIC009 */
+
 init();
