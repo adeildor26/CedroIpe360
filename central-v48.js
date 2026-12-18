@@ -31,7 +31,7 @@ const groups=[
   ['administracao','Administração Geral','Resumo|Usuários|Permissões|Auditoria'],
   ['equipes','Gestão de Equipes','Corretores|Resumo|Metas|Desempenho'],
   ['juridico','Jurídico e Compliance','Resumo|LGPD|Garantias|Pendências'],
-  ['saas','Planos e Licenças','Licenças|Pacotes|Módulos']
+  ['saas','Planos e Licenças','Licenças|Contas DEMO|Pacotes|Módulos']
  ]],
  ['Comercial e Atendimento',[
   ['leads','Captação de Leads','Funil|Resumo|Temperatura|Qualificação|Recuperação'],
@@ -1956,6 +1956,8 @@ async function entrar(){
  const {data,error}=await db.auth.getUser();
  if(error||!data.user)return;
  user=data.user;
+ if(await lic008EntrarDemo())return;
+ if(new URLSearchParams(location.search).get('demo')==='1'){ $('loginStatus').textContent='Acesso reservado a uma conta DEMO liberada.';return; }
 
  const r=await db.rpc('ci360_minhas_empresas');
  if(r.error||!r.data?.length){
@@ -2017,11 +2019,9 @@ async function init(){
    }
   }
 
-  if(new URLSearchParams(location.search).get('demo')==='1'){
-   iniciarLoginDemo();
-   return;
-  }
-  db=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+  const rotaDemo=new URLSearchParams(location.search).get('demo')==='1';
+  if(rotaDemo){$('login').querySelector('p').textContent='Demonstração comercial';}
+  db=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,rotaDemo?{auth:{persistSession:false,detectSessionInUrl:false,storageKey:'ci360-demo-lic008'}}:undefined);
 
   $('loginForm').onsubmit=async ev=>{
    ev.preventDefault();
@@ -2073,7 +2073,7 @@ const REV_BLOCOS=[
  ['REV011','Financeiro e comissões','financeiro',['Resumo','Comissões','Contas a pagar e receber','Faturas','Repasses'],'Validar receitas, custos, repasses e competência.'],
  ['REV012','Jurídico e contratos','documentos',['Contratos','Registro de contratos','Assinaturas'],'Validar documentos, LGPD e assinatura.'],
  ['REV013','Usuários e permissões','administracao',['Usuários','Permissões','Auditoria','Hierarquia'],'Conferir login, convite, bloqueio e escopo real.'],
- ['REV014','Pacotes e licenciamento','saas',['Licenças','Pacotes','Módulos',REV_SAAS,REV_EXTRAS],'Conferir preços, validade, liberação e cancelamento.'],
+ ['REV014','Pacotes e licenciamento','saas',['Licenças','Contas DEMO','Pacotes','Módulos',REV_SAAS,REV_EXTRAS],'Conferir preços, validade, liberação e cancelamento.'],
  ['REV015','Consumo, custos e rentabilidade','saas',[REV_LIMITES],'Limites de uso e medição de consumo ainda não homologados.'],
  ['REV016','Tecnologia e automações','integracoes',['Resumo','Supabase','n8n','WhatsApp','Studio','Redes sociais','Cloudflare'],'Conferir telemetria e saúde dos serviços.'],
  ['REV017','Segurança e backups','juridico',['LGPD','Pendências'],'Validar RLS, isolamento, logs, backups e restauração.'],
@@ -2181,7 +2181,7 @@ function revMenu(){
 
  }
  if(revAdmin())group(nav,'saas-destaque','Gestão da Plataforma SaaS',d=>{
- for(const [t,label] of [[REV_TAB,'Revisão integral — 18 áreas'],[REV_SAAS,'Empresas e acessos'],['Licenças','Liberação de acesso e licenças'],['Pacotes','Pacotes comerciais'],['Módulos','Preços dos módulos'],[REV_EXTRAS,'Módulos avulsos e cortesias'],[REV_LIMITES,'Limites e consumo']])add(d,'saas',t,label,'plataforma saas');
+ for(const [t,label] of [[REV_TAB,'Revisão integral — 18 áreas'],[REV_SAAS,'Empresas e acessos'],['Licenças','Licenças comerciais'],['Contas DEMO','Contas DEMO'],['Pacotes','Pacotes comerciais'],['Módulos','Preços dos módulos'],[REV_EXTRAS,'Módulos avulsos e cortesias'],[REV_LIMITES,'Limites e consumo']])add(d,'saas',t,label,'plataforma saas');
  },true);
  group(nav,'executivo','Relatórios Gerenciais',d=>{for(const t of revTabs('executivo').filter(t=>t!=='Resumo'))add(d,'executivo',t,t,'executivo relatórios gerenciais');},area==='executivo');
  for(const [title,items] of groups)group(nav,'g:'+title,title,d=>{
@@ -2202,10 +2202,10 @@ async function revPlataforma(){
  const real=new Map((data.empresas||[]).map(x=>[x.id,x]));const nomePlano=id=>plans.find(x=>x.id===id)?.nome||'Sem pacote';const dinheiro=v=>v==null?'A definir':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  const dataFim=x=>x?new Date(x).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Sem prazo';
  metric('Empresas',emps.length);metric('Pacotes ativos',plans.filter(x=>x.ativo).length);metric('Módulos cadastrados',mods.length);metric('Pacotes sem preço',plans.filter(x=>x.preco==null).length);
- const nav=e('div','','actions');for(const t of ['Licenças','Pacotes','Módulos',REV_SAAS,REV_EXTRAS,REV_LIMITES,REV_TAB])if(t!==view)revLink(nav,'saas',t);p.append(nav);
+ const nav=e('div','','actions');for(const t of ['Licenças','Contas DEMO','Pacotes','Módulos',REV_SAAS,REV_EXTRAS,REV_LIMITES,REV_TAB])if(t!==view)revLink(nav,'saas',t);p.append(nav);
  if(view===REV_LIMITES){p.append(e('p','Configuração real dos pacotes. Limite ausente não significa uso ilimitado. Medição de consumo e aplicação das quotas não estão homologadas.'));revTabela(p,['Pacote','Limites cadastrados','Situação'],limites.map(x=>[x.nome,JSON.stringify(x.limites||{}),Object.keys(x.limites||{}).length?'Configuração existente — verificar aplicação':'Não definidos']));return;}
  if(view===REV_SAAS){revTabela(p,['Empresa','Situação','Pacote','Licença','Validade','Usuários ativos','Usuários inativos','Módulos efetivos','Mensalidade'],emps.map(x=>{const r=real.get(x.id)||{},a=x.assinatura||{};return [x.nome,r.status,x.plataforma?'Matriz':nomePlano(a.plano_id),x.plataforma?'Matriz':a.status||'Sem licença',dataFim(a.fim),r.usuarios_ativos,r.usuarios_inativos,r.modulos_efetivos,x.plataforma?'Sem cobrança':dinheiro(a.preco)];}));p.append(e('p','Contagem de vínculos ativos, não confirmação de login. Criação de usuários, bloqueio de conta, limites e cobrança precisam de homologação própria.'));return;}
- if(view==='Licenças')p.append(button('Cadastrar conta DEMO',cadastroLicencaDemo,'ok'));
+ if(view==='Licenças')p.append(button('Contas DEMO',()=>open('saas','Contas DEMO'),'ok'));
  const emp=select([['','Selecione a empresa'],...emps.filter(x=>!x.plataforma).map(x=>[x.id,x.nome])]);field(p,'Empresa',emp);const body=e('div');p.append(body);let busy=false;
  function draw(){body.replaceChildren();const x=emps.find(y=>y.id===emp.value);if(!x||x.plataforma)return;const a=x.assinatura||{},r=real.get(x.id)||{};body.append(e('p','Situação cadastral: '+(r.status||'—')+' | Módulos efetivos: '+(r.modulos_efetivos??'—')));
  const form=e('div','','panel');body.append(form);
@@ -2580,81 +2580,9 @@ render=function(){
 };
 
 
-function cadastroLicencaDemo(){
- if(!revAdmin())return;
- const dialog=document.createElement('dialog'),form=document.createElement('form');
- const email=e('input'),label=e('label','E-mail de login ');
- email.type='email';email.required=true;label.append(email);
- const criar=e('button','Gerar credencial');criar.type='submit';
- const fechar=e('button','Fechar');fechar.type='button';fechar.onclick=()=>dialog.close();
- const saida=e('p','7 dias a partir do primeiro login');saida.setAttribute('role','status');
- const dados=e('textarea');dados.readOnly=true;dados.hidden=true;dados.rows=5;
- form.append(label,criar,fechar,saida,dados);
- dialog.append(e('h2','Cadastrar conta DEMO'),form);
- dialog.addEventListener('close',()=>dialog.remove(),{once:true});
- form.onsubmit=async ev=>{
-  ev.preventDefault();criar.disabled=true;saida.textContent='Gerando acesso…';dados.hidden=true;
-  try{
-   const {data,error}=await db.rpc('ci360_emitir_licenca_demo',{p_email:email.value});
-   if(error||!data?.senha)throw Error(error?.message||'Falha ao emitir a licença.');
-   dados.value=[location.origin+'/central-v48?demo=1','Login: '+data.email,'Senha: '+data.senha,'Validade: 7 dias a partir do primeiro login'].join('\n');
-   dados.hidden=false;dados.focus();dados.select();
-   saida.textContent='Credencial gerada. Copie os dados para enviar ao interessado.';
-  }catch(err){saida.textContent=err.message}
-  finally{criar.disabled=false}
- };
- document.body.append(dialog);dialog.showModal();
-}
-
-function iniciarLoginDemo(){
- const cliente=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{
-  auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'ci360-demonstracao-anonima'}
- });
- $('login').querySelector('p').textContent='Demonstração comercial';
- $('login').querySelector('a')?.remove();
- $('loginForm').onsubmit=async ev=>{
-  ev.preventDefault();
-  const submit=$('loginForm').querySelector('button');
-  submit.disabled=true;
-  $('loginStatus').textContent='Validando acesso…';
-  const email=$('email').value.trim().toLowerCase(),senha=$('senha').value;
-  try{
-   const {data,error}=await cliente.rpc('ci360_entrar_demonstracao',{p_email:email,p_senha:senha});
-   if(error||!data?.expira_em)throw Error('Acesso inválido, temporariamente bloqueado ou vencido.');
-   const restante=Date.parse(data.expira_em)-Date.now();
-   if(!Number.isFinite(restante)||restante<=0)throw Error('O prazo da demonstração terminou.');
-   $('senha').value='';
-   T='7bb36f3a-ccc9-4fe9-a65c-2607d8ce17cb';
-   EMPRESA='CedroIpê 360 — Demonstração';
-   user={id:email,app_metadata:{ci360_demo_empresa:T}};
-   CARGO='';
-   MODS=new Set(['reports_dashboard']);
-   authorized=true;
-   area='executivo';tab='Resumo';
-   $('login').hidden=true;$('app').hidden=false;
-   $('app').querySelector('header b').textContent=EMPRESA;
-   $('app').querySelector('header small').textContent='Acesso temporário';
-   $('sidebar').querySelector('a')?.remove();
-   menu=()=>{
-    $('menu').replaceChildren();
-    for(const t of ['Resumo','Mapa inteligente','Vendas realizadas','Ranking por filial'])revLink($('menu'),'executivo',t);
-   };
-   menu();
-   $('buscaMenu').hidden=true;
-   $('toggleMenu').onclick=()=>$('app').classList.toggle('collapsed');
-   $('refresh').onclick=render;
-   $('logout').onclick=()=>location.reload();
-   instalarRascunhosDemo();
-   render();
-   setTimeout(()=>location.reload(),restante);
-  }catch(err){$('loginStatus').textContent=err.message}
-  finally{submit.disabled=false}
- };
-}
-
 function instalarRascunhosDemo(){
  const demoId='7bb36f3a-ccc9-4fe9-a65c-2607d8ce17cb';
- if(T!==demoId||user.app_metadata?.ci360_demo_empresa!==demoId||$('btnRascunhosDemo'))return;
+ if(!lic008Dados?.liberada||T!==demoId||$('btnRascunhosDemo'))return;
  const abrir=button('Cadastros de teste',abrirRascunhosDemo,'sec');
  abrir.id='btnRascunhosDemo';
  const cores=button('Cores da demonstração',abrirCoresDemo,'sec');
@@ -2826,7 +2754,6 @@ function abrirCoresDemo(){
  dialog.showModal();
 }
 
-init();
 
 async function abrirTemaVitrine(){
  const dialog=document.createElement('dialog');
@@ -2882,3 +2809,121 @@ async function abrirTemaVitrine(){
   finally{salvar.disabled=false}
  };
 }
+
+/* LIC008 - licencas reais, Auth existente, DEMO isolada */
+let lic008Dados=null,lic008Timer=null,lic008Busy=false,lic008TelaAtual='Resumo';
+const lic008Fmt=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'—';
+const lic008Moeda=x=>Number(x||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+async function lic008Rpc(p_acao,p_email=null,p_nome=null,p_dias=7){
+ const r=await db.rpc('ci360_lic008_contas',{p_acao,p_email,p_nome,p_dias});
+ if(r.error)throw new Error(r.error.message);
+ if(!Array.isArray(r.data))throw new Error('Resposta de licencas invalida.');
+ return r.data;
+}
+async function lic008TelaContas(){
+ if(!revAdmin())return aviso('Acesso exclusivo da administracao.');
+ const atual=++seq;
+ for(const id of ['submenus','indicadores','conteudo','aviso'])$(id).replaceChildren();
+ $('titulo').textContent='Contas DEMO';$('breadcrumb').textContent='Planos e Licenças / Contas DEMO';
+ $('descricao').textContent='Vincule usuários já cadastrados no Supabase Auth.';
+ for(const t of revTabs('saas'))revLink($('submenus'),'saas',t);
+ const p=panel('Cadastrar conta DEMO');
+ const form=e('form'),grid=e('div','','grid');
+ const nome=e('input');nome.required=true;nome.maxLength=100;nome.placeholder='Nome do interessado';
+ const email=e('input');email.type='email';email.required=true;email.placeholder='E-mail cadastrado no Auth';
+ const dias=e('input');dias.type='number';dias.min='1';dias.max='365';dias.value='7';dias.required=true;
+ field(grid,'Nome do usuário',nome);field(grid,'E-mail existente',email);field(grid,'Validade (dias)',dias);
+ const submit=e('button','Vincular conta DEMO','btn-ok');submit.type='submit';
+ const msg=e('p','','muted');msg.setAttribute('role','status');
+ form.append(grid,submit,msg);p.append(form,e('p','A senha existente é mantida. O prazo começa no primeiro acesso demonstrativo.','muted'));
+ const lista=panel('Licenças demonstrativas');const busca=e('input');busca.placeholder='Pesquisar nome ou e-mail';busca.setAttribute('aria-label','Pesquisar contas DEMO');
+ const filtro=select([['','Todos os status'],['Aguardando primeiro acesso','Aguardando acesso'],['Ativa','Ativa'],['Vencida','Vencida'],['Bloqueada','Bloqueada']]);
+ filtro.setAttribute('aria-label','Status da licença');
+ const filtros=e('div','','grid');filtros.append(busca,filtro);const tabela=e('div');lista.append(filtros,tabela);
+ let rows=[];
+ const vivo=()=>revAdmin()&&seq===atual&&p.isConnected;
+ function desenhar(){
+  if(!vivo())return;
+  tabela.replaceChildren();$('indicadores').replaceChildren();
+  metric('Contas DEMO',rows.length);metric('Ativas',rows.filter(x=>x.status==='Ativa').length);
+  metric('Aguardando acesso',rows.filter(x=>x.status==='Aguardando primeiro acesso').length);
+  metric('Vencidas / bloqueadas',rows.filter(x=>['Vencida','Bloqueada'].includes(x.status)).length);
+  const q=busca.value.toLocaleLowerCase('pt-BR');
+  revTabela(tabela,['Nome','E-mail','Tipo','Dias','Primeiro acesso','Vencimento','Status','Ações'],rows.filter(x=>(!filtro.value||x.status===filtro.value)&&[x.nome,x.email].join(' ').toLocaleLowerCase('pt-BR').includes(q)).map(x=>{
+   const a=e('div','','actions');
+   const prazo=e('input');prazo.type='number';prazo.min='1';prazo.max='365';prazo.value=String(x.validade_dias||7);prazo.style.width='80px';prazo.setAttribute('aria-label','Dias para renovar '+x.email);
+   a.append(prazo,button('Renovar',()=>{if(prazo.reportValidity())acao('renovar',x.email,null,Number(prazo.value))},'sec'));
+   if(x.status!=='Bloqueada')a.append(button('Bloquear',()=>acao('bloquear',x.email),'perigo'));
+   a.append(button('Copiar link',async()=>{try{await navigator.clipboard.writeText('https://cedroipeimoveis.pages.dev/central-v48?demo=1');msg.textContent='Link de acesso copiado.'}catch{msg.textContent='https://cedroipeimoveis.pages.dev/central-v48?demo=1'}},'sec'));
+   return [x.nome,x.email,'DEMO',x.validade_dias,lic008Fmt(x.primeiro_acesso_em),lic008Fmt(x.vencimento_em),x.status,a];
+  }));
+ }
+ async function acao(a,mail,n=null,d=7){
+  if(lic008Busy||!vivo())return;lic008Busy=true;submit.disabled=true;msg.textContent='Salvando...';
+  try{rows=await lic008Rpc(a,mail,n,d);if(vivo()){msg.textContent='Alteração confirmada no banco.';desenhar();if(a==='vincular')form.reset()}}
+  catch(err){if(vivo())msg.textContent=err.message}
+  finally{lic008Busy=false;submit.disabled=false}
+ }
+ form.onsubmit=ev=>{ev.preventDefault();if(form.reportValidity())acao('vincular',email.value,nome.value.trim(),Number(dias.value))};
+ busca.oninput=desenhar;filtro.onchange=desenhar;
+ try{rows=await lic008Rpc('listar');desenhar()}catch(err){if(vivo())msg.textContent=err.message}
+}
+function lic008DesenharDemo(tela='Resumo'){
+ if(!lic008Dados?.liberada)return;
+ lic008TelaAtual=tela;seq++;
+ const d=lic008Dados,l=d.leads||[],n=d.negocios||[],eq=d.equipe||[];
+ for(const id of ['submenus','indicadores','conteudo','aviso'])$(id).replaceChildren();
+ $('titulo').textContent=tela==='Resumo'?'Painel Executivo DEMO':tela;
+ $('breadcrumb').textContent='Demonstração / '+tela;
+ $('descricao').textContent=d.nome+' · Acesso até '+lic008Fmt(d.vencimento_em)+' · Dados fictícios';
+ const tabs=['Resumo','Carteira de leads','Funil','Financeiro','Equipes e rankings','Mapa inteligente'];
+ const nav=$('menu');nav.replaceChildren();
+ for(const t of tabs){for(const host of [nav,$('submenus')]){
+  const b=button(t,()=>lic008DesenharDemo(t),'sec');if(t===tela)b.classList.add('active');host.append(b)
+ }}
+ if(tela==='Mapa inteligente'){area='executivo';tab='Mapa inteligente';rel002Gerencial().catch(err=>aviso('Mapa indisponível: '+err.message));return;}
+ const ganhos=n.filter(x=>x.status==='ganha'),vgv=ganhos.reduce((a,x)=>a+Number(x.valor_fechado||0),0);
+ metric('Leads',l.length);metric('Vendas',ganhos.length);metric('VGV fechado',lic008Moeda(vgv));metric('Negócios em andamento',n.filter(x=>x.status==='aberta').length);
+ const contar=k=>[...l.reduce((m,x)=>{const v=x[k]||'Não informado';m.set(v,(m.get(v)||0)+1);return m},new Map())].map(([nome,n])=>({nome,n}));
+ if(tela==='Resumo'||tela==='Funil'){panel('Funil por etapa').append(barras(contar('status'),'Sem leads.'));panel('Origem dos leads').append(barras(contar('origem'),'Sem registros.'))}
+ if(tela==='Resumo'||tela==='Financeiro')revTabela(panel('Negociações fictícias'),['Empreendimento','Etapa','Status','Proposta','Fechado'],n.map(x=>[x.empreendimento,x.etapa,x.status,lic008Moeda(x.valor_proposto),lic008Moeda(x.valor_fechado)]));
+ if(tela==='Carteira de leads'||tela==='Funil')revTabela(panel('Carteira demonstrativa'),['Nome','Empreendimento','Origem','Etapa','Valor potencial'],l.map(x=>[x.nome,x.empreendimento,x.origem,x.status,lic008Moeda(x.valor_potencial)]));
+ if(tela==='Equipes e rankings')revTabela(panel('Modelo de hierarquia demonstrativa'),['Nome','Cargo','Regional','Equipe','Leads','Ganhos','Meta de ganhos'],[...eq].sort((a,b)=>b.ganhos_mes-a.ganhos_mes).map(x=>[x.nome,x.cargo,x.regional,x.equipe,x.leads_mes,x.ganhos_mes,x.meta_ganhos]));
+}
+function lic008Bloquear(motivo){
+ lic008Dados=null;clearInterval(lic008Timer);authorized=false;
+ for(const id of ['submenus','indicadores','conteudo','aviso','menu'])$(id).replaceChildren();
+ $('app').hidden=true;$('login').hidden=false;$('loginStatus').textContent=motivo;
+ for(const id of ['btnRascunhosDemo','btnCoresDemo','ci360EstiloDemo'])$(id)?.remove();
+ for(const d of document.querySelectorAll('dialog[open]'))d.close();
+}
+async function lic008AtualizarDemo(){
+ const r=await db.rpc('ci360_lic008_acesso');
+ if(r.error||!r.data?.liberada){lic008Bloquear(r.data?.motivo||'Não foi possível validar a licença DEMO.');return}
+ lic008Dados=r.data;
+}
+async function lic008EntrarDemo(){
+ const r=await db.rpc('ci360_lic008_acesso');
+ if(r.error)return false; // fluxo antigo continua recusando vínculos DEMO inativos
+ if(!r.data?.demo)return false;
+ if(!r.data.liberada){lic008Bloquear(r.data.motivo||'Licença indisponível.');return true}
+ lic008Dados=r.data;T='7bb36f3a-ccc9-4fe9-a65c-2607d8ce17cb';EMPRESA='Imobiliária Modelo Demo';CARGO='atendimento';
+ ADMIN_PLATAFORMA=false;MODS=new Set();authorized=true;
+ $('login').hidden=true;$('app').hidden=false;
+ document.querySelector('header b').textContent=EMPRESA;
+ document.querySelector('header small').textContent='Demonstração · somente leitura';
+ $('buscaMenu').hidden=true;
+ for(const a of $('sidebar').querySelectorAll('a'))a.hidden=true;
+ instalarRascunhosDemo();lic008DesenharDemo();
+ $('refresh').onclick=async()=>{await lic008AtualizarDemo();if(lic008Dados)lic008DesenharDemo(lic008TelaAtual)};
+ clearInterval(lic008Timer);lic008Timer=setInterval(()=>lic008AtualizarDemo().catch(()=>lic008Bloquear('Sessão indisponível.')),15000);
+ return true;
+}
+const lic008RenderAnterior=render;
+render=function(){
+ if(lic008Dados?.liberada)return lic008DesenharDemo(lic008TelaAtual);
+ if(area==='saas'&&tab==='Contas DEMO')return lic008TelaContas();
+ return lic008RenderAnterior();
+};
+/* FIM LIC008 */
+init();
