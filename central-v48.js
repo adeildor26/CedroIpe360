@@ -5,7 +5,7 @@ import {createClient} from
 let T=null,EMPRESA='',CARGO='';
 // V104: módulos contratados. Cada área do menu depende de um módulo; 'plataforma' = só a administração da CedroIpê
 const PLATAFORMA_ID='b3e02226-6602-4775-8d7a-6155b2c0f993';
-let MODS=new Set(),ADMIN_PLATAFORMA=false;
+let MODS=new Set(),ADMIN_PLATAFORMA=false,ADM_PLAT_GERAL=false;
 const AREA_MOD={administracao:'users_permissions',equipes:'users_permissions',juridico:'documents_contracts',saas:'plataforma',
  leads:'leads_pipeline',ia:'ai_assistant',comercial:'leads_pipeline',agenda:'tasks_calendar',negociacoes:'real_estate_operations',
  marketing:'digital_presence',studio:'digital_presence',redes:'digital_presence',conteudo:'reports_dashboard',
@@ -17,11 +17,11 @@ const CARGO_AREAS={
  gerente:['executivo','equipes','leads','comercial','agenda','negociacoes','ia','conteudo','imoveis'],
  corretor:['executivo','leads','agenda','imoveis']};
 const NOME_CARGO={administrador:'Administração',diretoria:'Diretoria',superintendencia:'Superintendência',gerente:'Gerência',corretor:'Corretor'};
-const liberada=id=>{if(CARGO_AREAS[CARGO]&&!CARGO_AREAS[CARGO].includes(id))return false;if(id==='executivo')return MODS.has('reports_dashboard')||MODS.has('leads_pipeline');const m=AREA_MOD[id];if(!m)return true;if(m==='plataforma')return ADMIN_PLATAFORMA;return MODS.has(m)};
+const liberada=id=>{if(id==='mapas')return revAdmin();if(CARGO_AREAS[CARGO]&&!CARGO_AREAS[CARGO].includes(id))return false;if(id==='executivo')return MODS.has('reports_dashboard')||MODS.has('leads_pipeline');const m=AREA_MOD[id];if(!m)return true;if(m==='plataforma')return ADMIN_PLATAFORMA;return MODS.has(m)};
 const Q='ci360_v48_homologacao';
 const $=id=>document.getElementById(id);
 const cfg=window.CONFIG||{};
-let db,user,area='executivo',tab='Resumo';
+let db,user,area='executivo',tab='Visão geral';
 let catalog=[],fila=[],counts={},queueOK=false;
 let catalogOK=false,authorized=false;
 let seq=0; // evita que uma tela antiga desenhe por cima da atual
@@ -55,7 +55,8 @@ const groups=[
   ['financeiro','Financeiro e Comissões','Resumo|Receitas|Despesas|Comissões|Faturamento']
  ]],
  ['Tecnologia',[
-  ['integracoes','Central de Integrações','Resumo|Supabase|n8n|WhatsApp|Studio|Redes sociais|Cloudflare']
+  ['integracoes','Central de Integrações','Resumo|Supabase|n8n|Docker|WhatsApp|Studio|Redes sociais|Cloudflare'],
+  ['mapas','Mapas oficiais','Áreas|Telas e formulários|Automações|Infraestrutura|Manutenção']
  ]]
 ];
 
@@ -129,7 +130,7 @@ function menu(){
 
 function open(id,t){
  if(!liberada(id)){aviso('Este módulo não está contratado para '+EMPRESA+'.');return}
- area=id;tab=t||areas[id][2].split('|')[0];menu();render();
+ area=id;tab=t||areas[id][2].split('|')[0];marcarMenu('recentes');menu();render();
 }
 
 let MEUS_IMOVEIS=null;
@@ -268,6 +269,501 @@ function select(items){
  return s;
 }
 
+// CedroIpê · Planejamento de mídia
+const adsReturn=location.hash.startsWith('#ads_state=')?new URLSearchParams(location.hash.slice(1)):null;
+if(adsReturn)history.replaceState(null,'',location.pathname);
+let adsMessage='';
+async function contasAds(body){
+ const {data,error}=await db.functions.invoke('ci360-ads-contas',{body:{empresa:T,...body}});
+ if(error||data?.erro||!data)throw Error(data?.erro||'Não foi possível verificar a conexão. Entre novamente no CRM.');
+ return data;
+}
+// V244: sites públicos das 4 empresas (botão no topo para a administração da CedroIpê, em qualquer empresa escolhida)
+const SITES_PUBLICOS=[
+ ['CedroIpê Imóveis','https://cedroipeimoveis.pages.dev/','Catálogo completo · todas as construtoras'],
+ ['Madami','https://madami-kazzas.pages.dev/','Kazzas'],
+ ['Plano&GO','https://planoego.pages.dev/','Plano&Plano · David Galante'],
+ ['Eduardo Miguel','https://eduardo-miguel.pages.dev/','Site do Eduardo Miguel']
+];
+function cardsSites(host){
+ const label=e('label','Filtrar empresa'),sel=e('select'),cards=e('div');
+ sel.add(new Option('Todas as 4 empresas',''));for(const [n] of SITES_PUBLICOS)sel.add(new Option(n,n));
+ sel.style.cssText='display:block;margin:6px 0 0;padding:10px;font-size:15px;min-width:240px';
+ label.style.cssText='display:block;font-weight:700';label.append(sel);host.append(label,cards);
+ cards.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:16px';
+ const btn=(t,url,cor)=>{const a=e('a',t);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='background:'+cor+';color:#fff;display:inline-block;text-decoration:none;border-radius:8px;padding:10px 12px;font-weight:650;margin:4px 6px 0 0';return a};
+ function draw(){cards.replaceChildren();for(const [n,url,info] of SITES_PUBLICOS){
+  if(sel.value&&sel.value!==n)continue;
+  const c=e('section','','panel');c.style.margin='0';
+  const host=e('p',new URL(url).hostname);host.style.cssText='overflow-wrap:anywhere;color:#456;font-size:13px';
+  const v=Date.now();
+  c.append(e('h3',n),e('p',info),host,btn('Abrir site ↗',url+'?v='+v,'#135944'),btn('Central ↗',url+'central-v48?v='+v,'#092b45'));cards.append(c)
+ }}
+ sel.onchange=draw;draw();
+}
+function sitesPublicos(){const p=panel('Sites públicos');cardsSites(p)}
+function abrirSitesPublicos(){
+ document.getElementById('ciSitesBox')?.remove();
+ const box=e('div');box.id='ciSitesBox';box.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,15,35,.55);display:flex;align-items:flex-start;justify-content:center;padding:40px 14px;overflow:auto';
+ const card=e('div');card.style.cssText='background:#fff;color:#172b3b;border-radius:14px;max-width:1100px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.35)';
+ const fechar=e('button','Fechar ✕');fechar.style.cssText='float:right';fechar.onclick=()=>box.remove();
+ card.append(fechar,e('h2','🌐 Sites públicos'));cardsSites(card);box.append(card);
+ box.onclick=ev=>{if(ev.target===box)box.remove()};document.body.append(box);
+}
+function resumoRitmo(r){
+ const alt=r.ritmo==='alternado',dias=Math.ceil(((Date.parse(r.data_fim)-Date.parse(r.data_inicio))/86400000+1)/(alt?2:1));
+ return (alt?'Dia sim, dia não':'Todos os dias')+' · '+dias+' dias ativos · Projeção '+(dias*Number(r.orcamento_diario_total)).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+}
+function painelVerbas(parent){
+ const el=e('div');el.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:14px 0';parent.append(el);
+ return (dia,mes,previsto=0)=>{
+ el.replaceChildren();const br=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ for(const [label,v,lim,fg,bg] of [['VERBA DIÁRIA',dia,30,'#114a94','#e7f1ff'],['VERBA MENSAL',mes,900,'#612897','#f4ebff']]){
+ const bad=v>lim||(lim===900&&previsto>mes),c=e('div'),amount=e('strong',br(v));
+ c.style.cssText='padding:16px;border-radius:12px;border-left:5px solid;line-height:1.5;background:'+(bad?'#fff1ef':bg)+';color:'+(bad?'#a01f15':fg);
+ amount.style.cssText='display:block;font-size:clamp(24px,2vw,32px);color:inherit;font-weight:800';
+ c.append(e('b',label),amount,e('div','Teto do CRM · '+br(lim)));
+ if(bad)c.append(e('b','Acima do limite · ajuste necessário'));
+ else if(v===lim)c.append(e('b','No limite'));
+ if(lim===900&&previsto)c.append(e('div','Maior mês previsto · '+br(previsto)));
+ el.append(c)
+ }
+ };
+}
+function acessoMidia(){return T===PLATAFORMA_ID&&CARGO==='gerente'?'midia':'marketing'}
+async function aprovacoesAds(){
+ const p=panel('Aprovação de campanhas pagas'),status=e('p','Consultando permissões…');p.append(status);
+ const api=async r=>{const {data,error}=await r;if(error)throw error;return data};
+ const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ try{
+ const perm=await api(db.rpc('ci360_ads_permissoes',{p_empresa:T}));
+ if(!p.isConnected)return;
+ status.textContent=(perm.pode_aprovar?(CARGO==='gerente'?'Gerente autorizado':'Superintendência de campanhas'):'Acompanhamento')+' · '+EMPRESA;
+ status.style.cssText='background:#e7f4ef;color:#164b40;border-radius:8px;padding:12px;font-weight:bold';
+ p.append(e('p','Toda campanha paga precisa da decisão de outra pessoa autorizada. Aprovar libera o plano internamente. Não cria anúncios no Google ou na Meta, não publica e não inicia cobrança.'));
+ const bar=e('div','','actions');bar.append(button('Planejar campanha',()=>open(acessoMidia(),'Tráfego pago')),button('Atualizar fila',()=>render(),'sec'));p.append(bar);
+ if(perm.cargo==='administrador'){ /* V150h: vale para todas as empresas */
+ const admin=e('section','','panel');admin.append(e('h3','Quem pode aprovar'),e('p','A Superintendência já pode decidir. Autorize um gerente ou outro administrador desta empresa. Quem cria a campanha nunca aprova a própria.'));
+ const members=await api(db.rpc('ci360_ads_gestores',{p_empresa:T}));
+ for(const u of members){
+ const line=e('div','','actions');line.style.cssText='align-items:center;padding:10px 0;border-top:1px solid #dbe4ef';
+ line.append(e('b',u.nome+' · '+({gerente:'Gerência',administrador:'Administração',superintendencia:'Superintendência'}[u.cargo]||u.cargo)+(u.eu?' (você)':'')+(u.permitido?' · Aprovador':' · Sem aprovação')));
+ if(['gerente','administrador'].includes(u.cargo)&&!u.eu){
+ const x=button(u.permitido?'Retirar permissão':'Permitir aprovação',async()=>{
+ if(!confirm((u.permitido?'Retirar de ':'Conceder a ')+u.nome+' a permissão para aprovar campanhas de outras pessoas?'))return;
+ x.disabled=true;try{await api(db.rpc('ci360_ads_gestores',{p_empresa:T,p_membro:u.id,p_permitir:!u.permitido}));render()}catch(err){aviso(err.message);x.disabled=false}
+ },'sec');line.append(x)
+ }
+ admin.append(line)
+ }
+ p.append(admin);
+ }
+ const queue=await api(db.from('ci360_ads_campanhas').select('*').eq('imobiliaria_id',T).eq('status','aguardando_aprovacao').order('solicitado_em'));
+ if(!p.isConnected)return;
+ p.append(e('h3','Aguardando decisão · '+queue.length));
+ if(!queue.length)p.append(e('p','Nenhum plano aguarda aprovação. Em Tráfego pago, salve um rascunho e escolha Enviar para aprovação interna.'));
+ for(const r of queue){
+ const d=e('section','','panel'),item=catalog.find(i=>String(i.id)===r.imovel_id);
+ d.append(e('h3',r.nome),e('b',money(r.orcamento_diario_total)+'/dia · '+money(r.limite_mensal_total)+'/mês'),e('p',r.data_inicio+' a '+r.data_fim+' · '+r.objetivo+' · '+(item?.titulo||r.tipo_imovel)+' · '+r.categoria_imovel+' · '+r.finalidade),
+ e('p',r.endereco+' · '+r.bairro+' · '+r.cidade+'/'+r.uf+' · '+r.regiao+' · '+r.raio_km+' km'),
+ e('p','Público '+r.estrategia_publico+' · Idade de referência '+r.faixa_etaria_referencia+' · '+r.interesses.join(', ')),
+ e('p','Google '+money(r.orcamento_google_diario)+'/dia · '+money(r.limite_google_mensal)+'/mês · Meta '+money(r.orcamento_meta_diario)+'/dia · '+money(r.limite_meta_mensal)+'/mês · '+r.posicionamentos_meta.join(', ')));
+ if(r.plataformas.includes('google_ads'))d.append(e('p','CPC planejado '+money(r.cpc_planejado)+' · Revisão sem conversão '+money(r.revisao_sem_conversao)),e('p','Buscas: '+r.palavras_chave.join(', ')),e('p','Negativas: '+(r.palavras_negativas.join(', ')||'Nenhuma')));
+ for(const [label,url] of [['Peça',r.criativo_url],['Destino',r.destino_url||r.whatsapp]]){
+ const row=e('p',label+' · ');row.style.overflowWrap='anywhere';
+ if(/^https:\/\//i.test(url)){const a=e('a',url);a.href=url;a.rel='noopener noreferrer';a.target='_blank';row.append(a)}else row.append(url||'Não informado');d.append(row)
+ }
+ d.append(e('p',resumoRitmo(r)));painelVerbas(d)(r.orcamento_diario_total,r.limite_mensal_total);p.append(d);
+ if(r.criado_por===user.id&&!ADM_PLAT_GERAL){d.append(e('b','Você criou este plano. Outra pessoa autorizada precisa decidir.'));continue}
+ if(r.criado_por===user.id)d.append(e('p','Você criou este plano. Como administrador da plataforma, pode aprovar mesmo assim: fica registrado como autoaprovação.','warn')); /* V150l */
+ if(!perm.pode_aprovar&&!ADM_PLAT_GERAL){d.append(e('p','Somente a Superintendência ou um gerente autorizado pode decidir.'));continue}
+ const why=e('textarea'),answer=e('p'),acts=e('div','','actions');why.placeholder='Motivo para devolver o plano (mínimo de 5 caracteres)';why.setAttribute('aria-label','Motivo da devolução');why.maxLength=800;
+ async function decide(ok){
+ if(!ok&&why.value.trim().length<5){answer.textContent='Explique o que precisa ser corrigido.';why.focus();return}
+ if(!confirm((ok?'Aprovar internamente ':'Devolver para revisão ')+r.nome+'? Nenhum anúncio será publicado.'))return;
+ acts.inert=true;try{await api(db.rpc('ci360_ads_decidir_aprovacao',{p_campanha:r.id,p_aprovada:ok,p_justificativa:ok?null:why.value.trim()}));
+ /* V150j: aprovou → envia sozinha para a Meta (sempre PAUSADA). Se não der, fica o botão "Publicar na Meta" em Tráfego pago */
+ if(ok&&r.plataformas.includes('meta_ads')&&CARGO==='administrador'){answer.textContent='Aprovada. Enviando para a Meta (pausada)…';
+  try{const x=await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id});aviso(x.parcial?'Aprovada. Campanha e conjunto criados na Meta (pausados); falta o anúncio: '+x.motivo+' Termine na lista abaixo com um post da Página.':'Aprovada e criada na Meta (pausada) · campanha '+x.campanha+'. Ative no Gerenciador de Anúncios.')}
+  catch(err){aviso('Aprovada. Envio automático para a Meta não concluído: '+err.message+' Use "Publicar na Meta" em Tráfego pago.')}}
+ render()}catch(err){answer.textContent=err.message;acts.inert=false}
+ }
+ acts.append(button('Aprovar plano',()=>decide(true),'ok'),button('Devolver para revisão',()=>decide(false),'sec'));d.append(why,acts,answer)
+ }
+ // V150k: todas as campanhas pagas da empresa num só lugar, com a ação de cada etapa
+ const todas=await api(db.from('ci360_ads_campanhas').select('id,nome,status,criado_por,plataformas,orcamento_meta_diario,orcamento_google_diario,data_inicio,data_fim,id_externo_meta,resultado_integracao').eq('imobiliaria_id',T).order('atualizado_em',{ascending:false}).limit(50));
+ if(!p.isConnected)return;
+ const ST={rascunho:'Rascunho',aguardando_aprovacao:'Aguardando aprovação',aprovada:'Aprovada',reprovada:'Devolvida para ajuste',em_publicacao:'Enviando…',pausada:'Na Meta · pausada',ativa:'Ativa',encerrada:'Encerrada',erro:'Erro'};
+ const sec=e('section','','panel');sec.append(e('h3','Campanhas pagas da empresa · '+todas.length));p.append(sec);
+ if(!todas.length)sec.append(e('p','Nenhuma campanha paga. Use Planejar campanha.'));
+ for(const r of todas){
+  const ln=e('div','','actions');ln.style.cssText='align-items:center;padding:10px 0;border-top:1px solid #dbe4ef;flex-wrap:wrap';
+  const mt=(r.resultado_integracao||{}).meta;
+  ln.append(e('b',r.nome),e('span',' · '+(ST[r.status]||r.status)+' · '+r.data_inicio.split('-').reverse().join('/')+' a '+r.data_fim.split('-').reverse().join('/')+' · Meta '+money(r.orcamento_meta_diario)+'/dia'+(r.plataformas.includes('google_ads')?' · Google '+money(r.orcamento_google_diario)+'/dia':'')));
+  if(['rascunho','reprovada'].includes(r.status)&&r.criado_por===user.id){const b=button('Enviar para aprovação',async()=>{if(!confirm('Enviar "'+r.nome+'" para aprovação? Não publica o anúncio.'))return;b.disabled=true;try{await api(db.rpc('ci360_ads_solicitar_aprovacao',{p_campanha:r.id}));aviso('Enviada para aprovação.');render()}catch(err){aviso(err.message);b.disabled=false}},'ok');ln.append(b)}
+  if(['rascunho','reprovada'].includes(r.status))ln.append(button('Editar em Tráfego pago',()=>open(acessoMidia(),'Tráfego pago'),'sec'));
+  // V150m: escolher o anúncio — post novo (precisa do app publicado) ou um post que já existe na Página (funciona com o app em teste)
+  const seletorPost=()=>{const s=e('select');s.style.cssText='max-width:420px;margin:4px 8px 4px 0';s.add(new Option('Anúncio: criar post novo com a foto do imóvel',''));s.add(new Option('Carregando posts da Página…','',false,false));s.options[1].disabled=true;
+   contasAds({acao:'posts'}).then(x=>{s.remove(1);for(const p of x.posts||[])s.add(new Option('Usar post de '+new Date(p.data).toLocaleDateString('pt-BR')+': '+(p.texto||'(sem texto)').slice(0,70),p.id))}).catch(err=>{s.options[1].text='Posts da Página indisponíveis: '+err.message});return s};
+  const fimPublicar=x=>{aviso(x.parcial?'Campanha e conjunto criados na Meta (pausados). O anúncio não foi criado: '+x.motivo+' Termine abaixo com um post da Página ou no Gerenciador de Anúncios.':'Criada na Meta (pausada) · campanha '+x.campanha+'. Ative no Gerenciador de Anúncios.');render()};
+  if(r.status==='aprovada'&&!r.id_externo_meta&&r.plataformas.includes('meta_ads')&&CARGO==='administrador'){const sp=seletorPost();const b=button('Publicar na Meta (pausada)',async()=>{if(!confirm('Criar "'+r.nome+'" na conta de anúncios da '+EMPRESA+'? Nasce PAUSADA.'))return;b.disabled=true;b.textContent='Enviando…';try{fimPublicar(await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id,post:sp.value}))}catch(err){aviso(err.message);render()}},'ok');ln.append(sp,b)}
+  if(mt&&mt.falta_anuncio&&CARGO==='administrador'){ln.append(e('small','Falta o anúncio: '+(mt.motivo_anuncio||'')+' ','warn'));const sp=seletorPost();sp.remove(0);const b=button('Criar anúncio com este post',async()=>{if(!sp.value){aviso('Escolha um post da Página.');return}b.disabled=true;try{await contasAds({acao:'completar',campanha:r.id,post:sp.value});aviso('Anúncio criado (pausado).');render()}catch(err){aviso(err.message);b.disabled=false}},'ok');ln.append(sp,b)}
+  if(mt&&mt.campanha){const a2=e('a','Abrir no Gerenciador de Anúncios');a2.href='https://adsmanager.facebook.com/adsmanager/manage/campaigns?act='+mt.conta+'&selected_campaign_ids='+mt.campanha;a2.target='_blank';a2.rel='noopener';ln.append(a2)}
+  const er=(r.resultado_integracao||{}).meta_erro;if(er&&!mt)ln.append(e('small','Última tentativa na Meta: '+er.mensagem,'warn'));
+  sec.append(ln)}
+ }catch(err){status.textContent='Não foi possível consultar a fila. '+err.message}
+}
+async function adsHome(){
+ const home=panel('Tráfego pago · '+(EMPRESA||'Empresa'));
+ home.classList.add('ads360');
+ const style=e('style',`
+ .ads360{--green:#116451;color:#18354a}
+ .ads360 .ag{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px;margin:14px 0}
+ .ads360 .ac{border:1px solid #d4e1e9;padding:16px;border-radius:14px;background:#fff;min-width:0}
+ .ads360 h3{font-size:18px;margin:8px 0 12px}.ads360 p{line-height:1.48;margin:8px 0 12px}
+ .ads360 small{display:block;font-size:14px;color:#455f74;line-height:1.4;font-weight:400;margin-top:5px}
+ .ads360 label{display:block;font-weight:650;min-width:0}
+ .ads360 :is(select,input,textarea){display:block;width:100%;min-width:0;max-width:100%;margin:6px 0;font-weight:400;background:#fff;color:#153448}
+ .ads360 input[type=checkbox]{display:inline;width:20px;height:20px;vertical-align:middle;margin-right:9px;accent-color:var(--green)}
+ .ads360 button{margin:5px 6px 4px 0;padding:11px 15px;white-space:normal}
+ .ads360 .good{background:#e6f6ee;border-left:4px solid #13805e;color:#125443;padding:14px;border-radius:8px}
+ .ads360 .warn{background:#fff2d7;color:#714309;border-left:4px solid #d99d28;padding:14px;border-radius:8px}
+ .ads360 .ac strong{font-size:22px;display:block;overflow-wrap:anywhere}
+ .ads360 .ac p{overflow-wrap:anywhere}.ads360 section{margin-top:18px}.ads360 details{padding:12px 0}.ads360 summary{cursor:pointer;font-weight:bold}
+ `);home.append(style,e('p','Planeje, revise e envie para aprovação interna. Nenhuma ação nesta tela publica anúncios ou inicia cobranças.','good'));
+ const msg=e('p','Consultando permissões e contas…');msg.setAttribute('role','status');home.append(msg);
+ const note=(s,bad=false)=>{msg.textContent=s;msg.className=bad?'warn':'good';msg.scrollIntoView({block:'nearest'})};
+ const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+ const sect=(parent,title)=>{const a=e('section','','ac');a.append(e('h3',title));parent.append(a);return a};
+ const grid=p=>{const g=e('div','','ag');p.append(g);return g};
+ const api=async promise=>{const {data,error}=await promise;if(error)throw Error(error.message);return data};
+ try{
+ if(adsReturn&&!adsMessage){
+  try{
+   const saved=JSON.parse(sessionStorage.getItem('ads_pending')||'null');sessionStorage.removeItem('ads_pending');
+   if(adsReturn.get('ads_erro'))throw Error('A Meta/Google recusou: '+adsReturn.get('ads_erro'));if(!saved)throw Error('Conexão expirada: a autorização voltou em outra aba ou depois de 10 minutos. Clique em Autorizar de novo nesta aba.');if(saved.nonce!==adsReturn.get('ads_state')||!adsReturn.get('ads_code'))throw Error('Conexão cancelada ou expirada.');
+   await contasAds({...saved,acao:'finalizar',code:adsReturn.get('ads_code')});adsMessage='Conta verificada e vinculada.';
+  }catch(err){adsMessage=err.message}
+ }
+ const [perm,accounts,list]=await Promise.all([api(db.rpc('ci360_ads_permissoes',{p_empresa:T})),api(db.from('ci360_ads_conexoes').select('provedor,conta_externa_id,status,ultima_verificacao_em').eq('imobiliaria_id',T)),api(db.from('ci360_ads_campanhas').select('*').eq('imobiliaria_id',T).order('criado_em',{ascending:false}).limit(100))]);
+ if(!home.isConnected)return;
+ msg.textContent=adsMessage||'Nenhum gasto é autorizado pelo CRM. Resultados e cobranças reais devem ser conferidos nas plataformas.';
+ const acc=sect(home,'Contas de anúncios'),cards=grid(acc);
+ acc.append(e('small','Conectar permite verificar o acesso à conta. Não altera campanhas. Para sair, remova o vínculo aqui e revogue a autorização no provedor. A conexão das redes para posts é separada.'));
+ let state={};if(perm.cargo==='administrador')contasAds({acao:'estado'}).then(s=>{state=s;showAccounts()}).catch(err=>{state={erro:err.message};showAccounts()});
+ function showAccounts(){
+ cards.replaceChildren();
+ for(const [prov,title] of [['google_ads','Google Ads'],['meta_ads','Meta Ads · Facebook e Instagram']]){
+ const google=prov==='google_ads',card=sect(cards,title),active=accounts.filter(c=>c.provedor===prov&&c.status==='conectada');
+ if(!active.length)card.append(e('p','Sem conta verificada','warn'));
+ for(const x of active){
+ card.append(e('p','Conta '+x.conta_externa_id+' · Acesso confirmado em '+new Date(x.ultima_verificacao_em).toLocaleString('pt-BR'),'good'));
+ if(perm.cargo==='administrador')card.append(button('Remover vínculo',async()=>{if(!confirm('Remover esta conta do CRM? Anúncios existentes na plataforma continuarão ativos.'))return;try{await contasAds({acao:'remover',provedor:prov,conta:x.conta_externa_id});adsMessage='Vínculo removido.';render()}catch(err){note(err.message,true)}},'sec'));
+ }
+ if(perm.cargo!=='administrador'){card.append(e('small','A administração faz a conexão.'));continue}
+ if(!state[prov]){
+ card.append(e('small',state.erro||(!Object.keys(state).length?'Consultando integração…':google?'Configuração pendente. A administração técnica deve cadastrar o cliente OAuth, o segredo e o token de desenvolvedor do Google Ads.':'Faltam credenciais do aplicativo Meta.')));continue}
+ const lb=e('label',google?'ID do cliente Google Ads':'ID da conta de anúncios Meta'),inp=e('input');inp.inputMode='numeric';inp.placeholder=google?'000-000-0000':'Somente números';lb.append(inp);card.append(lb,e('small',google?'Use uma conta com acesso direto. O Google solicita acesso ao Ads. O CRM só consulta as contas disponíveis.':'Informe o número da conta de anúncios, diferente do ID da página. O CRM pede leitura de anúncios.'));
+ const go=button(google?'Autorizar no Google':'Autorizar na Meta',async()=>{
+ const conta=inp.value.trim().replace(/[- ]/g,'');if(!(google?/^[0-9]{10}$/:/^[0-9]{5,24}$/).test(conta)){inp.focus();inp.setCustomValidity('Confira o ID da conta.');inp.reportValidity();return}
+ if(!confirm('Vincular a conta '+conta+' à empresa '+EMPRESA+'?\n\nSe a conta for de outra empresa, cancele e troque a empresa no canto superior direito.'))return;
+ if(form.dataset.dirty==='1'&&!confirm('Você sairá do CRM para autorizar. Alterações não salvas serão perdidas. Continuar?'))return;
+ go.disabled=true;try{const r=await contasAds({acao:'iniciar',provedor:prov,conta});sessionStorage.setItem('ads_pending',JSON.stringify({empresa:T,provedor:prov,conta,nonce:r.nonce}));location.assign(r.url)}catch(err){note(err.message,true);go.disabled=false}
+ });inp.oninput=()=>inp.setCustomValidity('');card.append(go,e('small','Abre a página oficial para você conferir as permissões e aceitar ou cancelar.'));
+ }
+ }
+ showAccounts();
+ home.append(button('Abrir aprovações',()=>{if(form.dataset.dirty!=='1'||confirm('Sair sem salvar alterações?'))open(acessoMidia(),'Aprovações')},'sec'));
+ const box=sect(home,'Plano de campanha'),form=e('form');box.append(e('p','Sugestões editáveis · Google Ads, WhatsApp, público amplo, 5 km e 7 dias. CPC sugerido para teste de R$ 2 e revisão manual após R$ 10 sem contato. Selecione o imóvel para preencher o nome, a região, a peça e as buscas. Confira cada sugestão, principalmente categoria e endereço. Você escolhe quanto investir.','good'),form);
+ const fields={},help={},groups={};
+ function block(title,desc){const s=sect(form,title);s.append(e('p',desc));return grid(s)}
+ function add(g,k,title,hint,type='text',opts=null,req=true){
+ const l=e('label',title+(req||type==='checkbox'?'':' (opcional)')),x=e(opts?'select':'input');
+ if(opts){for(const v of opts){let [a,b]=Array.isArray(v)?v:[v,v];x.add(new Option(b,a))}}
+ else x.type=type;
+ x.name=k;x.required=req&&type!=='checkbox';x.setAttribute('aria-label',title);
+ if(type==='checkbox')l.prepend(x);else l.append(x);
+ const small=e('small',hint);small.id='adsHelp_'+k;x.setAttribute('aria-describedby',small.id);l.append(small);g.append(l);fields[k]=x;groups[k]=l;help[k]=small;return x
+ }
+ const F=fields,V=k=>F[k].value.trim(),on=k=>F[k].checked,num=k=>Number(V(k))||0,tags=k=>[...new Set(V(k).split(',').map(v=>v.trim()).filter(Boolean))];
+ let g=block('1 · Imóvel e resultado esperado','Dê um nome fácil de localizar e defina qual ação do cliente será considerada uma conversão.');
+ add(g,'nome','Nome da campanha','Exemplo: Itaquera • visitas • dezembro').maxLength=180;
+ add(g,'imovel_id','Empreendimento','Preenche a localização e sugere a foto de capa. Confira os dados.','text',[['','Selecione um imóvel'],...catalog.map(i=>[i.id,i.titulo+' · '+(i.bairro||i.cidade||'')])]);
+ add(g,'finalidade','Finalidade','Indica o negócio oferecido.','text',[['venda','Venda'],['locacao','Locação']]);
+ add(g,'categoria_imovel','Categoria','Escolha o estágio ou segmento do imóvel.','text',[['lancamento','Lançamento'],['na_planta','Na planta'],['pronto','Pronto'],['usado','Usado'],['locacao','Locação'],['comercial','Comercial']]);
+ add(g,'tipo_imovel','Tipo de imóvel','Exemplo: apartamento, casa ou sala comercial.');
+ add(g,'objetivo','Conversão desejada','O clique por si só não é uma conversão.','text',[['whatsapp','WhatsApp · conversa iniciada'],['formulario','Formulário · contato enviado'],['agendamento','Visita · agendamento confirmado'],['site','Site · cadastro concluído']]);
+ add(g,'whatsapp','WhatsApp com DDD','Celular que vai receber os interessados. Confira antes de salvar.','tel');
+ add(g,'destino_url','Página de destino','Link HTTPS para o cadastro, formulário ou agendamento.','url');
+ add(g,'formato_anuncio','Formato da peça','Formato planejado para o material do anúncio.','text',[['imagem','Imagem'],['video_vertical','Vídeo vertical'],['video_feed','Vídeo de feed'],['carrossel','Carrossel']]);
+ add(g,'criativo_url','Link da peça','Use um link HTTPS público para a imagem ou vídeo aprovado.','url');
+ g=block('2 · Região e raio','O raio inicial é de 5 km em torno do endereço. É uma proposta de cobertura. A plataforma precisa aceitar o raio e confirmar o ponto no mapa.');
+ add(g,'cep','CEP de referência','Vem do empreendimento. Digite outro CEP para preencher o endereço sozinho.','text',null,false);F.cep.maxLength=9;F.cep.inputMode='numeric';F.cep.placeholder='00000-000';
+ for(const [k,t,h] of [['endereco','Endereço de referência','Rua e número do centro da área.'],['bairro','Bairro','Bairro do empreendimento.'],['cidade','Cidade','Município do imóvel.'],['uf','UF','Sigla do estado, como SP.'],['regiao','Região','Exemplo: Zona Leste.'],['raio_km','Raio em km','De 1 a 50 km. Quanto maior, mais ampla a região.']])add(g,k,t,h,k==='raio_km'?'number':'text');
+ Object.assign(F.raio_km,{min:'1',max:'50',step:'0.5',defaultValue:'5'});F.uf.maxLength=2;
+ g=block('3 · Público e canais','Para imóveis residenciais, mantenha a categoria Habitação. A idade é uma referência de planejamento. O CRM não exclui pessoas por idade, gênero ou perfil.');
+ add(g,'estrategia_publico','Tipo de público','Amplo alcança a região. Interesses são sugestões. Remarketing e listas exigem base autorizada.','text',[['amplo','Amplo'],['interesses','Interesses'],['remarketing','Visitantes anteriores'],['personalizado','Lista própria autorizada']]);
+ add(g,'faixa_etaria_referencia','Idade de referência','Somente para análise. Não é um filtro de veiculação.','text',[['amplo','Todos os adultos'],'18-24','25-34','35-44','45-54','55+']);
+ add(g,'interesses','Interesses','Separe as ideias com vírgulas. Não informe dados pessoais.','text',null,false);
+ for(const [k,t,h] of [['google','Google Ads','Planeja buscas por palavras-chave.'],['facebook','Facebook Ads','Usa a verba da Meta.'],['instagram','Instagram Ads','Divide a mesma verba com o Facebook quando ambos são selecionados.']])add(g,k,t,h,'checkbox');
+ add(g,'palavras_chave','Palavras-chave do Google','Separe por vírgulas. Exemplo: apartamento Itaquera, imóvel perto do metrô.');
+ add(g,'palavras_negativas','Palavras a excluir','Evita buscas sem interesse. Exemplo: emprego, grátis.','text',null,false);
+
+
+ g=block('4 · Prazo e investimento em reais','Defina a verba de cada plataforma. Facebook e Instagram somam uma única verba. Os limites mensais são internos e não interrompem cobranças na plataforma.');
+ add(g,'data_inicio','Início','Primeiro dia planejado, inclusive.','date').min=today();
+ add(g,'ritmo','Rodízio de veiculação','O primeiro dia é ativo. Em dias alternados, a sequência continua na virada do mês. Programe também na plataforma.','text',[['diario','Todos os dias'],['alternado','Dia sim, dia não']]);
+ const calendar=e('p','','good');g.parentNode.append(calendar);
+ add(g,'data_fim','Fim','Último dia planejado. Não há renovação pelo CRM.','date');
+ for(const [k,t] of [['google','Google Ads'],['meta','Meta Ads']]){
+ for(const [field,label,hint] of [['orcamento_'+k+'_diario',' • média diária (R$)','Média por dia. O gasto real pode variar.'],['limite_'+k+'_mensal',' • verba mensal (R$)','Referência para cada mês. Deve cobrir a projeção dos dias selecionados.']]){
+ Object.assign(add(g,field,t+label,hint,'number'),{min:'0.01',max:'10000000',step:'0.01'});
+ }}
+ const budget=painelVerbas(g.parentNode);
+ g.parentNode.append(e('p','Planejamento do CRM · Google e Meta juntos. R$ 30 por dia e R$ 900 por mês. Ao solicitar e aprovar, o CRM também verifica os planos já liberados. Cobranças externas não são controladas por esta tela.','good'));
+ const auction=sect(form,'Leilão de palavras-chave · Google');
+ auction.append(e('p','CPC é o custo de um clique. No leilão, o preço varia por busca. R$ 1 a R$ 4 são exemplos para comparar custos, sem consulta de preço ao Google. O lance sugerido abaixo não é aplicado à conta.'));
+ const ag=grid(auction);
+ const ceiling=add(ag,'cpc_planejado','Máximo planejado por clique (R$)','Use o menor valor que deseja testar. Um lance baixo pode reduzir a entrega. Não vale para Meta.','number');
+ Object.assign(ceiling,{min:'0.01',max:'100000',step:'0.01'});
+ const risk=add(ag,'revisao_sem_conversao','Revisar sem conversão após (R$)','Valor acumulado que você aceita gastar no Google sem receber um contato antes de rever o anúncio. Não é uma trava na conta.','number');
+ Object.assign(risk,{min:'0.01',max:'10000000',step:'0.01'});
+ const scenario=grid(auction),warning=e('p','','warn');auction.append(warning);
+ const planner=e('a','Consultar previsões no Planejador do Google Ads');planner.href='https://ads.google.com/home/tools/keyword-planner/';planner.target='_blank';planner.rel='noopener noreferrer';auction.append(planner);
+ function auctionDraw(gg,errors,days){
+ auction.hidden=!gg;ceiling.disabled=risk.disabled=!gg;if(!gg)return;
+ const c=Math.round(num('cpc_planejado')*100),b=Math.round(num('orcamento_google_diario')*100),r=Math.round(num('revisao_sem_conversao')*100);
+ scenario.replaceChildren();
+ for(const price of [...new Set([100,200,300,400,c])].filter(Boolean).sort((a,b)=>a-b)){
+ const item=e('div','','ac');item.append(e('b',money(price/100)+' por clique'),e('strong',b?Math.floor(b/price)+' cliques/dia':'—'),e('small',!c?'Informe o máximo para comparar.':price>c?'Acima do valor que você quer pagar.':'Dentro do valor planejado.'));
+ scenario.append(item)
+ }
+ if(c>b&&b)errors.push('Um único clique supera a média diária do Google.');
+ if(r<c&&c)errors.push('A revisão precisa comportar pelo menos um clique.');
+ if(r>b&&b)errors.push('Para revisar cedo, escolha um valor de revisão até a média de um dia do Google.');
+ warning.textContent=(c&&r?'A '+money(c/100)+' por clique, confira o resultado ao atingir '+Math.floor(r/c)+' cliques sem conversão. ':'')+(b&&days?'Se não houver nenhuma conversão, a despesa projetada do Google ainda será '+money(b*days/100)+' em '+days+' dias. ':'')+'Acompanhamento manual. Este simulador não monitora nem pausa anúncios externos.';
+ }
+ /* V150d: blocos longos do Google podem ser recolhidos (lembra a escolha neste navegador) */
+ const recolhivel=(s,chave,fechado)=>{const h=s.querySelector('h3');const b=e('button');b.type='button';b.className='sec';b.style.cssText='float:right;margin:0;padding:6px 12px;font-size:14px';
+  let st=fechado;try{const v=localStorage.getItem('ci360_recolher_'+chave);if(v!==null)st=v==='1'}catch{}
+  const ap=()=>{for(const x of s.children)if(x!==h)x.style.display=st?'none':'';b.textContent=st?'Mostrar ▾':'Recolher ▴'};
+  b.onclick=()=>{st=!st;try{localStorage.setItem('ci360_recolher_'+chave,st?'1':'0')}catch{}ap()};h.append(b);queueMicrotask(ap)};
+ const risks=sect(form,'Onde a verba pode escapar · Google Ads');
+ risks.append(e('p','O Google pode cobrar cliques mesmo sem venda. Abra cada item para ver como conferir. Estas recomendações não alteram sua conta.','warn'));
+ const riskMsg=e('p');risks.append(riskMsg);
+ const tips=[
+ ['1. Pagar por buscas que não têm relação com o imóvel','Correspondência ampla pode incluir pesquisas relacionadas. Se vende apartamentos em Itaquera, procure por termos como “aluguel”, “vaga de emprego” e “curso de corretor”. No relatório Termos de pesquisa, confira custo e contatos antes de negativar. Compare frase e exata. Mesmo a exata pode incluir variações de intenção.','2472708'],
+ ['2. Alcançar pessoas longe do raio de 5 km','Presença ou interesse pode alcançar quem demonstrou interesse na região à distância. Para uma ação local, avalie Presença nas opções de local. Para compradores que querem se mudar, compare separadamente. Confira locais dos usuários. O raio é aproximado.','9376662'],
+ ['3. Confundir clique com cliente','Abrir o WhatsApp não confirma que houve mensagem. Teste o caminho até o contato no CRM. Revise as metas principais, retire cliques e visualizações que não representam o resultado e evite contar o mesmo contato duas vezes.','2472725'],
+ ['4. Deixar o lance automático buscar o resultado errado','Maximizar cliques prioriza tráfego. Maximizar conversões depende dos eventos escolhidos e pode consumir o orçamento disponível. Confira a estratégia e se ela aceita o limite de CPC antes de confiar no valor planejado.','7381968'],
+ ['5. Gastar mais em um dia do que o valor digitado','Na maioria das campanhas, a verba diária é uma média. O limite diário pode chegar ao dobro e o mensal costuma ser 30,4 vezes a média constante. Alterar o orçamento afeta esses limites. Confira o relatório de orçamento na conta.','10486637'],
+ ['6. Misturar canais com retornos diferentes','Confira Redes e compare parceiros de pesquisa e outras redes disponíveis por custo e contatos qualificados. Para testar só a Pesquisa Google, revise as expansões habilitadas e desmarque as que não deseja testar.'],
+ ['7. Aceitar mudanças sem revisar','Confira recomendações aplicadas automaticamente e o histórico de alterações. Revise novos termos, estratégias, público e expansão de alcance antes de aceitar uma sugestão.'],
+ ['8. Continuar pagando por uma página quebrada','Abra o destino no celular, teste o número, o formulário e o cadastro no CRM. Se a página falhar, pause na plataforma antes de investigar. Não espere o fim do dia.'],
+ ['9. Deixar a campanha rodar sem retorno','Defina data final e um valor para revisar sem conversão. Confira se há atraso nos registros. Se o gasto atingir esse valor sem contato confirmado, pause na plataforma e revise a medição e as buscas antes de aumentar a verba.']
+ ];
+ for(const [title,body,ref] of tips){const d=e('details');d.append(e('summary',title),e('p',body));if(ref){const link=e('a','Abrir orientação oficial do Google');link.href='https://support.google.com/google-ads/answer/'+ref+'?hl=pt-BR';link.target='_blank';link.rel='noopener noreferrer';d.append(link)}risks.append(d)}
+ const calc=sect(risks,'Conferência manual de retorno'),cg=grid(calc);
+ calc.append(e('small','Copie o gasto e os contatos únicos do mesmo período. Os números desta conferência não são salvos nem enviados ao Google.'));
+ function manual(n,step){const lb=e('label',n),x=e('input');x.type='number';x.min='0';x.step=step;lb.append(x);cg.append(lb);return x}
+ const spent=manual('Gasto real do Google (R$)','0.01'),leadsPaid=manual('Contatos confirmados no CRM','1'),result=e('p');calc.append(result);
+ function report(){
+  result.textContent='';result.className='';
+  if(!spent.value||!leadsPaid.value||!spent.validity.valid||!leadsPaid.validity.valid)return;
+  const s=Number(spent.value),n=Number(leadsPaid.value),hit=num('revisao_sem_conversao')>0&&s>=num('revisao_sem_conversao');
+  result.className=n?'good':'warn';
+  result.textContent=n?'Custo por contato confirmado: '+money(s/n)+'. Confira quantos avançaram para visita e venda.':s===0?'Nenhum gasto informado.':money(s)+' gastos sem contato. Custo por contato ainda não calculável. '+(hit?'Valor de revisão atingido. Pause no Google Ads e confira o rastreamento e as buscas.':'Confira a medição e os termos de pesquisa.');
+ }
+ const review=sect(form,'5 · Revise antes de salvar'),sums=grid(review),alert=e('p','','warn'),explain=e('p'),tracking=e('p','Medição não validada. Confira se o evento escolhido registra uma conversão de teste. O anúncio pode consumir verba sem gerar nenhum cliente. Não há pausa automática por falta de conversões.','warn');
+ alert.setAttribute('role','status');review.append(explain,alert,tracking);
+ const recap=painelVerbas(review);const submit=e('button','Salvar rascunho'),cancel=button('Novo plano',()=>{if(form.dataset.dirty!=='1'||confirm('Descartar as alterações não salvas?'))fill(null)},'sec'),feedback=e('p');feedback.setAttribute('role','status');
+ review.append(submit,cancel,e('small','Salvar grava apenas no CRM. Novo plano limpa os campos. Enviar para aprovação é uma ação separada, sem publicar ou gastar.'),feedback);
+ const saved=sect(home,'Campanhas salvas'),rows=e('div');saved.append(e('p','Abra um rascunho para revisar ou alterar. A decisão cabe à Superintendência ou a um gerente autorizado. O autor não pode liberar o próprio plano. Não há publicação automática.'),rows);
+ let current=null,editing=false;
+ const meta=()=>on('facebook')||on('instagram');
+ function sync(){
+ const gg=on('google'),mm=meta(),wa=V('objetivo')==='whatsapp',errors=[];
+ for(const [k,visible] of Object.entries({whatsapp:wa,destino_url:!wa,palavras_chave:gg,palavras_negativas:gg,orcamento_google_diario:gg,limite_google_mensal:gg,orcamento_meta_diario:mm,limite_meta_mensal:mm})){
+ groups[k].hidden=!visible;F[k].disabled=!visible;
+ }
+ F.data_fim.min=V('data_inicio')||today();
+ const start=Date.parse(V('data_inicio')),end=Date.parse(V('data_fim')),range=(end-start)/86400000+1;
+ let max=0,days=0;const sample=[],byMonth={},step=V('ritmo')==='alternado'?2:1;
+ if(range>=1&&range<=3660){
+ for(let d=start;d<=end;d+=step*86400000){const dt=new Date(d).toISOString(),month=dt.slice(0,7);
+ days++;byMonth[month]=(byMonth[month]||0)+1;max=Math.max(max,byMonth[month]);if(sample.length<8)sample.push(dt.slice(8,10)+'/'+dt.slice(5,7))}
+ }else errors.push('Confira as datas de início e fim.');
+ calendar.textContent=max?days+' dias ativos de '+range+' · Datas previstas: '+sample.join(', ')+(days>8?'…':''):'Escolha o início e o fim.';
+ if(!gg&&!mm)errors.push('Escolha ao menos um canal.');
+ if(gg&&!tags('palavras_chave').length)errors.push('Informe as buscas desejadas no Google.');
+ for(const key of ['google','meta']){
+ const m=F['limite_'+key+'_mensal'],v=num('orcamento_'+key+'_diario');
+ if(m.dataset.manual!=='1'&&!m.disabled)m.value=v&&max?(Math.round(v*100)*max/100).toFixed(2):''
+ }
+ let day=0,month=0;
+ for(const [k,label,enabled] of [['google','Google',gg],['meta','Meta',mm]]){
+ if(!enabled)continue;
+ const d=Math.round(num('orcamento_'+k+'_diario')*100),m=Math.round(num('limite_'+k+'_mensal')*100);
+ day+=d;month+=m;
+ if(!d||!m)errors.push('Preencha as duas verbas de '+label+'.');
+ else if(m<d*Math.max(1,max))errors.push(label+' excede a verba mensal em '+money((d*Math.max(1,max)-m)/100)+' no mês com mais dias de campanha. Reduza a média diária ou encurte o período.');
+ }
+ risks.hidden=!gg;spent.disabled=leadsPaid.disabled=!gg;
+ riskMsg.textContent=[!tags('palavras_negativas').length?'Sem palavras negativas. Revise buscas indesejadas.':'',num('raio_km')>5?'O raio ultrapassa 5 km. Confira a cobertura.':'',tags('palavras_chave').some(x=>tags('palavras_negativas').some(n=>x.toLowerCase()===n.toLowerCase()))?'Há uma palavra na lista de inclusão e na de exclusão. Corrija antes de usar.':''].filter(Boolean).join(' ');riskMsg.hidden=!riskMsg.textContent;riskMsg.className='warn';report();
+ budget(day/100,month/100,day*max/100);recap(day/100,month/100,day*max/100);
+ if(day>3000)errors.push('A soma diária excede R$ 30. Divida a verba entre os canais.');
+ if(month>90000||day*max>90000)errors.push('O teto mensal é R$ 900. '+(max?'Para '+max+' dias, use até '+money(Math.floor(90000/max)/100)+' por dia ou reduza o período.':''));
+ auctionDraw(gg,errors,max?days:0);sums.replaceChildren();
+ for(const [label,v] of [['Média diária total',money(day/100)],['Verba mensal total',money(month/100)],['Projeção para '+(max?days+' dias':'o período'),max?money(day*days/100):'A definir']]){
+ const c=e('div','','ac');c.append(e('small',label),e('strong',v));sums.append(c)
+ }
+ explain.textContent=(gg?'Na maioria das campanhas Google, o gasto de um dia pode atingir '+money(num('orcamento_google_diario')*2)+' e a referência para um mês completo é '+money(num('orcamento_google_diario')*30.4)+' se a média não mudar. ':'')+(mm?'Meta inclui '+[on('facebook')?'Facebook':'',on('instagram')?'Instagram':''].filter(Boolean).join(' e ')+'. ':'')+'Projeção = média diária × dias ativos. Não é uma cobrança nem uma garantia de resultados.';
+ alert.hidden=!errors.length;alert.textContent=errors.join(' ');
+ return !errors.length
+ }
+ function fill(row){
+ current=row;form.reset();lastSuggestion={};feedback.textContent='';
+ for(const [k,x] of Object.entries(F)){
+ if(x.type==='checkbox')x.checked=!!row&&(k==='google'?row.plataformas.includes('google_ads'):row.posicionamentos_meta.includes(k));
+ else if(row&&row[k]!=null)x.value=Array.isArray(row[k])?row[k].join(', '):row[k];
+ }
+ if(!row)defaults();
+ for(const k of ['limite_google_mensal','limite_meta_mensal'])F[k].dataset.manual=(row&&Number(row[k]))?'1':'0';F.data_fim.dataset.manual=row?'1':'0';
+ form.dataset.dirty='0';submit.textContent=row?'Salvar alterações':'Salvar rascunho';sync();
+ }
+const suggested=(i)=>{
+ const loc=i.bairro||i.cidade||'',type=i.tipo||'Imóvel',rent=/alug|loca/i.test(i.finalidade||''),deal=rent?'alugar':'comprar';
+ const region=/itaquera|cidade ant[oô]nio est[eê]v[aã]o|artur alvim|vila matilde|tatuap[eé]|penha|s[aã]o miguel paulista|vila penteado|vila nova manchester|carr[aã]o|parque do carmo|guaianases|s[aã]o mateus|vila ema|vila prudente|mooca|bel[eé]m|jos[eé] bonif[aá]cio|vila r[eé]/i.test(loc+' '+i.titulo)?'Zona Leste':/pinheiros|alto da lapa|perdizes|vila leopoldina/i.test(loc)?'Zona Oeste':/santo amaro|interlagos|vila das merc[eê]s/i.test(loc)?'Zona Sul':loc;
+ const phase=[i.condicao,i.status,i.aviso].join(' ');
+ const end=String(i.endereco||'').split(/\s+Endere[cç]o do Terreno/i)[0].replace(/,?\s*CEP\s*\d{5}-?\d{3}.*$/i,'').trim();
+ const apel=((i.titulo||'').match(/itaquera|penha|tatuap[eé]|mooca|pinheiros|moema|santo amaro|interlagos|butant[aã]|carr[aã]o|sacom[aã]|tiquatira|vila mariana|vila ol[ií]mpia/i)||[])[0],kl=(apel||loc).toLowerCase();
+ const preco=Number(i.preco||i.preco_referencia)||0,metro=/metr[oô]|esta[cç][aã]o/i.test((i.descricao||'')+' '+(i.titulo||'')),tipoL=type.toLowerCase(),reg=i.cidade==='São Paulo'?region:loc;
+ const extras=[reg&&reg!==loc?tipoL+' '+reg.toLowerCase():'',!rent&&preco&&preco<=275000?'minha casa minha vida '+kl:'',metro?tipoL+' perto do metrô '+kl:'',/planta|obra|lan[cç]amento/i.test(phase)?tipoL+' na planta '+(reg||loc).toLowerCase():''].filter(Boolean);
+ return {cep:i.cep||'',nome:(i.titulo+' · '+loc+' · '+(rent?'Locação':'Venda')).slice(0,180),endereco:end,bairro:loc,cidade:i.cidade||'',uf:i.uf||'',regiao:i.cidade==='São Paulo'?region:loc,tipo_imovel:type,criativo_url:i.capa_url||'',finalidade:rent?'locacao':'venda',categoria_imovel:rent?'locacao':/usado/i.test(phase)?'usado':/pronto/i.test(phase)?'pronto':/planta|obra/i.test(phase)?'na_planta':'lancamento',destino_url:location.origin+'/imovel.html?id='+encodeURIComponent(i.id)+'&lp=1&utm_medium=paid&utm_campaign='+encodeURIComponent((i.titulo||'imovel').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)),palavras_chave:[i.titulo,deal+' '+tipoL+' em '+kl,tipoL+' '+kl,...extras].join(', '),palavras_negativas:'curso de corretor, vaga de emprego, trabalhar na construtora'+(rent?'':', aluguel, para alugar, leilão, cohab, cdhu, temporada')+(/usado/i.test(phase)?'':', usado'),objetivo:'formulario',whatsapp:cfg.whatsapp||cfg.whatsappAdeildo||''}
+ };
+ /* V150e: fim padrão = início + 7 dias de teste (V150c: não reescreve o início enquanto a pessoa digita) */
+ const fimPadrao=dt=>new Date(Date.parse(dt)+6*86400000).toISOString().slice(0,10);
+ function periodo(){
+ const dt=V('data_inicio')||today();if(!V('data_inicio'))F.data_inicio.value=dt;
+ F.data_fim.value=fimPadrao(dt);F.data_fim.dataset.manual='0';
+ }
+ function defaults(){
+ /* V147: padrão Google R$ 20/dia + Facebook e Instagram R$ 10/dia, lance máximo R$ 3 */F.google.checked=true;F.facebook.checked=true;F.instagram.checked=true;F.cpc_planejado.value='3';F.revisao_sem_conversao.value='20';F.orcamento_google_diario.value='20';F.limite_google_mensal.value='600';F.orcamento_meta_diario.value='10';F.limite_meta_mensal.value='300';F.whatsapp.value=cfg.whatsapp||cfg.whatsappAdeildo||'';periodo();
+ }
+ let lastSuggestion={};
+ F.imovel_id.onchange=()=>{
+ const i=catalog.find(p=>String(p.id)===V('imovel_id'));if(!i)return;
+ const sug=suggested(i);
+ for(const [k,v] of Object.entries(sug)){
+ if(['nome','palavras_chave','palavras_negativas','objetivo','whatsapp'].includes(k)&&V(k)&&V(k)!==lastSuggestion[k])continue;
+ F[k].value=v
+ }
+ lastSuggestion=sug;form.dataset.dirty='1';sync();
+ if(!V('cep')&&sug.endereco){help.cep.textContent='Procurando o CEP pelo endereço…';cepPorEndereco(sug.endereco,sug.cidade,sug.uf).then(c=>{if(c&&!V('cep')){F.cep.value=c;help.cep.textContent='CEP encontrado pelo endereço. Confira.'}else if(!V('cep'))help.cep.textContent='Sem CEP no cadastro. Digite o CEP para completar o endereço.'})}
+ else if(!V('cep'))help.cep.textContent='Sem CEP no cadastro. Digite o CEP para completar o endereço.';
+ else help.cep.textContent='CEP do empreendimento.';
+ };
+ // V146: CEP de referência. Ao digitar um CEP, preenche endereço, bairro, cidade e UF (ViaCEP).
+ // Ao escolher um empreendimento sem CEP, procura o CEP pelo endereço.
+ const soDig=v=>String(v||'').replace(/\D/g,'');
+ async function viaCep(cep){try{const r=await fetch('https://viacep.com.br/ws/'+cep+'/json/');const j=await r.json();return j&&!j.erro?j:null}catch(_){return null}}
+ async function cepPorEndereco(end,cid,uf){
+  const rua=String(end||'').split(/\s+-\s+|,/)[0].replace(/^(R\.|Rua|Av\.|Avenida|Estrada)\s+/i,'').replace(/\bEng\.\s*/i,'Engenheiro ').trim();
+  if(rua.length<3||!cid||!/^[A-Z]{2}$/i.test(uf||''))return '';
+  try{const r=await fetch('https://viacep.com.br/ws/'+uf.toUpperCase()+'/'+encodeURIComponent(cid)+'/'+encodeURIComponent(rua)+'/json/');const j=await r.json();
+   const ok=(Array.isArray(j)?j:[]).filter(x=>!/-9\d\d$/.test(x.cep));return ok.length?ok[0].cep:''}catch(_){return ''}
+ }
+ F.cep.addEventListener('input',async()=>{
+  let d=soDig(F.cep.value).slice(0,8);F.cep.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;
+  if(d.length!==8)return;help.cep.textContent='Buscando o CEP…';
+  const j=await viaCep(d);
+  if(!j){help.cep.textContent='CEP não encontrado. Confira os números.';return}
+  help.cep.textContent='Endereço preenchido pelo CEP. Acrescente o número, se faltar.';
+  if(!V('endereco')||!/\d/.test(V('endereco'))||!V('endereco').toLowerCase().includes(String(j.logradouro||'').toLowerCase().split(' ').pop()))F.endereco.value=j.logradouro||V('endereco');
+  if(j.bairro&&!V('bairro'))F.bairro.value=j.bairro;
+  F.cidade.value=j.localidade||V('cidade');F.uf.value=j.uf||V('uf');form.dataset.dirty='1';sync();
+ });
+ F.data_inicio.onchange=()=>{const v=V('data_inicio');if(v&&+v.slice(0,4)>=2024&&(F.data_fim.dataset.manual!=='1'||!V('data_fim')||V('data_fim')<v)){F.data_fim.value=fimPadrao(v);F.data_fim.dataset.manual='0'}sync()};
+ F.data_fim.oninput=()=>{F.data_fim.dataset.manual='1'};F.data_fim.onblur=()=>{if(!V('data_fim')&&V('data_inicio')){F.data_fim.value=fimPadrao(V('data_inicio'));F.data_fim.dataset.manual='0';sync()}};
+ for(const provider of ['google','meta']){
+ const daily=F['orcamento_'+provider+'_diario'],monthly=F['limite_'+provider+'_mensal'];
+ /* V150b: apagar o campo não o recalcula na hora (antes travava a digitação); vazio ao sair volta ao cálculo automático */monthly.oninput=()=>{monthly.dataset.manual='1'};monthly.onblur=()=>{if(!monthly.value){monthly.dataset.manual='0';sync()}};
+
+ help[monthly.name].textContent='Divida o teto mensal de R$ 900 entre os canais. A projeção usa somente os dias planejados.';
+ }
+ form.oninput=ev=>{if(ev.target===spent||ev.target===leadsPaid){report();return}form.dataset.dirty='1';feedback.textContent='';sync()};
+ function payload(){
+ const obj={imobiliaria_id:T,plataformas:[],posicionamentos_meta:[],destino:V('objetivo'),categoria_especial_habitacao:V('categoria_imovel')!=='comercial',status:'rascunho'};
+ if(on('google'))obj.plataformas.push('google_ads');
+ if(meta())obj.plataformas.push('meta_ads');
+ for(const k of ['facebook','instagram'])if(on(k))obj.posicionamentos_meta.push(k);
+ for(const [k,x] of Object.entries(F)){
+ if(x.type==='checkbox')continue;
+ if(['palavras_chave','palavras_negativas','interesses'].includes(k))obj[k]=x.disabled?[]:tags(k);
+ else if(x.type==='number')obj[k]=x.disabled?0:num(k);
+ else obj[k]=x.disabled?null:V(k);
+ }
+ if(!on('google')){obj.cpc_planejado=null;obj.revisao_sem_conversao=null}
+ obj.cep=soDig(obj.cep);if(obj.cep&&obj.cep.length!==8)throw Error('Confira o CEP: são 8 números.');obj.cep=obj.cep?obj.cep.slice(0,5)+'-'+obj.cep.slice(5):null;
+ obj.uf=obj.uf.toUpperCase();if(obj.regiao.length<2||obj.regiao.length>100)throw Error('Preencha a região com 2 a 100 caracteres.');
+ if(obj.nome.length<3||!/^[A-Z]{2}$/.test(obj.uf))throw Error('Confira o nome da campanha e a UF.');
+ if(obj.destino==='whatsapp'){obj.whatsapp=obj.whatsapp.replace(/\D/g,'').replace(/^55(?=\d{11}$)/,'');if(!/^[1-9]\d9\d{8}$/.test(obj.whatsapp))throw Error('Informe um WhatsApp com DDD e nove dígitos.');obj.whatsapp='55'+obj.whatsapp}
+ for(const u of [obj.destino_url,obj.criativo_url].filter(Boolean)){const url=new URL(u);if(url.protocol!=='https:'||url.username||url.password)throw Error('Use endereços HTTPS públicos, sem credenciais.')}
+ if(obj.estrategia_publico==='interesses'&&!obj.interesses.length)throw Error('Descreva os interesses do público.');
+ return obj
+ }
+ form.onsubmit=async ev=>{
+ ev.preventDefault();if(editing||!perm.pode_criar)return;
+ if(!sync()){alert.scrollIntoView({block:'center'});return}
+ try{
+ const obj=payload();editing=true;form.inert=true;feedback.textContent='Gravando no CRM…';
+ const table=db.from('ci360_ads_campanhas');
+ const op=current?table.update({...obj,aprovado_por:null,aprovado_em:null,justificativa_aprovacao:null,atualizado_em:new Date().toISOString()}).eq('id',current.id).eq('imobiliaria_id',T).eq('atualizado_em',current.atualizado_em).in('status',['rascunho','reprovada']):table.insert(obj);
+ const row=await api(op.select('*').single());
+ const idx=list.findIndex(x=>x.id===row.id);if(idx>=0)list[idx]=row;else list.unshift(row);
+ current=row;form.dataset.dirty='0';submit.textContent='Salvar alterações';feedback.textContent='Rascunho salvo. Nenhum anúncio enviado. Nenhuma cobrança iniciada.';feedback.className='good';drawRows();
+ }catch(err){feedback.className='warn';feedback.textContent='Não foi possível salvar. '+err.message}
+ finally{editing=false;form.inert=false}
+ };
+ function drawRows(){
+ rows.replaceChildren();if(!list.length)rows.append(e('p','Nenhuma campanha paga cadastrada.'));
+ for(const r of list){
+ const d=e('details'),title=e('summary',r.nome+' · '+r.status.replaceAll('_',' ')+' · '+money(r.orcamento_diario_total)+'/dia');d.append(title);rows.append(d);
+ d.append(e('p',r.data_inicio+' a '+r.data_fim+' · '+r.regiao+' · '+r.raio_km+' km · '+r.objetivo+' · '+money(r.limite_mensal_total)+'/mês'));
+ d.append(e('p','Google '+money(r.orcamento_google_diario)+'/dia · Meta '+money(r.orcamento_meta_diario)+'/dia · '+r.posicionamentos_meta.join(', ')));
+ if(r.status==='reprovada')d.append(e('p','Ajustes solicitados: '+r.justificativa_aprovacao,'warn'));
+ // V150: publicar na Meta (sempre PAUSADA) — campanha aprovada + conta de anúncios conectada
+ {const ri=r.resultado_integracao||{},mt=ri.meta,conMeta=accounts.some(c=>c.provedor==='meta_ads'&&c.status==='conectada');
+  if(mt&&mt.campanha){const p=e('p','','good');p.append(document.createTextNode('Enviada para a Meta em '+new Date(mt.publicado_em).toLocaleString('pt-BR')+' · campanha '+mt.campanha+' · PAUSADA · '+(mt.cidade||'')+' '+(mt.raio_km||'')+' km. Ative no Gerenciador de Anúncios depois de conferir. '));
+   const a=e('a','Abrir no Gerenciador de Anúncios');a.href='https://adsmanager.facebook.com/adsmanager/manage/campaigns?act='+mt.conta+'&selected_campaign_ids='+mt.campanha;a.target='_blank';a.rel='noopener';p.append(a);d.append(p)}
+  else if(r.status==='aprovada'){
+   d.append(e('p','Aprovada internamente. Ainda não enviada para as plataformas.','good'));
+   if(ri.meta_erro)d.append(e('p','Última tentativa na Meta ('+new Date(ri.meta_erro.em).toLocaleString('pt-BR')+'): '+ri.meta_erro.mensagem,'warn'));
+   if(r.plataformas.includes('meta_ads')){
+    if(perm.cargo!=='administrador')d.append(e('small','A administração publica na Meta.'));
+    else if(!conMeta)d.append(e('small','Para publicar na Meta, conecte a conta de anúncios em "Contas de anúncios" (acima).'));
+    else{const pb=button('Publicar na Meta (pausada)',async()=>{
+     if(!confirm('Criar esta campanha na conta de anúncios da '+EMPRESA+'?\n\nEla nasce PAUSADA: nada é cobrado até alguém ativar no Gerenciador de Anúncios.\nVerba: '+money(r.orcamento_meta_diario)+'/dia · Categoria especial Habitação · público amplo.'))return;
+     pb.disabled=true;pb.textContent='Enviando para a Meta…';
+     try{const x=await contasAds({acao:'publicar',provedor:'meta_ads',campanha:r.id});adsMessage=x.parcial?'Campanha e conjunto criados na Meta (pausados), falta o anúncio: '+x.motivo+' Termine em Aprovações (post da Página) ou no Gerenciador.':'Campanha criada na Meta (pausada): '+x.campanha+'.';render()}
+     catch(err){adsMessage=err.message;render()}},'ok');d.append(pb)}}
+   if(r.plataformas.includes('google_ads'))d.append(e('small','Google Ads: publicação automática liberada quando o acesso à API do Google for aprovado.'));
+  }}
+
+ d.append(e('p',resumoRitmo(r)));painelVerbas(d)(r.orcamento_diario_total,r.limite_mensal_total);const mine=r.criado_por===user.id;
+ if(mine&&['rascunho','reprovada'].includes(r.status)&&perm.pode_criar){
+ d.append(button('Revisar e editar',()=>{if(form.dataset.dirty==='1'&&!confirm('Descartar alterações não salvas?'))return;fill(r);box.scrollIntoView()}));
+ if(r.plataformas.includes('google_ads'))d.append(e('p','CPC planejado '+money(r.cpc_planejado)+' · Revisar após '+money(r.revisao_sem_conversao)+' sem conversão.'));
+ if(!perm.aprovadores_disponiveis)d.append(e('small','Aprovação indisponível. Falta outro aprovador. A administração pode autorizar um gerente em Aprovações.'));
+ else d.append(button('Enviar para aprovação interna',async()=>{if(form.dataset.dirty==='1'){note('Salve as alterações antes de enviar.',true);return}if(!confirm('Enviar o plano salvo à fila de aprovadores autorizados? Não publica o anúncio.'))return;try{await api(db.rpc('ci360_ads_solicitar_aprovacao',{p_campanha:r.id}));render()}catch(err){note(err.message,true)}},'sec'))
+ }
+ }
+ }
+ recolhivel(auction,'leilao',false);recolhivel(risks,'riscos',true);recolhivel(acc,'contas_'+T,accounts.some(c=>c.status==='conectada'));/* V150f: Contas de anúncios recolhe sozinho quando já há conta conectada */
+ fill(null);box.hidden=!perm.pode_criar;drawRows();
+ }catch(err){note('Não foi possível carregar as campanhas. '+err.message,true)}
+}
 function formDraft(tipo){
  const p=panel(tipo==='video'?'Preparar roteiro de Reel':'Campanha manual');
  if(!queueOK){
@@ -406,6 +902,56 @@ function listaFila(rows,titulo){
 const foneTela=t=>{const d=String(t||'').replace(/^55/,'');return d.length>=10?`(${d.slice(0,2)}) ${d.slice(2,-4)}-${d.slice(-4)}`:t||'—'};
 const quando=d=>d?new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}):'—';
 const tdTag=(t,ok)=>{const td=e('td');td.append(e('span',t,ok?'tag tag-ok':'tag'));return td};
+// CedroIpê · Responsabilidade pelo atendimento
+async function fluxoResponsabilidade(){
+ const host=panel('Responsabilidade pelo atendimento');
+ const msg=e('p','Carregando configuração…');msg.setAttribute('role','status');host.append(msg);
+ const empresa=T;
+ let resp=await db.rpc('ci360_responsabilidade',{p_empresa:empresa});
+ if(!host.isConnected||T!==empresa)return;
+ if(resp.error){msg.textContent='Não foi possível carregar a configuração. '+resp.error.message;return}
+ let atual=resp.data;
+ const form=e('form'),rows=[],roles=['gerente','coordenador','corretor'];
+ host.append(form);
+ form.append(e('p','Escolha quem recebe o lead primeiro. Se ninguém assumir no CRM dentro do prazo, o cartão passa ao próximo nível disponível. A resposta da Iris não interrompe o prazo.'));
+ for(let i=0;i<3;i++){
+  const line=e('div'),label=e('label','Etapa '+(i+1)),time=e('label','Prazo em minutos'),role=e('select'),mins=e('input');
+  line.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:12px;margin:14px 0';
+  for(const x of [...roles,''])role.add(new Option(x?x[0].toUpperCase()+x.slice(1):'Pular etapa',x));
+  Object.assign(mins,{type:'number',min:'1',max:'1440',step:'1',required:true});
+  role.style.width=mins.style.width='100%';label.append(role);time.append(mins);line.append(label,time);form.append(line);rows.push({role,mins});
+ }
+ const preview=e('p'),active=e('input'),toggle=e('label',' Ativar transferência automática'),actions=e('div','','actions');
+ active.type='checkbox';active.style.width='auto';toggle.prepend(active);
+ const save=button('Salvar configuração',()=>form.requestSubmit()),reset=button('Desfazer alterações',fill,'sec');
+ actions.append(save,reset,button('Ver corretores',()=>open('equipes','Corretores'),'sec'));
+ form.append(preview,toggle,e('p','A verificação ocorre a cada 30 segundos. Na última etapa, o sistema tenta outro profissional do mesmo nível. Sem outra opção, mantém o responsável atual.'),actions);
+ function draw(){
+  for(const r of rows)r.mins.disabled=!r.role.value;
+  const used=rows.filter(r=>r.role.value),valid=used.length&&new Set(used.map(r=>r.role.value)).size===used.length;
+  preview.textContent=valid?used.map(r=>r.role.selectedOptions[0].text+' · '+r.mins.value+' min').join(' → '):'Escolha ao menos um nível e evite repetições.';
+  save.disabled=!valid;
+ }
+ function fill(){
+  rows.forEach(({role,mins},i)=>{role.value=atual.ordem[i]||'';mins.value=atual.minutos[i]||5});
+  active.checked=atual.ativo;
+  msg.textContent=(atual.ativo?'Transferência ativa':'Transferência desativada')+' · Atendimento geral disponível na regra salva: '+atual.disponiveis;
+  draw();
+ }
+ form.oninput=draw;fill();
+ form.onsubmit=async ev=>{
+  ev.preventDefault();if(save.disabled||empresa!==T)return;
+  const used=rows.filter(r=>r.role.value);
+  const cfg={versao:atual.versao,ativo:active.checked,ordem:used.map(r=>r.role.value),minutos:used.map(r=>Number(r.mins.value))};
+  form.inert=true;save.disabled=true;msg.textContent='Salvando…';
+  try{
+   const {data,error}=await db.rpc('ci360_responsabilidade',{p_empresa:empresa,p_config:cfg});
+   if(error)throw error;
+   atual=data;fill();msg.textContent='Configuração salva. '+msg.textContent;
+  }catch(err){msg.textContent='Não foi possível salvar. '+err.message}
+  finally{form.inert=false;draw();msg.scrollIntoView({block:'nearest'})}
+ };
+}
 async function equipe(){
  const p=panel('Corretores de '+EMPRESA);
  p.append(e('p','Quem está no rodízio recebe, um de cada vez, os clientes que pedem para falar com um corretor no WhatsApp. O mesmo cliente volta sempre para o mesmo corretor.'));
@@ -835,8 +1381,9 @@ async function publicacoes(){
  const F=PUBF;
  const diaSP=d=>d?new Date(d).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}):'';
  const hoje=diaSP(new Date()),amanha=diaSP(new Date(Date.now()+864e5));
- const ABAS=[['aprovar','A aprovar',x=>x.status==='rascunho'],['aprovados','Aprovados',x=>x.status==='agendado'],
-  ['publicados','Publicados',x=>['publicado','parcial','publicando','aguardando_instagram'].includes(x.status)],['erro','Com erro',x=>x.status==='erro'],['cancelados','Cancelados',x=>x.status==='cancelado']];
+ const ABAS=[['aprovar','A aprovar',x=>x.status==='rascunho'],['aprovados','Agendados',x=>x.status==='agendado'],
+  ['publicados','Publicados',x=>['publicado','parcial'].includes(x.status)],['erro','Com erro',x=>x.status==='erro'],
+  ['enviando','Publicando',x=>['publicando','aguardando_instagram'].includes(x.status)],['cancelados','Cancelados',x=>x.status==='cancelado']];
  const passaFiltro=x=>{const d=diaSP(x.agendado_em||x.publicado_em||x.criado_em);
   if(F.dia==='hoje'&&d!==hoje)return false;if(F.dia==='amanha'&&d!==amanha)return false;
   if(F.dia==='atrasados'&&!(x.status==='rascunho'&&x.agendado_em&&new Date(x.agendado_em)<new Date()))return false;
@@ -907,7 +1454,7 @@ async function publicacoes(){
  holder.append(grid);
  holder.append(nova);
 }
-const PUBF={aba:'aprovar',dia:'todos',data:'',formato:'',rede:''};
+const PUBF={aba:'aprovar',dia:'hoje',data:'',formato:'',rede:''};
 // V120: biblioteca de vídeos prontos para reusar (economiza a fábrica)
 async function biblioteca(holder){
  const r=await db.rpc('ci360_biblioteca_listar',{p_empresa:T});
@@ -1063,10 +1610,39 @@ function render(){
   $('submenus').append(b);
  }
 
+ // TEC-MAP003: catálogo de áreas, telas e processos da matriz.
+ if(area==='mapas'){
+  if(!revAdmin()){aviso('Acesso exclusivo da administração da plataforma.');return;}
+  $('breadcrumb').textContent='Tecnologia / Mapas oficiais / '+tab;
+  $('descricao').textContent='Inventário e manutenção da matriz oficial.';
+  if(tab==='Automações'){tecN8nPainel();return;}
+  const p=panel(tab==='Áreas'?'Mapa das áreas do CRM':tab);
+  const docs='https://github.com/adeildor26/CedroIpe360/blob/main/arquitetura/MAPA_OFICIAL_TELAS_FORMULARIOS.md';
+  if(tab==='Telas e formulários'){links(p,[['Consultar documentação oficial',docs]]);revMapa();return;}
+  if(tab==='Infraestrutura'){
+   revTabela(p,['Serviço','Finalidade','Acesso'],[['n8n','Automações e dependências',button('Inventário de workflows',()=>open('mapas','Automações'),'sec')],['Docker','Containers e serviços locais',button('Inventário Docker',()=>open('integracoes','Docker'),'sec')],['Supabase','Dados, autenticação e armazenamento',button('Consultar integração',()=>open('integracoes','Supabase'),'sec')],['Cloudflare','Sites e hospedagem',button('Ver sites cadastrados',()=>open('administracao','Sites públicos'),'sec')],['Evolution','WhatsApp',button('Consultar integração',()=>open('integracoes','WhatsApp'),'sec')],['Studio','Produção de vídeos',button('Fila e agenda',()=>open('studio',FAB011_TAB),'sec')]]);
+   links(p,[['Repositório GitHub','https://github.com/adeildor26/CedroIpe360'],['Documentação oficial',docs]]);p.append(e('p','Os acessos não representam confirmação de saúde em tempo real.'));return;
+  }
+  if(tab==='Manutenção'){
+   revTabela(p,['Etapa','Procedimento'],[['Inventariar','Localizar área, tela e workflow no mapa.'],['Proteger','Backup e versão anterior antes de modificar.'],['Corrigir','Alteração isolada na homologação; preservar permissões e RLS.'],['Validar','Testar a função afetada e navegação das áreas relacionadas.'],['Publicar','Liberar na matriz somente após validação; registrar revisão.']]);
+   p.append(e('p','O formulário FAB037–FAB043 permanece pendente de recuperação do Windows. Não foi substituído por um formulário fictício.'));links(p,[['Procedimento e mapa mestre',docs]]);return;
+  }
+  const search=e('input');search.placeholder='Buscar área, tela ou formulário';search.setAttribute('aria-label','Buscar no mapa oficial');const body=e('div');p.append(search,body);
+  const all=[['Executivo',[areas.executivo]],...groups];
+  const allowed=all.flatMap(([g,a])=>a.filter(x=>x[0]!=='mapas'&&liberada(x[0])).map(x=>({group:g,id:x[0],name:x[1],tabs:revTabs(x[0]).filter(t=>revPode(x[0],t))}))).filter(x=>x.tabs.length);
+  metric('Áreas autorizadas',allowed.length);metric('Telas e controles',allowed.reduce((s,x)=>s+x.tabs.length,0));metric('Departamentos',new Set(allowed.map(x=>x.group)).size);
+  function desenharMapa(){body.replaceChildren();const norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const q=norm(search.value.trim());for(const name of [...new Set(allowed.map(x=>x.group))]){const rows=allowed.filter(x=>x.group===name&&norm([x.group,x.name,...x.tabs].join(' ')).includes(q));if(!rows.length)continue;const d=e('details','','panel');d.open=true;d.append(e('summary',name+' · '+rows.length+' áreas'));revTabela(d,['Área','Telas e controles'],rows.map(x=>{const a=e('div','','actions');for(const t of x.tabs)revLink(a,x.id,t);return [x.name,a];}));body.append(d);}if(!body.children.length)body.append(e('p','Nenhuma área corresponde à busca.'));}
+  search.oninput=desenharMapa;desenharMapa();return;
+ }
+
+ if(area==='integracoes'&&revAdmin()){if(tab==='n8n'){tecN8nPainel();return;}tecCentralServico().catch(err=>{if(area==='integracoes')aviso('Consulta indisponível: '+err.message);});return;}
+
  if((area==='integracoes'&&tab==='Redes sociais')||(area==='redes'&&['Conexões','Facebook','Instagram'].includes(tab))){redesSociais();return}if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
  if(area==='studio'&&tab==='Criar vídeos'){fabrica();return}
+ if(revAdmin()&&area==='administracao'&&tab==='Sites públicos'){sitesPublicos();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
+ if(area==='executivo'&&REL002_TABS.includes(tab)){rel002Gerencial().catch(err=>{if(area==='executivo')aviso('Relatórios indisponíveis: '+err.message)});return;}
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
  if(area==='executivo'){
   metric('Leads',counts.leads);
@@ -1079,6 +1655,10 @@ function render(){
   metric('Agendados',n(x=>x.status==='agendado'));
  }
 
+ if(area===acessoMidia()&&tab==='Aprovações'){
+ $('descricao').textContent='Liberação interna de anúncios';aprovacoesAds();
+ if(area==='marketing')listaFila(fila.filter(x=>x.status==='revisao'),'Fila de revisão de conteúdo');return}
+ if(area===acessoMidia()&&tab==='Tráfego pago'){ $('descricao').textContent='Planejamento e revisão de campanhas pagas';adsHome();return}
  if((area==='leads'||area==='comercial')&&tab==='Funil'){funil();return}
  {const k=TELA[area+'|'+tab]||TELA[area+'|*'];if(k&&tab!=='Funil'&&tab!=='Corretores'&&tab!=='Catálogo'&&!(area==='marketing'&&tab==='Criar campanha')&&!(area==='studio')){telaInteligente(k);return}}
  if(area==='leads'||area==='comercial'||area==='ia'){
@@ -1099,7 +1679,7 @@ function render(){
   metric('Agendados',n(x=>x.status==='agendado'));
  }
 
- if(tab==='Criar campanha'){formDraft('campanha');return}
+ if(tab==='Criar campanha'){if(liberada('marketing')){$('descricao').textContent='Campanhas pagas (Google Ads, Facebook e Instagram) e campanha de conteúdo';adsHome();const c=panel('Campanha de conteúdo (sem verba)');c.append(e('p','Para anúncios com orçamento use o formulário completo acima. Abaixo fica a campanha manual de conteúdo orgânico.'))}formDraft('campanha');return}
  if(tab==='Criar roteiro'){formDraft('video');return}
  if(area==='parceiros'&&tab!=='Importações'){construtorasTela();return}
  if((area==='imoveis'&&tab==='Importar')||(area==='parceiros'&&tab==='Importações')){importacoesTela();return}
@@ -1146,6 +1726,7 @@ function render(){
  }
 
  if(area==='saas'){licencas();return}
+ if(area==='equipes'&&tab==='Responsabilidade'&&revAdmin()){ $('descricao').textContent='Distribuição e prazos de atendimento';fluxoResponsabilidade();return}
  if(area==='equipes'&&(tab==='Corretores'||(CARGO==='gerente'&&tab==='Resumo'))){equipe();return}
 
  if(area==='agenda')metric('Agendamentos CRM',counts.agenda);
@@ -1371,23 +1952,31 @@ async function entrar(){
  // Mais de uma empresa: usa a escolhida antes nesta aba, senão a primeira
  let escolha=null;try{escolha=sessionStorage.getItem('ci360_central_empresa')}catch{}
  const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
- T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;
+ T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;ADM_PLAT_GERAL=r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador');
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
- const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V130';
+ const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V150m';
  if(r.data.length>1){
   const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
   $('refresh').before(s);
  }
  ADMIN_PLATAFORMA=T===PLATAFORMA_ID&&CARGO==='administrador';
+ if(r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador')&&!document.getElementById('btnSites')){const b=e('button','🌐 Sites públicos');b.id='btnSites';b.onclick=abrirSitesPublicos;$('refresh').before(b)}
+ if(ADMIN_PLATAFORMA&&!revTabs('administracao').includes('Sites públicos'))areas.administracao[2]+='|Sites públicos';
+ if(ADMIN_PLATAFORMA&&!revTabs('equipes').includes('Responsabilidade'))areas.equipes[2]=areas.equipes[2].replace('Corretores','Corretores|Responsabilidade');
  const mm=await db.rpc('ci360_meus_modulos',{p_empresa:T});
  MODS=new Set(mm.data||[]);
+ if(T===PLATAFORMA_ID&&CARGO==='gerente'&&MODS.has('digital_presence')&&!areas.midia){
+ const a=['midia','Campanhas pagas','Tráfego pago|Aprovações'];areas.midia=a;AREA_MOD.midia='digital_presence';CARGO_AREAS.gerente.push('midia');groups.find(g=>g[0]==='Marketing e Divulgação')[1].push(a)
+ }
  authorized=true;
  $('login').hidden=true;
  $('app').hidden=false;
+ if(adsReturn&&liberada('marketing')){area='marketing';tab='Tráfego pago'}
  if(location.hash.startsWith('#meta=ok')){const pg=decodeURIComponent((location.hash.match(/pagina=([^&]*)/)||[])[1]||'');history.replaceState(null,'',location.pathname);
   if(liberada('redes')){area='redes';tab='Publicações'}setTimeout(()=>aviso('Facebook e Instagram conectados'+(pg?' ('+pg+')':'')+'. Já pode agendar as publicações.'),400)}
  if(!liberada(area)){const prim=groups.flatMap(g=>g[1]).find(a=>liberada(a[0]));if(prim){area=prim[0];tab=prim[2].split('|')[0]}}
+ const relLink=new URLSearchParams(location.search),relRoute={mapa:'Mapa inteligente',vendas:'Vendas realizadas',ranking:'Ranking por filial'}[relLink.get('rel')];if(typeof relRoute==='string'&&REL002_TABS.includes(relRoute)&&liberada('executivo')){area='executivo';tab=relRoute;if(relLink.get('demo')==='1'&&revAdmin())rel002Empresa='7bb36f3a-ccc9-4fe9-a65c-2607d8ce17cb';}
  menu();await refresh();
 }
 
@@ -1437,6 +2026,526 @@ async function init(){
 
   await entrar();
  }catch(err){$('loginStatus').textContent=err.message}
+}
+
+// REV001_INVENTARIO_INTEGRAL
+const REV_TAB='Revisão integral (18 áreas)';
+const REV_SAAS='Empresas e acessos';
+const REV_EXTRAS='Avulsos e cortesias';
+const REV_LIMITES='Limites e consumo';
+const revAdmin=()=>authorized&&ADMIN_PLATAFORMA&&T===PLATAFORMA_ID&&CARGO==='administrador';
+const revTabs=id=>String(areas[id]?.[2]||'').split('|').filter(Boolean);
+for(const t of [REV_TAB,REV_SAAS,REV_EXTRAS,REV_LIMITES]){
+ if(!revTabs('saas').includes(t))areas.saas[2]+='|'+t;
+}
+const REV_BLOCOS=[
+ ['REV001','Diretoria e inteligência executiva','executivo',['Resumo','Visão gerencial'],'Painel V18 original, VGV e comissão: recuperar e conferir.'],
+ ['REV002','Relatórios e gráficos gerenciais','executivo',['Visão geral','Regionais','Diretorias','Superintendências','Gerências','Equipes','Corretores','Metas e rankings'],'Comparativos, gráficos ampliáveis e exportação: homologar.'],
+ ['REV003','CRM e Kanban','leads',['Carteira de leads','Funil','Temperatura','Qualificação','Recuperação'],'Conferir ações por etapa e carteira real.'],
+ ['REV004','Atendimento IA e humano','leads',['Operação da equipe','Acompanhamento e conversas'],'Conferir transferência, histórico, SLA e entrega real.'],
+ ['REV005','Equipes e distribuição','equipes',['Corretores','Hierarquia','Metas','Desempenho'],'Separar cadastro de corretor, vínculo de login e rodízio.'],
+ ['REV006','Imóveis e empreendimentos','imoveis',['Cadastrar imóvel','Catálogo','Importar','Fotos','Plantas','Vídeos'],'Homologar cadastro, mídia, aprovação e publicação.'],
+ ['REV007','Simuladores financeiros','ia',['Íris e Ravi'],'Simulador 30/35 anos e 60 parcelas: validar cálculo e WhatsApp.'],
+ ['REV008','Marketing orgânico e pago','marketing',['Acompanhamento de resultados','Tráfego pago','Campanhas'],'Meta parcial; Google Ads, CPC/CPL e atribuição: validar.'],
+ ['REV009','Redes sociais','redes',['Publicações','Conexões','Interações','Facebook','Instagram'],'Conferir métricas, agendamento e permissões.'],
+ ['REV010','Fábrica de vídeos','studio',['Criar vídeos','Biblioteca','Produção','Aprovações','Agenda'],'Conferir render MP4, acervo e fila.'],
+ ['REV011','Financeiro e comissões','financeiro',['Resumo','Comissões','Contas a pagar e receber','Faturas','Repasses'],'Validar receitas, custos, repasses e competência.'],
+ ['REV012','Jurídico e contratos','documentos',['Contratos','Registro de contratos','Assinaturas'],'Validar documentos, LGPD e assinatura.'],
+ ['REV013','Usuários e permissões','administracao',['Usuários','Permissões','Auditoria','Hierarquia'],'Conferir login, convite, bloqueio e escopo real.'],
+ ['REV014','Pacotes e licenciamento','saas',['Licenças','Pacotes','Módulos',REV_SAAS,REV_EXTRAS],'Conferir preços, validade, liberação e cancelamento.'],
+ ['REV015','Consumo, custos e rentabilidade','saas',[REV_LIMITES],'Limites de uso e medição de consumo ainda não homologados.'],
+ ['REV016','Tecnologia e automações','integracoes',['Resumo','Supabase','n8n','Docker','WhatsApp','Studio','Redes sociais','Cloudflare'],'Conferir telemetria e saúde dos serviços.'],
+ ['REV017','Segurança e backups','juridico',['LGPD','Pendências'],'Validar RLS, isolamento, logs, backups e restauração.'],
+ ['REV018','Replicação e atualização dos clientes','saas',[REV_SAAS,REV_TAB],'Homologar matriz antes de replicar; sem publicação automática.']
+];
+const revPode=(id,t)=>!!areas[id]&&liberada(id)&&revTabs(id).includes(t)&&
+ (id!=='saas'||revAdmin())&&
+ (id!=='imoveis'||t!=='Cadastrar imóvel'||['administrador','diretoria','superintendencia','gerente'].includes(CARGO))&&
+ (id!=='marketing'||t!=='Acompanhamento de resultados'||['administrador','diretoria'].includes(CARGO))&&
+ (id!=='financeiro'||!['Contas a pagar e receber','Faturas','Repasses'].includes(t)||['administrador','diretoria'].includes(CARGO))&&
+ (id!=='documentos'||t!=='Registro de contratos'||['administrador','diretoria'].includes(CARGO));
+function revLink(host,id,t,label=t){if(!revPode(id,t))return;const b=button(label,()=>open(id,t),'sec');if(area===id&&tab===t)b.classList.add('active');host.append(b);}
+const menuFechados=new Set();
+const ordemMenu=(a,b)=>a.localeCompare(b,'pt-BR',{sensitivity:'base',numeric:true});
+const chaveMenu=k=>'ci360-menu-'+T+'-'+user.id+'-'+k;
+function lerMenu(k){
+ try{return JSON.parse(localStorage.getItem(chaveMenu(k))||'[]').filter(v=>Array.isArray(v)&&v.length===2&&revPode(v[0],v[1]))}catch{return []}
+}
+function gravarMenu(k,itens){try{localStorage.setItem(chaveMenu(k),JSON.stringify(itens))}catch{aviso('O navegador não permitiu salvar as preferências do menu.')}}
+function marcarMenu(k){
+ if(!authorized||T!==PLATAFORMA_ID||!revPode(area,tab))return;
+ const itens=lerMenu(k),fora=itens.filter(([a,t])=>a!==area||t!==tab);
+ if(k==='recentes'||fora.length===itens.length)fora.unshift([area,tab]);
+ gravarMenu(k,k==='recentes'?fora.slice(0,5):fora);
+}
+function nomeMenu([a,t]){return areas[a][1]+' › '+t}
+
+function controlesMenuCedro(nav){
+ const busca=$('buscaMenu'),side=$('sidebar');
+ if($('cedroNavegacao'))return;
+ const wrap=e('div');wrap.id='cedroNavegacao';
+ busca.before(wrap);wrap.append(busca);
+ busca.placeholder='Buscar tela ou assunto';busca.setAttribute('aria-label','Buscar no menu');
+ const style=e('style',`
+ #cedroNavegacao{position:sticky;top:-20px;z-index:3;background:#10263d;padding:10px 0 8px;border-bottom:1px solid #52657a;margin-bottom:8px}
+ #cedroNavegacao input{margin:0 0 6px;width:100%}
+ #cedroNavegacao div{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ #cedroNavegacao button{font-size:13px;font-weight:650;padding:8px 3px;color:#fff;background:#294760;border:1px solid #55728a}
+ #cedroNavegacao button:hover{background:#386387}
+ #cedroNavegacao button:focus-visible{outline:2px solid #f5d58e}
+ #menu details details{margin-left:6px;border-left:1px solid #54718c;padding-left:6px}
+ #menu details details summary{color:#f3d293}
+ @media(max-width:780px){#cedroNavegacao{position:static}}
+ `);
+ const row=e('div');
+ function expandir(sim){
+  busca.value='';menuFechados.clear();menu();
+  for(const d of nav.querySelectorAll('details[data-rev]')){
+   if(!sim)menuFechados.add(d.dataset.rev);
+   d.open=sim;
+  }
+  side.scrollTop=0;
+ }
+ row.append(button('Abrir todos',()=>expandir(true)),button('Recolher todos',()=>expandir(false)));
+ const fav=button('☆ Favoritar tela',()=>{marcarMenu('favoritos');menu()});
+ fav.id='menuFav';fav.style.gridColumn='1 / -1';row.append(fav);
+ wrap.append(style,row);
+ busca.addEventListener('input',()=>{side.scrollTop=0});
+ nav.addEventListener('toggle',ev=>{
+  const d=ev.target;if(!d.dataset.rev||!nav.contains(d)||busca.value.trim())return;
+  if(d.open)menuFechados.delete(d.dataset.rev);else menuFechados.add(d.dataset.rev);
+ },true);
+}
+function revMenu(){
+ const nav=$('menu'),q=String($('buscaMenu').value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const match=x=>!q||(cedro?q.split(/\s+/).every(w=>norm(x).includes(w)):norm(x).includes(q));
+ const prev=new Set([...nav.querySelectorAll('details[open][data-rev]')].map(x=>x.dataset.rev));
+ const cedro=authorized&&T===PLATAFORMA_ID;
+ controlesMenuCedro(nav);
+ $('menuFav').hidden=!cedro;
+ if(cedro){
+  const f=$('menuFav'),saved=lerMenu('favoritos').some(([a,t])=>a===area&&t===tab);
+  f.hidden=!revPode(area,tab);f.textContent=saved?'★ Remover dos favoritos':'☆ Favoritar tela';
+  f.title=nomeMenu([area,tab]);f.setAttribute('aria-pressed',String(saved));
+ }
+ const scroll=$('sidebar').scrollTop;
+ nav.replaceChildren();
+ function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||!menuFechados.has(key);host.append(d);}}
+ const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context))revLink(host,id,t,label);};
+ if(cedro){
+ const quick=[['leads','Carteira de leads','Central de Leads'],['leads','Funil','Kanban comercial'],['leads','Operação da equipe','Operação da equipe — IA / humano'],['leads','Acompanhamento e conversas','Acompanhamento de conversas'],['imoveis','Cadastrar imóvel','Cadastrar imóveis'],['marketing','Acompanhamento de resultados','Resultados de marketing'],['studio','Criar vídeos','Fábrica de vídeos'],['redes','Publicações','Publicações nas redes'],['equipes','Corretores','Gestão de corretores']];
+ quick.push(['administracao','Sites públicos','Sites públicos'],[acessoMidia(),'Aprovações','Aprovar campanhas'],[acessoMidia(),'Tráfego pago','Tráfego pago'],['equipes','Responsabilidade','Responsabilidade'],['studio',FAB011_TAB,'Fila e agenda de vídeos'],['executivo','Resumo','Painel Executivo']);
+ const aliases={'Sites públicos':'clientes madami kazzas plano go eduardo miguel cedroipe vitrine','Aprovações':'gestor superintendencia gerente liberar campanhas','Tráfego pago':'google ads facebook instagram cpc palavras leilão orçamento campanha','Responsabilidade':'equipes prazos transferência rodízio gerente corretor','Funil':'kanban','Operação da equipe':'atendimento iris whatsapp','Fila e agenda de vídeos':'fabrica publicacoes producao controle'};
+ group(nav,'favoritos','★ Favoritos',d=>{
+  for(const pair of lerMenu('favoritos').sort((a,b)=>ordemMenu(nomeMenu(a),nomeMenu(b))))add(d,...pair,nomeMenu(pair),'favoritos');
+ },true);
+ group(nav,'atalhos','Acessos rápidos · A–Z',d=>{
+  for(const [id,t,label] of quick.sort((a,b)=>ordemMenu(a[2],b[2])))add(d,id,t,label,'atalhos '+(aliases[t]||''));
+ },true);
+ group(nav,'recentes','Recentes',d=>{for(const pair of lerMenu('recentes'))add(d,...pair,nomeMenu(pair),'recentes')});
+ }else{
+ add(nav,'executivo','Resumo','Painel Executivo');
+ group(nav,'atalhos','Acessos rápidos',d=>{
+ for(const [id,t,label] of [['leads','Carteira de leads','Central de Leads'],['leads','Funil','Kanban comercial'],['leads','Operação da equipe','Operação da equipe — IA / humano'],['leads','Acompanhamento e conversas','Acompanhamento de conversas'],['imoveis','Cadastrar imóvel','Cadastrar imóveis'],['marketing','Acompanhamento de resultados','Resultados de marketing'],['studio','Criar vídeos','Fábrica de vídeos'],['redes','Publicações','Publicações nas redes'],['equipes','Corretores','Gestão de corretores'],[acessoMidia(),'Tráfego pago','Tráfego pago'],[acessoMidia(),'Aprovações','Aprovar campanhas']])add(d,id,t,label,'atalhos'); /* V150i: tráfego pago no menu rápido de todas as empresas */
+ },true);
+
+ }
+ if(revAdmin())group(nav,'saas-destaque','Gestão da Plataforma SaaS',d=>{
+ for(const [t,label] of [[REV_TAB,'Revisão integral — 18 áreas'],[REV_SAAS,'Empresas e acessos'],['Licenças','Liberação de acesso e licenças'],['Pacotes','Pacotes comerciais'],['Módulos','Preços dos módulos'],[REV_EXTRAS,'Módulos avulsos e cortesias'],[REV_LIMITES,'Limites e consumo']])add(d,'saas',t,label,'plataforma saas');
+ },true);
+ group(nav,'executivo','Relatórios Gerenciais',d=>{for(const t of revTabs('executivo').filter(t=>t!=='Resumo'))add(d,'executivo',t,t,'executivo relatórios gerenciais');},area==='executivo');
+ for(const [title,items] of groups)group(nav,'g:'+title,title,d=>{
+ for(const a of items){if(a[0]==='executivo'||a[0]==='saas'||!liberada(a[0]))continue;group(d,'a:'+a[0],a[1],h=>{for(const t of revTabs(a[0]))add(h,a[0],t,t,title+' '+a[1]);},area===a[0]);}
+ },items.some(a=>a[0]===area));
+ if(!nav.children.length)nav.append(e('p','Nenhum acesso autorizado encontrado.'));
+ $('sidebar').scrollTop=q?0:scroll;
+}
+function revTabela(p,cols,rows){const w=e('div','','scroll'),t=e('table'),h=t.createTHead().insertRow();for(const c of cols)h.append(e('th',c));const b=t.createTBody();for(const r of rows){const tr=b.insertRow();for(const v of r){const td=e('td');if(v instanceof Node)td.append(v);else td.textContent=String(v??'—');tr.append(td);}}w.append(t);p.append(w);if(!rows.length)p.append(e('p','Nenhum registro.'));}
+function revMapa(){const p=panel('Revisão integral — 18 áreas');p.append(e('p','Inventário da matriz instalada. Acesso encontrado não equivale a homologação. Não cria registros de demonstração nem publica alterações.'));
+ let total=0;const rows=REV_BLOCOS.map(([cod,nome,id,tabs,nota])=>{const d=e('div','','actions');for(const t of tabs)revLink(d,id,t);const n=d.children.length;total+=n;return [cod,nome,n+' / '+tabs.length+' rotas cadastradas',d,nota];});metric('Blocos de revisão',REV_BLOCOS.length);metric('Atalhos localizados',total);revTabela(p,['Código','Área','Rotas','Abrir controle','Validação pendente'],rows);
+ const other=panel('Todos os controles registrados');for(const id of Object.keys(areas)){if(!liberada(id))continue;const d=e('details','','panel');d.append(e('summary',areas[id][1]));const acts=e('div','','actions');for(const t of revTabs(id))revLink(acts,id,t);if(acts.children.length){d.append(acts);other.append(d);}}
+}
+async function revPlataforma(){
+ const p=panel(tab),v=seq,view=tab,active=()=>revAdmin()&&v===seq&&p.isConnected;
+ const msg=e('p','Consultando dados autorizados...');p.append(msg);const {data,error}=await db.rpc('ci360_revisao_plataforma_v1');if(!active())return;if(error){msg.textContent='Consulta indisponível: '+error.message;return;}msg.remove();
+ const lic=data.licencas||{},emps=lic.empresas||[],plans=lic.planos||[],mods=lic.modulos||[],limites=data.limites||[];
+ const real=new Map((data.empresas||[]).map(x=>[x.id,x]));const nomePlano=id=>plans.find(x=>x.id===id)?.nome||'Sem pacote';const dinheiro=v=>v==null?'A definir':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const dataFim=x=>x?new Date(x).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Sem prazo';
+ metric('Empresas',emps.length);metric('Pacotes ativos',plans.filter(x=>x.ativo).length);metric('Módulos cadastrados',mods.length);metric('Pacotes sem preço',plans.filter(x=>x.preco==null).length);
+ const nav=e('div','','actions');for(const t of ['Licenças','Pacotes','Módulos',REV_SAAS,REV_EXTRAS,REV_LIMITES,REV_TAB])if(t!==view)revLink(nav,'saas',t);p.append(nav);
+ if(view===REV_LIMITES){p.append(e('p','Configuração real dos pacotes. Limite ausente não significa uso ilimitado. Medição de consumo e aplicação das quotas não estão homologadas.'));revTabela(p,['Pacote','Limites cadastrados','Situação'],limites.map(x=>[x.nome,JSON.stringify(x.limites||{}),Object.keys(x.limites||{}).length?'Configuração existente — verificar aplicação':'Não definidos']));return;}
+ if(view===REV_SAAS){revTabela(p,['Empresa','Situação','Pacote','Licença','Validade','Usuários ativos','Usuários inativos','Módulos efetivos','Mensalidade'],emps.map(x=>{const r=real.get(x.id)||{},a=x.assinatura||{};return [x.nome,r.status,x.plataforma?'Matriz':nomePlano(a.plano_id),x.plataforma?'Matriz':a.status||'Sem licença',dataFim(a.fim),r.usuarios_ativos,r.usuarios_inativos,r.modulos_efetivos,x.plataforma?'Sem cobrança':dinheiro(a.preco)];}));p.append(e('p','Contagem de vínculos ativos, não confirmação de login. Criação de usuários, bloqueio de conta, limites e cobrança precisam de homologação própria.'));return;}
+ const emp=select([['','Selecione a empresa'],...emps.filter(x=>!x.plataforma).map(x=>[x.id,x.nome])]);field(p,'Empresa',emp);const body=e('div');p.append(body);let busy=false;
+ function draw(){body.replaceChildren();const x=emps.find(y=>y.id===emp.value);if(!x||x.plataforma)return;const a=x.assinatura||{},r=real.get(x.id)||{};body.append(e('p','Situação cadastral: '+(r.status||'—')+' | Módulos efetivos: '+(r.modulos_efetivos??'—')));
+ const form=e('div','','panel');body.append(form);
+ async function salvar(fn,args,text){if(busy||!active()||!confirm(text))return;busy=true;for(const b of form.querySelectorAll('button,input,select'))b.disabled=true;try{const z=await db.rpc(fn,args);if(z.error)throw z.error;if(active())render();}catch(err){if(active()){aviso('Não foi possível salvar: '+err.message);draw();}}finally{busy=false;}}
+ const parse=v=>{const s=v.trim().replace(',','.');return !s?null:/^\d+(\.\d{1,2})?$/.test(s)?Number(s):NaN;};const iso=v=>v?new Date(v+'T23:59:59-03:00').toISOString():null;
+ if(view==='Licenças'){
+ const plano=select([['','Sem pacote'],...plans.filter(y=>y.ativo||y.id===a.plano_id).map(y=>[y.id,y.nome])]);plano.value=a.plano_id||'';
+ const st=select(STATUS);st.value=a.status||'teste';const fim=e('input');fim.type='date';fim.value=a.fim?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(a.fim)):'';const preco=e('input');preco.inputMode='decimal';preco.value=a.preco??'';
+ field(form,'Pacote',plano);field(form,'Situação da licença',st);field(form,'Validade',fim);field(form,'Preço combinado (R$)',preco);
+ form.append(e('p','Mudar a licença não muda módulos avulsos. Suspender ou cancelar pode bloquear o cliente. Situação cadastral inativa não é reativada por este formulário.'));
+ form.append(button('Salvar licença',()=>{const valor=parse(preco.value);if(Number.isNaN(valor)||!st.value){aviso('Preço ou situação inválida.');return;}salvar('ci360_licencas_assinatura',{p_empresa:x.id,p_plano:plano.value||null,p_status:st.value,p_fim:iso(fim.value),p_preco:valor},'Confirma alterar a licença de '+x.nome+' para '+st.value+'?');},'ok'));return;
+ }
+ const mod=select([['','Selecione o módulo'],...mods.map(m=>[m.code,m.nome])]);const origem=select([['avulso','Avulso'],['cortesia','Cortesia']]);const preco=e('input');preco.inputMode='decimal';const fim=e('input');fim.type='date';const status=e('p');
+ field(form,'Módulo',mod);field(form,'Origem',origem);field(form,'Preço mensal (R$)',preco);field(form,'Validade',fim);form.append(status);
+ const sync=()=>{const y=(x.extras||[]).find(z=>z.code===mod.value);origem.value=y?.origem==='cortesia'?'cortesia':'avulso';preco.value=y?.preco??'';fim.value=y?.fim?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(y.fim)):'';status.textContent=!mod.value?'':(y?'Registro avulso: '+(y.ativo?'ativo':'inativo'):'Sem registro avulso')+' | Acesso efetivo: '+((x.efetivos||[]).includes(mod.value)?'sim':'não');};mod.onchange=sync;sync();
+ function acao(ativo){if(!mod.value){aviso('Selecione o módulo.');return;}const valor=parse(preco.value);if(ativo&&(Number.isNaN(valor)||(origem.value==='cortesia'&&valor!=null&&valor!==0))){aviso('Preço inválido para esta modalidade. Cortesia deve ser gratuita.');return;}salvar('ci360_licencas_avulso',{p_empresa:x.id,p_modulo:mod.value,p_ativo:ativo,p_origem:origem.value,p_preco:ativo?(origem.value==='cortesia'?0:valor):null,p_fim:ativo?iso(fim.value):null},'Confirma '+(ativo?'liberar/atualizar':'remover o registro avulso de')+' '+mod.selectedOptions[0].textContent+' para '+x.nome+'?');}
+ form.append(button('Liberar / atualizar módulo',()=>acao(true),'ok'),button('Remover módulo avulso',()=>acao(false),'perigo'));
+ body.append(e('p','Remover um avulso não retira o acesso concedido pelo pacote.'));
+ revTabela(body,['Módulo','Origem','Ativo','Preço','Validade','Acesso efetivo'],(x.extras||[]).map(y=>[mods.find(m=>m.code===y.code)?.nome||y.code,y.origem,y.ativo?'Sim':'Não',dinheiro(y.preco),dataFim(y.fim),(x.efetivos||[]).includes(y.code)?'Sim':'Não']));
+ }
+ emp.onchange=draw;draw();
+}
+const revRenderOriginal=render;
+render=function(){
+ if(area!=='saas'||!['Licenças',REV_TAB,REV_SAAS,REV_EXTRAS,REV_LIMITES].includes(tab))return revRenderOriginal();
+ seq++;for(const id of ['submenus','indicadores','conteudo','aviso'])$(id).replaceChildren();$('titulo').textContent='Gestão da Plataforma SaaS';$('breadcrumb').textContent='Central administrativa / Plataforma SaaS';$('descricao').textContent='Administração da matriz · Homologação';if(!revAdmin()){aviso('Acesso exclusivo da administração da plataforma.');return;}
+ for(const t of revTabs('saas'))revLink($('submenus'),'saas',t);
+ if(tab===REV_TAB)revMapa();else revPlataforma().catch(err=>aviso('Consulta indisponível: '+err.message));
+};
+menu=revMenu;
+
+
+// FAB011_CONTROLE_UNIFICADO
+const FAB011_TAB='Fila e agenda de vídeos';
+if(!areas.studio[2].split('|').includes(FAB011_TAB))areas.studio[2]+='|'+FAB011_TAB;
+const fab011MenuAnterior=menu,fab011RenderAnterior=render;
+menu=function(){
+ fab011MenuAnterior();
+ const q=$('buscaMenu').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ if(T!==PLATAFORMA_ID&&authorized&&liberada('studio')&&(!q||'fila agenda videos fabrica publicacoes producao controle'.includes(q))){
+  const b=button('Fila e agenda de vídeos',()=>open('studio',FAB011_TAB),'sec');
+  if(area==='studio'&&tab===FAB011_TAB)b.classList.add('active');
+  $('menu').prepend(b);
+ }
+};
+render=function(){
+ if(area!=='studio'||tab!==FAB011_TAB)return fab011RenderAnterior();
+ seq++;for(const id of ['submenus','indicadores','conteudo','aviso'])$(id).replaceChildren();
+ $('titulo').textContent='Controle da fábrica e publicações';
+ $('breadcrumb').textContent='Central administrativa / Studio de Vídeos';
+ $('descricao').textContent='Produção e agenda · Dados autorizados';
+ if(!authorized||!liberada('studio'))return aviso('Acesso não autorizado.');
+ for(const t of areas.studio[2].split('|')){const b=button(t,()=>open('studio',t));if(t===tab)b.classList.add('active');$('submenus').append(b);}
+ fab011Tela();
+};
+function fab011Tela(){
+ const v=seq,empresa=T,p=panel('Fila de produção e calendário de postagens');
+ const ativo=()=>authorized&&T===empresa&&seq===v&&p.isConnected;
+ const tz='America/Sao_Paulo',diaSP=x=>x?new Intl.DateTimeFormat('sv-SE',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(x)):'';
+ const dt=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:tz}):'—';
+ const dia=e('input');dia.type='date';dia.value=diaSP(new Date());
+ const emp=select([['','Todas as empresas autorizadas']]);
+ const st=e('p','Carregando...'),out=e('div');
+ const bar=e('div','','actions');field(bar,'Data da agenda',dia);field(bar,'Empresa',emp);
+ bar.append(button('Hoje',()=>{dia.value=diaSP(new Date());carregar();},'sec'),button('Atualizar',()=>carregar(),'sec'),button('Gerenciar produção da empresa selecionada na Central',()=>open('studio','Criar vídeos'),'sec'));
+ if(liberada('redes'))bar.append(button('Gerenciar publicações da empresa selecionada na Central',()=>open('redes','Publicações'),'sec'));
+ p.append(bar,e('small','Meta informada: 10 vídeos/dia por empresa. Consulta a cada 20 segundos. Os botões de gestão usam a empresa selecionada no cabeçalho da Central.'),st,out);
+ let dados=[],req=0,loading=false,ultimaData='';
+ const nomes={pendente:'Na fila',gerando:'Gerando',pronto:'Pronto',erro:'Erro',rascunho:'A aprovar',agendado:'Agendado',publicando:'Publicando',aguardando_instagram:'Instagram processando',publicado:'Publicado',parcial:'Parcial',cancelado:'Cancelado'};
+ const estado=x=>nomes[x]||x||'—';
+ function tabela(host,titulo,cols,rows){host.append(e('h3',titulo));const wrap=e('div','','scroll'),t=e('table'),h=t.createTHead().insertRow();for(const c of cols)h.append(e('th',c));const body=t.createTBody();for(const row of rows){const tr=body.insertRow();for(const x of row)tr.append(e('td',String(x??'—')));}wrap.append(t);host.append(wrap);if(!rows.length)host.append(e('p','Nenhum registro.','muted'));}
+ function desenhar(){
+  if(!ativo())return;out.replaceChildren();$('indicadores').replaceChildren();
+  const vis=dados.filter(x=>!emp.value||emp.value===x.id),ok=vis.filter(x=>x.data);
+  const lot=ok.flatMap(x=>x.data.lotes||[]),ag=ok.flatMap(x=>x.data.agenda||[]);
+  const sum=(arr,k)=>arr.reduce((s,x)=>s+Number(x[k]||0),0);
+  if(ok.length){metric('Lotes ativos',lot.filter(x=>['pendente','gerando'].includes(x.status)).length);metric('Vídeos restantes na fila ativa',sum(lot.filter(x=>['pendente','gerando'].includes(x.status)).map(x=>({n:Math.max(0,Number(x.total||0)-Number(x.gerados||0))})),'n'));metric('Lotes com erro no recorte',lot.filter(x=>x.status==='erro').length);metric('Agendados na data',ag.filter(x=>x.status==='agendado'&&diaSP(x.agendado_em)===dia.value).length);metric('Publicados na data',ag.filter(x=>x.status==='publicado'&&diaSP(x.publicado_em)===dia.value).length);metric('Publicações atrasadas',ag.filter(x=>x.atrasado).length);}
+  for(const a of vis){
+   const b=e('section','','panel');b.append(e('h2',a.nome));out.append(b);
+   if(!a.data){b.append(e('p','Consulta indisponível: '+a.erro,'notice'));continue;}
+   const d=a.data,m=d.modo||{},l=d.lotes||[],j=d.agenda||[];
+   b.append(e('p','Postagem automática: '+(m.automatico===true?'LIGADA':m.automatico===false?'DESLIGADA':'indisponível')+' · Horários: '+((m.horarios||[]).join(' | ')||'não informados')));
+   tabela(b,'Produção — ativos e lotes do dia selecionado',['Pedido','Duração','Situação','Gerados / total','Agendamento','Última atualização','Erro / alerta'],l.map(x=>[dt(x.criado_em),(x.duracoes||[]).join(', ')+' s',estado(x.status),`${x.gerados??0} / ${x.total??0}`,x.auto_agendar?'Automático':'Manual',dt(x.atualizado_em),x.erro||(x.status==='gerando'&&x.trava_ate&&Date.parse(x.trava_ate)<Date.now()?'Prazo da trava vencido; conferir motor':'—')]));
+   tabela(b,'Agenda — data selecionada, rascunhos e pendências anteriores',['Agendado para','Publicado em','Título','Formato','Redes','Situação','Erro / alerta'],j.map(x=>[dt(x.agendado_em),dt(x.publicado_em),x.titulo,x.formato,(Array.isArray(x.canais)?x.canais:[]).join(', '),estado(x.status),x.erro||(x.atrasado?'Horário vencido; verificar publicador':'—')]));
+  }
+  if(!vis.length)out.append(e('p','Nenhuma empresa disponível para consulta.'));
+ }
+ async function carregar(){
+  if(!ativo()||!dia.value)return;
+  const n=++req,ref=dia.value;loading=true;st.textContent='Consultando '+ref+'...';
+  if(ultimaData!==ref){dados=[];desenhar();}
+  try{
+   const r=await db.rpc('ci360_minhas_empresas');if(r.error)throw r.error;
+   const lista=(r.data||[]).filter(x=>['administrador','diretoria','superintendencia','gerente'].includes(x.cargo)&&(ADMIN_PLATAFORMA&&empresa===PLATAFORMA_ID||x.imobiliaria_id===empresa));
+   const rs=await Promise.all(lista.map(async x=>{try{const z=await db.rpc('ci360_fabrica_controle_v1',{p_empresa:x.imobiliaria_id,p_dia:ref});return {id:x.imobiliaria_id,nome:x.nome,data:z.error?null:z.data,erro:z.error?.message||'Sem resposta'};}catch(err){return {id:x.imobiliaria_id,nome:x.nome,erro:err.message};}}));
+   if(!ativo()||n!==req)return;dados=rs;ultimaData=ref;const old=emp.value;emp.replaceChildren(new Option('Todas as empresas autorizadas',''),...rs.map(x=>new Option(x.nome,x.id)));emp.value=old;if(emp.selectedIndex<0)emp.value='';
+   st.textContent='Última consulta: '+dt(new Date())+' · Horário de Brasília';desenhar();
+  }catch(err){if(ativo()&&n===req){dados=[];desenhar();st.textContent='Falha na consulta: '+err.message;}}
+  finally{if(n===req)loading=false;}
+ }
+ emp.onchange=desenhar;dia.onchange=carregar;
+ const timer=setInterval(()=>{if(!ativo()){clearInterval(timer);return;}if(!document.hidden&&!loading)carregar();},20000);
+ carregar();
+}
+
+
+
+// TEC-N8N001: inventário FAB036, somente leitura, sem transmitir arquivos ou credenciais.
+function tecN8nPainel(){
+ if(!revAdmin()){aviso('Inventário n8n exclusivo da administração da matriz.');return;}
+ $('descricao').textContent='Central de automações · Inventário FAB036 · Somente leitura';
+ const p=panel('Central de automações n8n'), key='ci360-fab036:'+T+':'+user.id;
+ const note=e('p','','notice'),bar=e('div','','actions'), file=e('input');file.type='file';file.accept='.html,.htm,.json,.csv';file.setAttribute('aria-label','Arquivo de inventário FAB036');file.style.display='none';
+ const busca=e('input');busca.placeholder='Buscar workflow, módulo ou ID';busca.setAttribute('aria-label','Buscar workflow');
+ const mod=select([['','Todos os módulos']]),est=select([['','Todos os estados'],['ATIVO','Ativos'],['INATIVO','Inativos'],['DESCONHECIDO','Não informado']]);
+ const list=e('div'),info=e('p'),graf=e('div');graf.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0';
+ const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const txt=v=>typeof v==='string'||typeof v==='number'?String(v).trim().slice(0,500):'';
+ const count=v=>Array.isArray(v)?v.length:v!==null&&v!==undefined&&String(v).trim()!==''&&/^\d+$/.test(String(v).trim())?Number(v):null;
+ const status=v=>[true,1,'true','1','ativo','active','sim','yes'].includes(typeof v==='string'?norm(v):v)?'ATIVO':[false,0,'false','0','inativo','inactive','nao','no'].includes(typeof v==='string'?norm(v):v)?'INATIVO':'DESCONHECIDO';
+ function clean(o,m=''){
+  if(!o||typeof o!=='object'||Array.isArray(o))return null;
+  const x=Object.fromEntries(Object.entries(o).map(([k,v])=>[norm(k).replace(/[ _-]/g,''),v]));
+  const name=txt(x.workflow??x.nome??x.name??x.workflownome??x.workflowname);if(!name)return null;
+  const id=txt(x.id??x.workflowid);const link=txt(x.url??x.link??x.abrir??x.editor??x.editorurl??x.workflowurl);
+  const fromLink=link.match(/\/workflow\/([A-Za-z0-9_-]+)(?:[/?#]|$)/)?.[1]||'';
+  const ident=/^[A-Za-z0-9_-]{1,120}$/.test(id)?id:fromLink;
+  const group=txt(x.modulo??x.module??x.area??x.categoria??x.grupo??x.group??m)||'Sem módulo informado';
+  return {name,id:ident,group,status:status(x.active??x.ativo??x.estado??x.status),nodes:count(x.nos??x.nodes??x.nodecount??x.qtdnos??x.totalnos),deps:count(x.dependencias??x.dependencies??x.deps??x.dependencycount),updated:txt(x.atualizadoem??x.updatedat??x.ultimaalteracao)};
+ }
+ function extract(data,m='',depth=0){
+  if(depth>8||data==null)return [];
+  if(Array.isArray(data))return data.flatMap(o=>extract(o,m,depth+1));
+  if(typeof data!=='object')return [];
+  for(const k of ['workflows','rows','items','data','registros'])if(Array.isArray(data[k]))return extract(data[k],txt(data.modulo??data.module??data.area??data.nome??data.name)||m,depth+1);
+  const direct=clean(data,m);if(direct)return [direct];
+  return Object.entries(data).flatMap(([k,v])=>typeof v==='object'?extract(v,depth===0&&Array.isArray(v)?k:m,depth+1):[]);
+ }
+ function csv(s){
+  const line=s.split(/\r?\n/)[0],sep=line.includes(';')?';':line.includes('\t')?'\t':',';const rows=[];let row=[],v='',quoted=false;
+  for(let i=0;i<s.length;i++){const c=s[i];if(c==='"'){if(quoted&&s[i+1]==='"'){v+='"';i++;}else quoted=!quoted;}else if(!quoted&&c===sep){row.push(v);v='';}else if(!quoted&&(c==='\n'||c==='\r')){if(c==='\r'&&s[i+1]==='\n')i++;row.push(v);if(row.some(x=>x.trim()))rows.push(row);row=[];v='';}else v+=c;}
+  row.push(v);if(row.some(x=>x.trim()))rows.push(row);const heads=rows.shift()||[];return rows.map(r=>Object.fromEntries(heads.map((k,i)=>[k,r[i]??''])));
+ }
+ function jsonCandidates(source){
+  const out=[];for(const mt of source.matchAll(/(?:const|let|var)\s+[\w$]+\s*=\s*(\[|\{)/g)){
+   const start=mt.index+mt[0].length-1;let depth=0,quote=false,escape=false;
+   for(let i=start;i<source.length;i++){const c=source[i];if(quote){if(escape)escape=false;else if(c==='\\')escape=true;else if(c==='"')quote=false;continue;}if(c==='"')quote=true;else if(c==='['||c==='{')depth++;else if(c===']'||c==='}'){if(--depth===0){try{out.push(JSON.parse(source.slice(start,i+1)));}catch{}break;}}}
+  }return out;
+ }
+ function parse(s,name){
+  s=s.replace(/^\uFEFF/,'');let rows=[];
+  if(/\.json$/i.test(name))rows=extract(JSON.parse(s));
+  else if(/\.csv$/i.test(name))rows=extract(csv(s));
+  else{
+   const inert=document.createElement('template');inert.innerHTML=s;let group='';
+   for(const n of inert.content.querySelectorAll('h2,h3,h4,table')){
+    if(n.tagName!=='TABLE'){group=txt(n.textContent);continue;}
+    const header=norm(n.querySelector('tr')?.textContent);if(!header.includes('workflow')||!header.includes('estado'))continue;
+    for(const tr of n.querySelectorAll('tr')){const cells=[...tr.querySelectorAll('td')];if(cells.length<4)continue;const a=cells[4]?.querySelector('a');const row=clean({nome:cells[0].textContent,estado:cells[1].textContent,nos:cells[2].textContent,dependencias:cells[3].textContent,link:a?.getAttribute('href')},group);if(row)rows.push(row);}
+   }
+   const embedded=[];for(const sc of inert.content.querySelectorAll('script')){const src=sc.textContent;try{embedded.push(...extract(JSON.parse(src)));}catch{}for(const d of jsonCandidates(src))embedded.push(...extract(d));}
+   if(embedded.length>rows.length)rows=embedded;
+  }
+  if(!rows.length)throw Error('Nenhum workflow reconhecido. Use o inventário HTML FAB036 completo ou o CSV/JSON de inventário.');
+  if(rows.length>5000)throw Error('Inventário excede 5.000 registros.');
+  const seen=new Set();return rows.filter(r=>!r.id||(!seen.has(r.id)&&seen.add(r.id)));
+ }
+ let data=null;try{const raw=JSON.parse(sessionStorage.getItem(key)||'null');if(raw&&Array.isArray(raw.rows))data=raw;}catch{}
+ function options(){const old=mod.value;mod.replaceChildren(new Option('Todos os módulos',''));for(const m of [...new Set((data?.rows||[]).map(r=>r.group))].sort((a,b)=>a.localeCompare(b,'pt-BR')))mod.add(new Option(m,m));mod.value=[...mod.options].some(o=>o.value===old)?old:'';}
+ function draw(){
+  if(!p.isConnected||!revAdmin())return;
+  $('indicadores').replaceChildren();list.replaceChildren();graf.replaceChildren();
+  if(!data){note.textContent='Inventário histórico FAB036 de 16/12/2026 às 15:18:58: 83 workflows, 21 ativos, 62 inativos, 11 módulos. A lista atual ainda não foi carregada.';for(const [l,v] of [['Total (histórico)',83],['Ativos (histórico)',21],['Inativos (histórico)',62],['Módulos (histórico)',11]])metric(l,v);info.textContent='Importe o arquivo original para exibir todos os processos, inclusive links individuais.';return;}
+  const rows=data.rows,groups=[...new Set(rows.map(r=>r.group))],a=rows.filter(r=>r.status==='ATIVO').length,i=rows.filter(r=>r.status==='INATIVO').length;
+  note.textContent='Inventário importado em '+new Date(data.loaded).toLocaleString('pt-BR')+' · '+data.file+' · Fotografia do arquivo, não telemetria ao vivo.';
+  metric('Total importado',rows.length);metric('Ativos',a);metric('Inativos',i);metric('Módulos',groups.length);if(rows.length-a-i)metric('Estado não informado',rows.length-a-i);
+  const q=norm(busca.value),visible=rows.filter(r=>(!mod.value||r.group===mod.value)&&(!est.value||r.status===est.value)&&norm([r.name,r.group,r.id].join(' ')).includes(q));
+  info.textContent=visible.length+' de '+rows.length+' workflows · '+visible.filter(r=>r.status==='ATIVO').length+' ativos no filtro';
+  for(const m of groups.sort((a,b)=>a.localeCompare(b,'pt-BR'))){const r=rows.filter(x=>x.group===m),n=r.filter(x=>x.status==='ATIVO').length,b=button(m+' · '+r.length+' ('+n+' ativos)',()=>{mod.value=m;draw();},'sec');b.style.cssText='text-align:left;white-space:normal';graf.append(b);}
+  for(const m of [...new Set(visible.map(r=>r.group))].sort((a,b)=>a.localeCompare(b,'pt-BR'))){const part=visible.filter(r=>r.group===m),box=e('section');box.append(e('h3',m+' · '+part.length));
+   revTabela(box,['Workflow','Estado','Nós','Dependências','Atualização','Ações'],part.map(r=>{const st=e('strong',r.status);st.style.color=r.status==='ATIVO'?'#08734f':r.status==='INATIVO'?'#94620c':'#52657a';const acts=e('div','','actions');if(r.id){links(acts,[['Abrir','http://localhost:5678/workflow/'+encodeURIComponent(r.id)],['Execuções','http://localhost:5678/workflow/'+encodeURIComponent(r.id)+'/executions']]);}else acts.append(e('small','ID não informado'));return [r.name,st,r.nodes,r.deps,r.updated||'—',acts];}));list.append(box);}
+  if(!visible.length)list.append(e('p','Nenhum workflow corresponde ao filtro.'));
+ }
+ file.onchange=async()=>{const f=file.files?.[0];if(!f)return;try{if(f.size>10000000)throw Error('Arquivo maior que 10 MB.');const rows=parse(await f.text(),f.name);if(!p.isConnected||!revAdmin())return;data={rows,file:f.name,loaded:Date.now()};try{sessionStorage.setItem(key,JSON.stringify(data));}catch{}options();draw();}catch(err){if(p.isConnected)note.textContent='Importação não concluída: '+err.message;}finally{file.value='';}};
+ busca.oninput=draw;mod.onchange=draw;est.onchange=draw;
+ bar.append(button('Carregar inventário FAB036',()=>file.click()),button('Limpar filtros',()=>{busca.value='';mod.value='';est.value='';draw();},'sec'));links(bar,[['Abrir n8n local','http://localhost:5678/home/workflows']]);
+ p.append(note,bar,file,e('small','Arquivo original: C:\\CedroIpe360\\00_SUPERVISOR\\AUTOMACOES_N8N\\index.html. Leitura no navegador; não envia arquivo ao servidor e não altera workflows.'),graf);const filters=e('div','','actions');field(filters,'Pesquisar',busca);field(filters,'Módulo',mod);field(filters,'Estado',est);p.append(filters,info,list);options();draw();
+}
+
+
+// TEC-MAP004: visão operacional por serviço, somente dados autorizados.
+async function tecCentralServico(){
+ if(!revAdmin())return;
+ const view=tab,v=seq,p=panel(view==='Resumo'?'Visão geral de Tecnologia':view+' · Operação e manutenção');
+ const live=()=>revAdmin()&&seq===v&&p.isConnected&&tab===view;
+ $('descricao').textContent='Processos, dados verificados e pendências de integração';
+ const note=e('p','Consultando empresas autorizadas…','notice'),filters=e('div','','actions'),sel=select([['','Todas as empresas autorizadas']]),out=e('div');
+ p.append(note,filters,out);field(filters,'Escopo dos dados',sel);
+ const rootLinks=(host,pairs)=>{const row=e('div','','actions');for(const [id,t,label] of pairs)revLink(row,id,t,label||t);host.append(row);};
+ const box=(host,title,process,source,pending,actions=[])=>{const card=e('section','','panel');card.style.cssText='margin:0 0 14px;border-left:4px solid #245775';card.append(e('h3',title),e('p','Processo: '+process),e('p','Fonte: '+source),e('p','Atenção: '+pending));if(actions.length)rootLinks(card,actions);host.append(card);return card;};
+ const line=(host,label,value)=>{const d=e('div','','kpi');d.append(e('span',label),e('strong',value==null?'Indisponível':String(value)));host.append(d);};
+ const grid=(host)=>{const q=e('div','','grid');q.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0';host.append(q);return q;};
+ let companies=[];let request=0;
+ try{const r=await db.rpc('ci360_minhas_empresas');if(r.error)throw r.error;companies=(r.data||[]).filter(x=>x.imobiliaria_id);for(const x of companies)sel.add(new Option(x.nome,x.imobiliaria_id));}catch{companies=[{imobiliaria_id:T,nome:EMPRESA}];sel.replaceChildren(new Option(EMPRESA,T));note.textContent='Lista de empresas indisponível; consulta restrita à empresa selecionada.';}
+ if(!live())return;
+ function scope(){return sel.value?[sel.value]:companies.map(x=>x.imobiliaria_id);}
+ async function ct(table,filter,ids){if(!ids.length)return null;try{let q=db.from(table).select('imobiliaria_id',{count:'exact',head:true}).in('imobiliaria_id',ids);if(filter)q=filter(q);const r=await q;return r.error?null:r.count??null;}catch{return null;}}
+ async function slate(host,spec,ids){const g=grid(host);for(const [label] of spec)line(g,label,'Consultando…');const vals=await Promise.all(spec.map(([,t,f])=>ct(t,f,ids)));if(!live()||!g.isConnected)return;g.replaceChildren();spec.forEach(([label],i)=>line(g,label,vals[i]));if(vals.some(x=>x===null))g.append(e('small','Indisponível = consulta não autorizada ou não respondida; não significa zero.'));}
+ const fStatus=s=>q=>q.eq('status',s),fCanal=s=>q=>q.eq('canal',s);
+ function docker(host){
+  const card=box(host,'Docker · servidor Windows','Docker Desktop → containers → n8n / Evolution API / PostgreSQL / Ollama (quando instalados).','Inventário local; telemetria ainda não conectada.','O navegador da nuvem não consegue consultar o Docker do Windows. Não é possível afirmar quais containers estão rodando.');
+  const text=e('textarea');text.rows=5;text.placeholder='Cole a saída JSON do docker ps -a';text.setAttribute('aria-label','Inventário Docker');const msg=e('p'),table=e('div');
+  const command=e('code',"docker ps -a --format '{{json .}}' | Set-Clipboard");card.append(e('p','Comando de leitura no PowerShell (copia somente metadados dos containers):'),command,text,msg,table);
+  const key='ci360-docker:'+T+':'+user.id;
+  function renderDocker(rows,stamp){table.replaceChildren();const g=grid(table);line(g,'Containers',rows.length);line(g,'Em execução',rows.filter(x=>x.state==='running').length);line(g,'Outros estados',rows.filter(x=>x.state!=='running').length);msg.textContent='Inventário coletado em '+new Date(stamp).toLocaleString('pt-BR')+' · Não é telemetria ao vivo.';revTabela(table,['Container','Imagem','Estado','Status'],rows.map(x=>[x.name,x.image,x.state,x.status]));}
+  try{const old=JSON.parse(sessionStorage.getItem(key)||'null');if(Array.isArray(old?.rows))renderDocker(old.rows,old.stamp);}catch{}
+  card.append(button('Atualizar inventário Docker',()=>{try{const rows=text.value.trim().split(/\r?\n/).filter(Boolean).map(l=>JSON.parse(l)).map(x=>({name:String(x.Names||'').slice(0,200),image:String(x.Image||'').slice(0,200),state:String(x.State||'desconhecido').slice(0,50),status:String(x.Status||'').slice(0,200)}));if(!rows.length||rows.length>500||rows.some(x=>!x.name))throw Error('Saída vazia ou inválida.');const stamp=Date.now();try{sessionStorage.setItem(key,JSON.stringify({rows,stamp}));}catch{}renderDocker(rows,stamp);text.value='';}catch(err){msg.textContent='Inventário não carregado: '+err.message;}},'sec'));
+ }
+ function draw(){
+  if(!live())return;const n=++request,ids=scope();out.replaceChildren();note.textContent='Consulta somente leitura · '+(sel.value?companies.find(x=>x.imobiliaria_id===sel.value)?.nome||EMPRESA:companies.length+' empresas autorizadas')+' · '+new Date().toLocaleString('pt-BR');
+  const overview=view==='Resumo';
+  if(overview){
+   const overviewGrid=grid(out);
+   const items=[['Supabase','Dados, autenticação e armazenamento','Conta e sessão do CRM autenticadas. Catálogo: '+(catalogOK?'disponível':'indisponível'),'Saúde global do projeto não é confirmada por esta sessão.'],['n8n','Entrada de eventos → workflows → CRM','Inventário FAB036 disponível para leitura.','Sincronização e execuções ao vivo pendentes.'],['Docker','Containers e serviços locais','Inventário local disponível para carregar.','Host Windows não conectado à telemetria.'],['WhatsApp','Evolution → n8n → Íris/humano → CRM','Conversas armazenadas no banco.','Estado da instância Evolution não verificado.'],['Studio','Pedido → geração → revisão → agendamento → postagem','Fila e agenda integradas ao banco.','Saúde do motor/FFmpeg local não verificada.'],['Redes sociais','Autorização → conteúdo → publicação → interação','Registros e gerenciamento de redes existentes.','Autorização cadastrada não confirma entrega.'],['Cloudflare','GitHub → implantação → site público','Sites cadastrados e atalhos oficiais.','Status de deployment não conectado em tempo real.']];
+   for(const [name,proc,source,pending] of items)box(overviewGrid,name,proc,source,pending,[['integracoes',name,'Abrir '+name]]);
+   box(out,'Mapa e manutenção','Localizar área → tela → processo → backup → validar → publicar','Matriz oficial de telas e rotas.','Formulário de manutenção original ainda não recuperado.',[['mapas','Áreas','Áreas'],['mapas','Telas e formulários','Telas e formulários'],['mapas','Manutenção','Manutenção']]);
+   slate(out,[['Leads','leads'],['Conversas WhatsApp','ci360_conversas',fCanal('whatsapp')],['Lotes em geração','ci360_fabrica_pedidos',fStatus('gerando')],['Lotes com erro','ci360_fabrica_pedidos',fStatus('erro')],['Publicações agendadas','ci360_publicacoes',fStatus('agendado')],['Sites cadastrados ativos','tenant_configuracoes',q=>q.eq('site_ativo',true)]],ids);return;
+  }
+  if(view==='Supabase'){
+   const c=box(out,'Banco de dados, segurança e armazenamento','Login → permissões → RLS por empresa → dados do CRM → relatórios.','Sessão administrativa autenticada. Catálogo: '+(catalogOK?'disponível':'indisponível')+'; fila V48: '+(queueOK?'disponível':'indisponível')+'.','Saúde do projeto, storage, backups e Edge Functions requerem verificação administrativa própria.',[['administracao','Usuários','Usuários'],['administracao','Permissões','Permissões'],['imoveis','Catálogo','Catálogo'],['mapas','Manutenção','Manutenção']]);links(c,[['Painel Supabase','https://supabase.com/dashboard']]);slate(out,[['Leads','leads'],['Agendamentos','ci360_agendamentos'],['Usuários ativos','tenant_usuarios',q=>q.eq('ativo',true)],['Integrações cadastradas','tenant_integracoes'],['Conversas','ci360_conversas'],['Publicações','ci360_publicacoes']],ids);return;
+  }
+  if(view==='Docker'){docker(out);return;}
+  if(view==='WhatsApp'){
+   const c=box(out,'Atendimento WhatsApp','Evolution recebe → webhook n8n → Íris → lead no CRM → corretor responsável → SLA.','Conversas e leads do Supabase filtrados por empresa.','Conexão da instância, webhook e entrega ao vivo não verificados.',[['integracoes','n8n','Workflows'],['integracoes','Docker','Docker'],['ia','WhatsApp','Atendimento WhatsApp'],['leads','Operação da equipe','IA / humano'],['leads','Acompanhamento e conversas','Conversas']]);links(c,[['Evolution Manager local','http://localhost:8080/manager']]);slate(out,[['Conversas WhatsApp','ci360_conversas',fCanal('whatsapp')],['Conversas abertas','ci360_conversas',q=>q.eq('canal','whatsapp').eq('status','aberta')],['Leads de WhatsApp','leads',q=>q.eq('canal_origem','whatsapp')]],ids);return;
+  }
+  if(view==='Studio'){
+   box(out,'Fábrica de vídeos','Biblioteca → roteiro → geração → validação → agenda → publicação → resultado.','Pedidos e publicações do Supabase.','Lote em geração não confirma que o motor está saudável; conferir filas e falhas.',[['studio','Biblioteca','Biblioteca'],['studio','Criar vídeos','Criar vídeos'],['studio',FAB011_TAB,'Fila e agenda'],['redes','Publicações','Publicações'],['integracoes','Docker','Motor local']]);slate(out,[['Lotes prontos','ci360_fabrica_pedidos',fStatus('pronto')],['Lotes em geração','ci360_fabrica_pedidos',fStatus('gerando')],['Lotes com erro','ci360_fabrica_pedidos',fStatus('erro')],['Agendadas','ci360_publicacoes',fStatus('agendado')],['Publicadas','ci360_publicacoes',fStatus('publicado')],['Rascunhos','ci360_publicacoes',fStatus('rascunho')]],ids);return;
+  }
+  if(view==='Redes sociais'){
+   box(out,'Redes e publicações','Conta por empresa → autorização Meta → conteúdo aprovado → publicação → interação → lead.','Registros de integração, publicações e interações.','Conexão ativa cadastrada não garante postagem; verificar conta e resultado.',[['redes','Conexões','Gerenciar conexões'],['redes','Publicações','Publicações'],['redes','Interações','Comentários e mensagens'],['conteudo','Orgânico','Resultados orgânicos'],['marketing','Tráfego pago','Campanhas pagas']]);slate(out,[['Integrações Meta ativas','tenant_integracoes',q=>q.eq('provedor','meta').eq('ativo',true)],['Publicações realizadas','ci360_publicacoes',fStatus('publicado')],['Publicações agendadas','ci360_publicacoes',fStatus('agendado')],['Comentários registrados','ci360_social_comentarios'],['Mensagens registradas','ci360_social_mensagens']],ids);return;
+  }
+  if(view==='Cloudflare'){
+   const c=box(out,'Sites, GitHub e implantação','Repositório → homologação → aprovação → publicação Cloudflare → site por empresa.','Cadastro de sites no Supabase e links públicos já registrados no CRM.','Site ativo no cadastro não equivale a HTTP disponível; telemetria Cloudflare não conectada.',[['administracao','Sites públicos','Catálogo de sites'],['mapas','Manutenção','Processo de manutenção']]);links(c,[['Cloudflare Dashboard','https://dash.cloudflare.com/'],['Repositório GitHub','https://github.com/adeildor26/CedroIpe360']]);cardsSites(out);slate(out,[['Sites ativos no cadastro','tenant_configuracoes',q=>q.eq('site_ativo',true)],['Sites desativados no cadastro','tenant_configuracoes',q=>q.eq('site_ativo',false)]],ids);
+   const siteList=e('section','','panel');siteList.append(e('h3','Configuração por empresa'),e('p','Consultando…'));out.append(siteList);if(ids.length)db.from('tenant_configuracoes').select('imobiliaria_id,site_ativo,site_modo,dominio_personalizado').in('imobiliaria_id',ids).then(r=>{if(!live()||n!==request||!siteList.isConnected)return;siteList.replaceChildren(e('h3','Configuração por empresa'));if(r.error){siteList.append(e('p','Consulta indisponível.'));return;}revTabela(siteList,['Empresa','Cadastro','Modo','Domínio configurado'],(r.data||[]).map(x=>[companies.find(c=>c.imobiliaria_id===x.imobiliaria_id)?.nome||'Empresa autorizada',x.site_ativo===true?'Ativo':x.site_ativo===false?'Inativo':'Não informado',x.site_modo||'—',x.dominio_personalizado||'—']));});return;
+  }
+ }
+ filters.append(button('Atualizar indicadores',draw,'sec'));sel.onchange=draw;draw();
+}
+
+// REL008 — Central de inteligência gerencial: visual executivo, filtros e gráficos.
+const REL002_TABS=['Resumo','Visão geral','Diretoria','Superintendência','Gerências','Corretores','Funil e conversões','Atendimento e SLA','Marketing e origens','Negociações e VGV','Agenda e visitas','Apoio a decisões','Exportação','Mapa inteligente','Vendas realizadas','Ranking regional','Ranking por filial','Ranking de corretores','Agenda','Resultados','Pendências'];
+for(const name of REL002_TABS)if(!areas.executivo[2].split('|').includes(name))areas.executivo[2]+='|'+name;
+let rel002Empresa=null,rel002Dias=30;
+async function rel002Gerencial(){
+ const ticket=seq,active=()=>ticket===seq&&area==='executivo',root=e('section','','rel3');$('conteudo').append(root);
+ $('descricao').textContent='Inteligência comercial · '+tab;
+ const style=e('style',`
+ .rel3{--rnavy:#162d43;--rteal:#168a80;--rblue:#3874bb;--rtext:#172e44;--rmuted:#62768a;--rline:#dde6ef;color:var(--rtext);font-size:14px;min-width:0}
+ .rel3 *{box-sizing:border-box}.rel3 h2,.rel3 h3,.rel3 p{margin:0}.rel3 .rhead{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(106deg,#142e45,#25516a);color:#fff;border-radius:14px;padding:22px 24px;margin-bottom:14px}.rel3 .rhead h2{font-size:24px;line-height:1.15;color:#fff;font-weight:780}.rel3 .rhead p{color:#d6e3ef;margin-top:6px;font-size:13px}.rel3 .rbadge{color:#d1f2e4;background:#ffffff18;border:1px solid #ffffff30;padding:8px 12px;border-radius:8px;font-weight:650;white-space:nowrap}.rel3 .rfilters{position:sticky;top:0;z-index:2;padding:14px 16px;background:white;border:1px solid var(--rline);border-radius:12px;box-shadow:0 3px 10px #142e4507;margin-bottom:15px}.rel3 .rgridfilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;align-items:end}.rel3 .rfield{min-width:0}.rel3 label{display:block;color:var(--rmuted);font-weight:700;font-size:12px;margin-bottom:5px}.rel3 select,.rel3 input{margin:0;width:100%;height:42px;border:1px solid #cad7e4;border-radius:8px;background:#f9fbfc;color:var(--rtext);font-size:14px;padding:8px}.rel3 .rfilters button{margin:0;height:42px;font-size:13px}.rel3 .rstatus{margin-top:9px;color:var(--rmuted);font-size:12px}.rel3 .rkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:15px}.rel3 .rkpi{background:#fff;border:1px solid var(--rline);border-top:3px solid #42829c;border-radius:11px;padding:16px;min-width:0}.rel3 .rkpi:nth-child(3n+2){border-top-color:#168a80}.rel3 .rkpi:nth-child(3n){border-top-color:#b18c44}.rel3 .rkpi span{display:block;font-size:12px;font-weight:700;color:var(--rmuted)}.rel3 .rkpi strong{display:block;font-size:clamp(20px,1.65vw,27px);letter-spacing:-.7px;margin:6px 0 3px;font-weight:780;overflow-wrap:anywhere}.rel3 .rkpi small{display:block;font-size:12px;color:#526b82}.rel3 .rcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 14px}.rel3 .rcard{min-width:0;background:#fff;border:1px solid var(--rline);border-radius:12px;padding:18px;box-shadow:0 2px 6px #142e4505;overflow:hidden}.rel3 .rcard.rwide{grid-column:1/-1}.rel3 .rcard h3{font-size:17px;letter-spacing:-.15px;font-weight:750;color:var(--rtext)}.rel3 .rsub{font-size:12px;color:var(--rmuted);margin:5px 0 16px}.rel3 .rhbars{display:grid;gap:13px}.rel3 .rhbar{display:grid;grid-template-columns:minmax(115px,1fr) minmax(65px,1.55fr) 38px;align-items:center;gap:10px;font-size:13px}.rel3 .rtrack{height:15px;border-radius:4px;background:#edf2f7;overflow:hidden}.rel3 .rfill{height:100%;border-radius:4px;background:#208c82}.rel3 .rbarbtn{border:0;padding:0;background:transparent;text-align:left;min-height:0;font-size:13px;font-weight:650;color:#244d6a;white-space:normal}.rel3 .rvscroll{overflow-x:auto;padding-bottom:3px}.rel3 .rvchart{min-width:340px;height:250px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px}.rel3 .raxis{height:216px;display:flex;flex-direction:column;justify-content:space-between;color:var(--rmuted);font-size:11px;text-align:right}.rel3 .rplot{height:216px;position:relative;display:flex;align-items:flex-end;gap:10px;justify-content:space-around;background:repeating-linear-gradient(to top,#dce6ee 0,#dce6ee 1px,transparent 1px,transparent 25%);border-bottom:1px solid #b2c3d4;padding:0 8px}.rel3 .rvgroup{height:100%;flex:1;min-width:23px;max-width:60px;display:flex;align-items:flex-end;justify-content:center;gap:3px;position:relative}.rel3 .rvbar{width:37%;min-width:8px;background:#3578b9;border-radius:5px 5px 0 0;position:relative;min-height:0}.rel3 .rvbar.green{background:#16a18b}.rel3 .rvbar b{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--rtext)}.rel3 .rvlabel{position:absolute;top:calc(100% + 6px);font-size:11px;white-space:nowrap;color:#5c6f82}.rel3 .rlegend{display:flex;gap:14px;font-size:12px;color:var(--rmuted);margin-top:8px}.rel3 .rlegend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}.rel3 .rdonut{display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:center}.rel3 .rdonutRing{width:152px;height:152px;border-radius:50%;position:relative;display:grid;place-items:center}.rel3 .rdonutHole{width:118px;height:118px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#172e44}.rel3 .rdonutHole strong{font-size:30px;letter-spacing:-1px}.rel3 .rdonutHole span{font-size:12px;color:var(--rmuted)}.rel3 .rlegendList{flex:1;min-width:125px;display:grid;gap:10px}.rel3 .rlegrow{display:flex;gap:8px;align-items:center;font-size:13px}.rel3 .rlegrow i{height:11px;width:11px;border-radius:3px}.rel3 .rlegrow b{margin-left:auto}.rel3 .rtablewrap{overflow:auto}.rel3 table{width:100%;min-width:480px;border-collapse:collapse;font-size:13px}.rel3 th{background:#f3f6f9!important;color:#4c657b!important;text-align:left;padding:10px!important;font-weight:750;white-space:nowrap;border-bottom:1px solid #dfe7ef}.rel3 td{padding:10px!important;border-bottom:1px solid #e6edf3;color:#233b51;vertical-align:middle}.rel3 tbody tr:hover{background:#f5fafb}.rel3 .rprior{display:grid;gap:10px}.rel3 .rprio{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:9px;background:#f6f8fb;border-left:4px solid #b58936}.rel3 .rprio strong{display:block;font-size:14px}.rel3 .rprio small{display:block;font-size:12px;color:#61768b;margin-top:4px}.rel3 .rprio b{font-size:23px;color:#243d54}.rel3 .rfoot{color:var(--rmuted);font-size:12px;padding:8px 4px}.rel3 .rsection{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:15px 0 10px}.rel3 .rsection h3{font-size:17px}.rel3 .raction{display:flex;gap:8px;flex-wrap:wrap}.rel3 .raction button{font-size:13px;margin:0}.rel3 .rchip{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf6f4;color:#176c61;font-size:11px;font-weight:700}.rel3 .rchip.warn{background:#fff4df;color:#93601c}.rel3 .rchip.red{background:#fbece9;color:#9e4539}.rel3 .rempty{padding:22px;text-align:center;color:#64788b;background:#f6f8fa;border-radius:8px;font-size:13px}.rel3 .rheading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.rel3 .rheading h3{margin:0}.rel3 .rheading button{font-size:12px;padding:6px 10px;margin:0}.rel3 .rdisclaimer{background:#fff5de;border:1px solid #edd8a8;color:#795820;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:13px}.rel3 .rline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.rel3 .rline strong{font-size:16px}.rel3 .rline small{color:var(--rmuted)}
+ @media(max-width:1100px){.rel3 .rcards{grid-template-columns:1fr}.rel3 .rgridfilters{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.rel3 .rhead{padding:16px;align-items:flex-start;flex-direction:column}.rel3 .rhead h2{font-size:20px}.rel3 .rgridfilters{grid-template-columns:repeat(2,minmax(0,1fr))}.rel3 .rkpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rel3 .rcard{padding:13px}.rel3 .rfilters{position:static}.rel3 .rvchart{min-width:310px}.rel3 .rhead .rbadge{white-space:normal}}
+ @media print{body *{visibility:hidden!important}.rel3,.rel3 *{visibility:visible!important}.rel3{position:absolute;top:0;left:0;width:100%;background:white}.rel3 .rfilters,.rel3 button{display:none!important}.rel3 .rcards{grid-template-columns:1fr 1fr}.rel3 .rcard{break-inside:avoid}.rel3 .rkpis{grid-template-columns:repeat(3,1fr)}}
+ `);style.textContent+=".rel3 .r4heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:3px 0 12px}.rel3 .r4heading h3{font-size:18px;font-weight:760}.rel3 .r4heading span{color:var(--rmuted);font-size:12px}.rel3 .r4cardaction{display:flex;justify-content:flex-end;border-top:1px solid #e8eef4;margin-top:16px;padding-top:12px}.rel3 .r4cardaction button,.rel3 .r4more button{margin:0;font-size:13px;font-weight:700;min-height:40px}.rel3 .r4more{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:0 0 15px}.rel3 .r4tile{padding:14px;border:1px solid var(--rline);border-radius:10px;background:white;display:flex;flex-direction:column;gap:8px;min-width:0}.rel3 .r4tile h3{font-size:14px;color:var(--rtext)}.rel3 .r4tile strong{font-size:22px;line-height:1.15;overflow-wrap:anywhere;letter-spacing:-.5px}.rel3 .r4tile p{font-size:12px;color:var(--rmuted);flex:1}.rel3 .r4tile button{align-self:stretch}.rel3 .r4back{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border:1px solid #c9e2dc;background:#eef7f5;border-radius:10px;margin:0 0 13px}.rel3 .r4back strong{font-size:15px}.rel3 .r4back button{margin:0;font-size:13px}.rel3 .r4moneyrow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;font-size:13px;margin-bottom:15px}.rel3 .r4moneyrow .rtrack{grid-column:1/-1;height:18px}.rel3 .r4moneyrow b{font-size:15px}.rel3 .r4summary .rcard{min-height:280px}.rel3 .r4summary .rcard.rwide{min-height:0}.rel3 .r4summary .rcards{align-items:stretch}.rel3 .r4summary .rcard{display:flex;flex-direction:column}.rel3 .r4summary .r4cardaction{margin-top:auto;padding-top:15px;border-top:0}.rel3 .r4summary .rvscroll{margin-bottom:5px}.rel3 .r4summary .rlegend{margin-bottom:15px}.rel3 .r4summary .rhbars{margin-bottom:10px}.rel3 .r4summary .r4cardaction button{width:100%}@media(max-width:700px){.rel3 .r4heading{align-items:flex-start;flex-direction:column}.rel3 .r4back{align-items:flex-start;flex-direction:column}.rel3 .r4more{grid-template-columns:repeat(2,minmax(0,1fr))}.rel3 .r4tile{padding:10px}.rel3 .r4tile strong{font-size:18px}}";style.textContent+=".rel3 .rmap{display:grid;grid-template-columns:repeat(3,minmax(85px,1fr));grid-template-areas:'. north .' 'west center east' '. south .';gap:8px;align-items:stretch;margin:13px 0 8px;min-height:280px}.rel3 .rzone{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:11px;border:1px solid #a9c6cf;border-radius:12px;color:#12344a;box-shadow:0 2px 5px #1b3f4f0d;font-size:13px;margin:0;min-height:90px;transition:box-shadow .15s,transform .15s}.rel3 .rzone:hover,.rel3 .rzone:focus-visible{box-shadow:0 0 0 3px #1d6b98;transform:translateY(-1px)}.rel3 .rzone b{font-size:clamp(13px,1.4vw,20px);line-height:1.2;word-break:break-word;margin:3px 0}.rel3 .rzone small{font-size:11px;opacity:.85}.rel3 .rzone.active{outline:3px solid #224b6d;outline-offset:1px}.rel3 .rmapcenter{grid-area:center;border:1px dashed #9fb3c5;background:#f6f8fb;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:10px;min-width:0;color:#24445c}.rel3 .rmapcenter strong{font-size:20px}.rel3 .rmapcenter small{font-size:11px}.rel3 .rmaphead{display:flex;justify-content:space-between;align-items:center;gap:9px}.rel3 .rmaphead select{max-width:170px}.rel3 .rmaplegend{display:flex;gap:6px;align-items:center;justify-content:center;font-size:11px;color:#61768b}.rel3 .rmaplegend i{width:13px;height:13px;border-radius:3px}.rel3 .rrankrow{display:grid;grid-template-columns:25px minmax(120px,1fr) minmax(80px,1.5fr) minmax(75px,auto);gap:10px;align-items:center;margin:12px 0;font-size:13px}.rel3 .rrankrow .rankpos{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#eef3f8;font-weight:750}.rel3 .rrankrow:first-child .rankpos{background:#f8e7b7;color:#775a17}.rel3 .rrankrow b{text-align:right;white-space:nowrap;font-size:13px}.rel3 .rqual{font-weight:670;color:#287969}.rel3 .rqual.warn{color:#9b6828}.rel3 .rqual.bad{color:#a64c45}@media(max-width:700px){.rel3 .rmap{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.rel3 .rzone{padding:7px;min-height:90px}.rel3 .rzone b{font-size:13px}.rel3 .rzone small{font-size:10px}.rel3 .rmapcenter{padding:6px}.rel3 .rmapcenter strong{font-size:15px}.rel3 .rrankrow{grid-template-columns:20px minmax(80px,1fr) minmax(35px,1fr) auto;gap:5px}.rel3 .rrankrow b{font-size:12px}}";style.textContent+=".rel3 .rgeoLayout{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(255px,1fr);gap:14px;margin-top:14px;min-height:510px}.rel3 .rgeoCanvas{height:510px;min-width:0;z-index:0;border:1px solid #d5e1e9;border-radius:14px;overflow:hidden;background:#e8eef0}.rel3 .rgeoAside{border:1px solid #dce6ed;border-radius:14px;padding:15px;background:#f8fafc;display:flex;flex-direction:column;gap:8px;overflow:auto;max-height:510px}.rel3 .rgeoTotal{background:#123f45;color:white;padding:16px;border-radius:11px;display:flex;flex-direction:column;gap:5px}.rel3 .rgeoTotal span,.rel3 .rgeoTotal small{font-size:12px;color:#d4e6e7}.rel3 .rgeoTotal strong{font-size:26px;letter-spacing:-.7px}.rel3 .rgeoAside h4{color:#355367;font-size:13px;margin:9px 0 3px}.rel3 .rgeoRegion,.rel3 .rgeoPlantao{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;width:100%;background:white;color:#233b51;border:1px solid #dce6ed;border-left:4px solid #bdcbd8;border-radius:8px;padding:10px;margin:0;font-size:12px}.rel3 .rgeoRegion small{display:block;color:#657a8a;font-size:11px}.rel3 .rgeoRegion strong{white-space:nowrap}.rel3 .rgeoNote{font-size:11px;color:#61768b;margin-top:10px}.rel3 .rgeoLegend{display:flex;flex-wrap:wrap;gap:15px;margin-top:12px;color:#40576b;font-size:12px}.rel3 .rgeoLegend i{display:inline-block;height:10px;width:10px;margin-right:5px;border-radius:50%}.rel3 .rgeoTooltip{font-size:11px;font-weight:700;color:#203c52;border:0;border-radius:6px;box-shadow:0 2px 8px #253c4f33}.rel3 .rgeoLoading{padding:20px;text-align:center}.rel3 .rgeoPopup p{margin:6px 0;font-size:12px}.rel3 .rgeoPopup strong{font-size:15px}.rel3 .rgeoPopup b{font-size:17px}.rel3 .rgeoPopup button{margin:8px 0 0}.rel3 .r4summary .rcard.rwide{min-height:0}.rel3 .rkpi{padding:19px;border-top:4px solid #168a80}.rel3 .rkpi strong{font-size:clamp(22px,2vw,32px)}.rel3 .r4moneyrow .rtrack{height:24px}.rel3 .r4moneyrow b{font-size:17px}.rel3 .rrankrow .rtrack{height:20px}.rel3 table td:last-child{font-weight:700;font-variant-numeric:tabular-nums}@media(max-width:900px){.rel3 .rgeoLayout{grid-template-columns:1fr}.rel3 .rgeoCanvas{height:430px}.rel3 .rgeoAside{max-height:none}}";style.textContent+=".rel3 .r8sheet .rsub{margin-bottom:10px}.rel3 .r8tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.rel3 .r8tools select{max-width:160px;height:34px;font-size:12px}.rel3 .r8tools button{padding:7px 10px;margin:0;font-size:12px;white-space:nowrap}.rel3 .r8scroll{overflow:auto;border:1px solid #ccd9e3;border-radius:7px;max-height:355px}.rel3 table.r8table{border-collapse:separate;border-spacing:0;min-width:480px;width:100%;font-size:12px;font-variant-numeric:tabular-nums;line-height:1.35}.rel3 .r8table th{position:sticky;top:0;z-index:1;background:#e7eef4!important;padding:0!important;border-bottom:1px solid #bdcfdc;border-right:1px solid #d1dde6}.rel3 .r8table th button{padding:9px 5px;margin:0;border:none;background:transparent;color:#365369;font-size:11px;white-space:nowrap;width:100%;text-align:right;font-weight:750}.rel3 .r8table th:first-child button{text-align:left}.rel3 .r8table td{border-right:1px solid #e0e8ed;border-bottom:1px solid #dfe7ee;padding:8px 5px!important;text-align:right;white-space:nowrap;color:#233b51}.rel3 .r8table td:first-child{text-align:left;white-space:normal;min-width:68px;font-weight:650}.rel3 .r8table tbody tr:nth-child(even){background:#f4f7fa}.rel3 .r8table tbody tr:hover{background:#e6f4f0}.rel3 .r8table td.r8vgv{font-weight:750;color:#136d61}.rel3 .r8table td.r8pending{color:#a0502f;font-weight:750}.rel3 .r8table .r8name{padding:0!important;margin:0;background:transparent;border:none;font-size:12px;font-weight:700;text-align:left;color:#1f536f;white-space:normal}.rel3 .r8table tfoot td{background:#16384a;color:white!important;font-weight:750;border-color:#294c5c}.rel3 .r8note{font-size:11px;color:#60778b;margin:8px 0 2px}.rel3 .r8sheet .r4cardaction{margin-top:auto}";root.append(style);
+ const hero=e('div','','rhead'),title=e('div'),badge=e('span','Consultando…','rbadge');title.append(e('h2',tab==='Visão geral'?'Painel de inteligência gerencial':tab),e('p','CedroIpê 360 · Gestão comercial e desempenho'));hero.append(title,badge);root.append(hero);
+ const filters=e('div','','rfilters'),filterGrid=e('div','','rgridfilters'),status=e('div','Consultando empresas…','rstatus');filters.append(filterGrid,status);root.append(filters);
+ const opt=(v,n)=>new Option(n,v), emp=e('select'),periodo=e('select'),canal=e('select'),responsavel=e('select'),etapa=e('select'),regional=e('select'),filial=e('select');emp.add(opt(T,EMPRESA));for(const n of [7,30,90,365])periodo.add(opt(String(n),'Últimos '+n+' dias'));periodo.value=String(rel002Dias);
+ function field3(label,el){const w=e('div','','rfield'),l=e('label',label);l.append(el);w.append(l);filterGrid.append(w)}field3('Empresa',emp);field3('Período',periodo);field3('Canal de origem',canal);field3('Responsável',responsavel);field3('Etapa comercial',etapa);field3('Regional',regional);field3('Filial',filial);const clear=button('Limpar filtros',()=>{canal.value=responsavel.value=etapa.value=regional.value=filial.value='';refreshFilial();drawCached()},'sec');filterGrid.append(clear);
+ const quick=e('div','','raction');quick.style.cssText='margin:0 0 14px;gap:8px;flex-wrap:wrap';root.append(quick);const output=e('div');root.append(output);let empresas=[{imobiliaria_id:T,nome:EMPRESA,cargo:CARGO}],req=0,loaded=null,detailMode='',metricMapa='vgv';
+ if(revAdmin())try{const r=await db.rpc('ci360_minhas_empresas');if(r.error)throw r.error;empresas=(r.data||[]).filter(x=>x.cargo==='administrador');if(!active())return;emp.replaceChildren(...empresas.map(x=>opt(x.imobiliaria_id,x.nome)));emp.value=empresas.some(x=>x.imobiliaria_id===rel002Empresa)?rel002Empresa:T;}catch{}if(!active())return;
+ const demoID='7bb36f3a-ccc9-4fe9-a65c-2607d8ce17cb';const ir=(v)=>{rel002Empresa=emp.value;open('executivo',v)};if(empresas.some(x=>x.imobiliaria_id===demoID))quick.append(button('Ver demonstração REL001 · 20 clientes',()=>{emp.value=demoID;detailMode='';load()},'ok'));quick.append(button('Mapa inteligente',()=>ir('Mapa inteligente'),'sec'),button('Tabela de vendas realizadas',()=>ir('Vendas realizadas'),'sec'),button('Ranking de filiais',()=>ir('Ranking por filial'),'sec'));if(!empresas.some(x=>x.imobiliaria_id===demoID)&&T!==demoID){const note=e('p','O lote fictício está na Imobiliária Modelo Demo. Esta sessão não tem vínculo autorizado com a empresa Demo.','rfoot');root.insertBefore(note,output)}
+ const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}),num=v=>Number(v||0).toLocaleString('pt-BR'),pct=(a,b)=>b?(100*a/b).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'—',soma=(a,f)=>a.reduce((s,x)=>s+(Number(f(x))||0),0),date=x=>x?new Date(x).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'—';
+ const stages=['Novo','Em atendimento','Visita agendada','Proposta enviada','Ganho','Concluído','Perdido','Descartado'];const colors=['#4b84b3','#59a5a6','#8279b9','#d4a14d','#168a80','#599871','#bf655d','#9cabb8'];
+ const channels={site_direto:'Site',site_chat:'Chat do site',whatsapp:'WhatsApp',whatsapp_direto:'WhatsApp',instagram_direct:'Instagram',facebook_comentario:'Facebook',ia_busca:'Busca por IA',teste:'Teste',outro:'Outros'};const ch=x=>channels[x.canal_origem||x.origem]||x.canal_origem||x.origem||'Não informado';
+ const group=(rows,key)=>Object.entries(rows.reduce((acc,x)=>{const k=key(x)||'Não informado';acc[k]=(acc[k]||0)+1;return acc;},Object.create(null))).sort((a,b)=>b[1]-a[1]);
+ async function page(table,cols,company,adjust){const all=[];for(let i=0;i<20;i++){let q=db.from(table).select(cols).eq('imobiliaria_id',company);if(adjust)q=adjust(q);const r=await q.order('id',{ascending:true}).range(i*500,i*500+499);if(r.error)throw new Error(table+': '+r.error.message);if(!r.data?.length)return all;all.push(...r.data);if(r.data.length<500)return all}throw Error(table+': limite de consulta; reduza o período.')}
+ function selectOptions(el,rows,initial){el.replaceChildren(opt('',initial),...rows.map(([v,n])=>opt(v,n)));el.value=''}const rkey=x=>x._territorio?.corretor?'demo:'+x._territorio.corretor:(x.atribuido_a||'sem');function refreshFilial(){const old=filial.value,items=[...new Set((loaded?.l||[]).filter(x=>!regional.value||x._territorio?.regional===regional.value).map(x=>x._territorio?.filial).filter(Boolean))].sort();selectOptions(filial,items.map(x=>[x,x]),'Todas as filiais');filial.disabled=!items.length;if(items.includes(old))filial.value=old;}
+ async function load(){const v=++req,company=emp.value,cc=empresas.find(x=>x.imobiliaria_id===company);if(!cc||!active())return;rel002Empresa=company;rel002Dias=Number(periodo.value);loaded=null;output.replaceChildren();status.textContent='Consultando o Supabase…';badge.textContent='Carregando';const now=Date.now(),cutoff=new Date(now-rel002Dias*86400000).toISOString(),previous=new Date(now-2*rel002Dias*86400000).toISOString(),restrito=!['administrador','diretoria'].includes(cc.cargo);
+ try{const l=await page('leads','id,nome,status,empreendimento,canal_origem,origem,criado_em,primeiro_contato_em,primeira_resposta_em,ultima_interacao_em,proximo_contato_em,valor_potencial,atribuido_a,consentimento,utm_campaign,utm_content',company,q=>{q=q.gte('criado_em',previous);return restrito?q.eq('atribuido_a',user.id):q});const [n,a,u]=await Promise.allSettled([page('negociacoes','id,lead_id,corretor_id,etapa,status,valor_pretendido,valor_proposto,valor_fechado,encerrada_em,criado_em',company,q=>{q=q.gte('criado_em',previous);return restrito?q.eq('corretor_id',user.id):q}),page('ci360_agendamentos','id,lead_id,titulo,tipo,status,inicio,responsavel_id',company,q=>{q=q.gte('inicio',cutoff);return restrito?q.eq('responsavel_id',user.id):q}),restrito?Promise.resolve([]):page('tenant_usuarios','id,usuario_auth_id,nome,cargo,ativo,superior_id',company)]);if(v!==req||!active())return;for(const x of l){try{const t=JSON.parse(x.utm_content||'null');if(company==='7bb36f3a-ccc9-4fe9-a65c-2607d8ce17cb'&&x.utm_campaign==='CI360-DEMO-REL001'&&t?.demonstracao===true&&t.lote==='REL001')x._territorio=t}catch{}}const users=u.status==='fulfilled'?u.value:null,known=new Map((users||[]).map(x=>[x.usuario_auth_id,x])),person=id=>id&&id!=='sem'?(id.startsWith('demo:')?id.slice(5):known.get(id)?.nome||(id===user.id?'Minha carteira':'Responsável '+id.slice(0,6))):'Sem responsável';loaded={cc,l,n:n.status==='fulfilled'&&(n.value.length||!l.some(x=>['Ganho','Concluído'].includes(x.status)))?n.value:null,a:a.status==='fulfilled'?a.value:null,u:users,person,now,cutoff,previous,restrito};selectOptions(canal,[...new Set(l.map(ch))].sort().map(x=>[x,x]),'Todos os canais');selectOptions(responsavel,[...new Set(l.map(rkey))].map(x=>[x,x==='sem'?'Sem responsável':person(x)]),'Todos os responsáveis');selectOptions(etapa,stages.map(x=>[x,x]),'Todas as etapas');const regions=[...new Set(l.map(x=>x._territorio?.regional).filter(Boolean))].sort();selectOptions(regional,regions.map(x=>[x,x]),'Todas as regionais');regional.disabled=!regions.length;refreshFilial();drawCached()}catch(err){if(active()&&v===req){status.textContent='Consulta indisponível: '+err.message;badge.textContent='Atenção';output.replaceChildren(e('div','Não foi possível consultar os dados autorizados. Tente novamente.','rempty'));}}}
+ function exportCSV(rows,name){const s=v=>{let x=String(v??'');if(/^[=+@-]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};const b=new Blob(['\uFEFF'+rows.map(r=>r.map(s).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),a=e('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+ function drawCached(){if(!loaded||!active())return;const {cc,l,n,a,u,person,now,cutoff,previous,restrito}=loaded;output.replaceChildren();const scoped=x=>(!canal.value||ch(x)===canal.value)&&(!responsavel.value||rkey(x)===responsavel.value)&&(!etapa.value||x.status===etapa.value)&&(!regional.value||x._territorio?.regional===regional.value)&&(!filial.value||x._territorio?.filial===filial.value);const all=l.filter(scoped),rows=all.filter(x=>x.criado_em>=cutoff),prev=all.filter(x=>x.criado_em<cutoff),ids=new Set(rows.map(x=>x.id)),pids=new Set(prev.map(x=>x.id)),filtered=!!(canal.value||responsavel.value||etapa.value||regional.value||filial.value);const neg=n?.filter(x=>x.criado_em>=cutoff&&(!filtered||ids.has(x.lead_id)))??null,prevNeg=n?.filter(x=>x.criado_em<cutoff&&(!filtered||pids.has(x.lead_id)))??null,agenda=a?.filter(x=>!filtered||ids.has(x.lead_id))??null;
+ const win=rows.filter(x=>['Ganho','Concluído'].includes(x.status)),oldwin=prev.filter(x=>['Ganho','Concluído'].includes(x.status)),respond=rows.filter(x=>x.primeira_resposta_em),wait=rows.filter(x=>!x.primeira_resposta_em),late=wait.filter(x=>now-new Date(x.primeiro_contato_em||x.criado_em)>86400000),overdue=rows.filter(x=>x.proximo_contato_em&&new Date(x.proximo_contato_em)<now&&!['Ganho','Concluído','Perdido','Descartado'].includes(x.status));const times=respond.map(x=>(new Date(x.primeira_resposta_em)-new Date(x.primeiro_contato_em||x.criado_em))/60000).filter(x=>Number.isFinite(x)&&x>=0),avg=times.length?(soma(times,x=>x)/times.length).toLocaleString('pt-BR',{maximumFractionDigits:1})+' min':'—',vgv=neg?soma(neg,x=>x.valor_fechado):null,previousVgv=prevNeg?soma(prevNeg,x=>x.valor_fechado):null,prop=neg?.filter(x=>x.etapa==='proposta')||[],pot=soma(rows,x=>x.valor_potencial),demo=cc.nome?.toLowerCase().includes('demo')||rows.length&&rows.every(x=>x.utm_campaign==='CI360-DEMO-REL001');
+ badge.textContent=demo?'REL001 · Demonstração':'Dados do CRM';status.textContent=cc.nome+' · '+rows.length+' leads no filtro · '+date(new Date(now))+(restrito?' · Carteira própria':' · Empresa selecionada');if(demo)output.append(e('div','Ambiente de demonstração — números fictícios, separados da operação real.','rdisclaimer'));if(restrito)output.append(e('div','Acesso limitado à sua carteira. A consolidação automática dos subordinados depende da homologação da hierarquia.','rdisclaimer'));
+ const kpis=e('div','','rkpis');output.append(kpis);const delta=(a,b)=>b===0?'Anterior: '+num(b):((a>=b?'+':'')+((a-b)/b*100).toLocaleString('pt-BR',{maximumFractionDigits:0})+'% vs. anterior');function kpi(label,val,sub){const k=e('div','','rkpi');k.append(e('span',label),e('strong',val),e('small',sub));kpis.append(k)}const financial=['Resumo','Visão geral','Diretoria','Superintendência','Gerências','Corretores','Mapa inteligente','Vendas realizadas','Negociações e VGV','Resultados','Ranking regional','Ranking por filial','Ranking de corretores'].includes(tab);kpi('LEADS',num(rows.length),delta(rows.length,prev.length));kpi('CONVERSÃO',pct(win.length,rows.length),win.length+' vendas na carteira');if(financial){kpi('VGV REGISTRADO',vgv===null?'—':money(vgv),previousVgv===null?'Fonte indisponível':'Anterior: '+money(previousVgv));kpi('PROPOSTAS',neg===null?'—':money(soma(prop,x=>x.valor_proposto)),neg===null?'Fonte indisponível':prop.length+' propostas abertas');}else{kpi('VISITAS / AGENDA',agenda===null?'—':num(agenda.length),'Compromissos registrados');kpi('RETORNOS VENCIDOS',num(overdue.length),'Requer revisão da equipe');}kpi('RESPOSTA MÉDIA',avg,respond.length+' respondidos');kpi('SEM RESPOSTA',num(wait.length),late.length+' há mais de 24h');
+ const grid=e('div','','rcards');output.append(grid);function card(t,s,wide=false){const p=e('section','','rcard'+(wide?' rwide':''));p.append(e('h3',t),e('div',s,'rsub'));grid.append(p);return p}function table(p,cols,records){if(!records.length){p.append(e('div','Nenhum registro no filtro.','rempty'));return}const w=e('div','','rtablewrap'),t=e('table'),head=t.createTHead().insertRow();cols.forEach(x=>head.append(e('th',x)));const b=t.createTBody();records.forEach(r=>{const tr=b.insertRow();r.forEach(x=>{const td=e('td');if(x instanceof Node)td.append(x);else td.textContent=String(x??'—');tr.append(td)})});w.append(t);p.append(w)}
+ function chip(x){return e('span',x,'rchip'+(['Novo','Proposta enviada','Visita agendada'].includes(x)?' warn':['Perdido','Descartado'].includes(x)?' red':''))}
+ function hbars(p,items,click){if(!items.length){p.append(e('div','Sem registros.','rempty'));return}const max=Math.max(1,...items.map(x=>x[1])),box=e('div','','rhbars');items.slice(0,12).forEach(([name,n],i)=>{const row=e('div','','rhbar'),label=click?e('button',name,'rbarbtn'):e('span',name);if(click){label.type='button';label.onclick=()=>click(name)}const tr=e('div','','rtrack'),f=e('div','','rfill');f.style.width=(100*n/max)+'%';f.style.background=colors[i%colors.length];tr.append(f);row.append(label,tr,e('b',num(n)));box.append(row)});p.append(box)}
+ function vertical(p,items,legend1='Leads',legend2='Vendas'){const max=Math.max(1,...items.flatMap(x=>[x[1],x[2]])),ceil=Math.max(4,Math.ceil(max/4)*4),scroll=e('div','','rvscroll'),wrap=e('div','','rvchart'),axis=e('div','','raxis'),plot=e('div','','rplot');for(let i=4;i>=0;i--)axis.append(e('span',num(ceil*i/4)));for(const [label,a,b] of items){const g=e('div','','rvgroup');for(const [v,c] of [[a,''],[b,'green']]){const bar=e('div','','rvbar '+c);bar.style.height=(v/ceil*100)+'%';bar.title=label+': '+v;if(v)bar.append(e('b',num(v)));g.append(bar)}g.append(e('span',label,'rvlabel'));plot.append(g)}wrap.append(axis,plot);scroll.append(wrap);p.append(scroll);const legend=e('div','','rlegend');for(const [t,c] of [[legend1,'#3578b9'],[legend2,'#16a18b']]){const x=e('span'),i=e('i');i.style.background=c;x.append(i,document.createTextNode(t));legend.append(x)}p.append(legend)}
+ function donut(p,items){const total=soma(items,x=>x[1]),box=e('div','','rdonut'),ring=e('div','','rdonutRing'),hole=e('div','','rdonutHole'),list=e('div','','rlegendList');hole.append(e('strong',num(total)),e('span','clientes'));let pos=0;const seg=[];items.forEach(([name,n],i)=>{const start=pos;pos+=total?100*n/total:0;seg.push(colors[i%colors.length]+' '+start+'% '+pos+'%');const li=e('div','','rlegrow'),dot=e('i');dot.style.background=colors[i%colors.length];li.append(dot,e('span',name),e('b',num(n)));list.append(li)});ring.style.background=total?'conic-gradient('+seg.join(',')+')':'#e6edf3';ring.append(hole);box.append(ring,list);p.append(box)}
+ function timeline(){const items=[],parts=rel002Dias===7?7:rel002Dias===30?6:rel002Dias===90?6:6;for(let i=0;i<parts;i++){const start=now-rel002Dias*86400000+(i/parts)*rel002Dias*86400000,end=now-rel002Dias*86400000+((i+1)/parts)*rel002Dias*86400000,l=rows.filter(x=>{const t=new Date(x.criado_em).getTime();return t>=start&&t<=end});items.push([new Date(start).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'}),l.length,l.filter(x=>['Ganho','Concluído'].includes(x.status)).length])}return items}
+ const src=group(rows,ch),stageData=stages.map(x=>[x,rows.filter(y=>y.status===x).length]);const personRows=[...new Set(rows.map(rkey))].map(id=>{const r=rows.filter(x=>rkey(x)===id),w=r.filter(x=>['Ganho','Concluído'].includes(x.status));return [id==='sem'?'Sem responsável':person(id),r.length,r.filter(x=>x.primeira_resposta_em).length,w.length,pct(w.length,r.length),soma(r,x=>x.valor_potencial)]}).sort((a,b)=>b[3]-a[3]||b[1]-a[1]);
+
+
+ const leadMap=new Map(rows.map(x=>[x.id,x]));const sales=(neg||[]).filter(x=>Number(x.valor_fechado)>0&&(['ganha','ganho','fechado','concluido'].includes(String(x.status).toLowerCase())||['Ganho','Concluído'].includes(leadMap.get(x.lead_id)?.status))).sort((a,b)=>Number(b.valor_fechado)-Number(a.valor_fechado));function salesTable(p,max=100){if(neg===null){p.append(e('div','Negociações indisponíveis para a sessão.','rempty'));return}table(p,['Cliente','Regional','Filial','Plantão','Corretor','Data de fechamento','VGV'],sales.slice(0,max).map(n=>{const l=leadMap.get(n.lead_id);return [l?.nome||'Cliente não disponível no filtro',l?._territorio?.regional||'Não vinculada',l?._territorio?.filial||'Não vinculada',l?._territorio?.plantao||(geoDemo&&l?._territorio?.filial?'Plantão Demo — '+l._territorio.filial:'Não vinculado'),l?._territorio?.corretor||person(n.corretor_id),date(n.encerrada_em),money(n.valor_fechado)]}));p.append(e('div','Total de vendas no filtro: '+sales.length+' · VGV: '+money(soma(sales,x=>x.valor_fechado)),'rfoot'));}
+ const territorios=rows.filter(x=>x._territorio),geoDemo=loaded.cc.imobiliaria_id==='7bb36f3a-ccc9-4fe9-a65c-2607d8ce17cb';
+ function geoStats(key){const groups=new Map();for(const x of territorios){const k=x._territorio[key];if(!k)continue;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)}return [...groups].map(([name,list])=>{const ids=new Set(list.map(x=>x.id)),wins=list.filter(x=>['Ganho','Concluído'].includes(x.status)).length,ts=list.filter(x=>x.primeira_resposta_em).map(x=>(new Date(x.primeira_resposta_em)-new Date(x.primeiro_contato_em||x.criado_em))/60000).filter(x=>Number.isFinite(x)&&x>=0);return {name,leads:list.length,vendas:wins,vgv:neg===null?null:soma(neg.filter(x=>ids.has(x.lead_id)),x=>x.valor_fechado),conv:list.length?100*wins/list.length:0,sla:ts.length?soma(ts,x=>x)/ts.length:null,pendentes:list.filter(x=>!x.primeira_resposta_em).length}}).sort((a,b)=>(b.vgv||0)-(a.vgv||0)||b.vendas-a.vendas||b.leads-a.leads)}
+ const regionStats=geoStats('regional'),filialStats=geoStats('filial'),brokerStats=geoStats('corretor'),equipeStats=geoStats('equipe');
+ const qual=x=>x.pendentes?'Atenção: sem resposta':x.sla===null?'Sem medição':x.sla<=5?'Resposta rápida':x.sla<=15?'Até 15 min':'Revisar SLA';
+ const rate=x=>x==null?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:1});
+ function rankGraph(p,items,unit='vgv'){if(!items.length){p.append(e('div',geoDemo?'Sem dados territoriais no filtro.':'Região, filial e equipe ainda não vinculadas aos registros desta empresa.','rempty'));return}if(unit==='vgv'&&items.every(x=>x.vgv===null)){p.append(e('div','Dados de negociação indisponíveis.','rempty'));return}const vals=items.slice().sort((a,b)=>(b[unit]||0)-(a[unit]||0)),max=Math.max(1,...vals.map(x=>Number(x[unit])||0));for(const [i,x] of vals.slice(0,10).entries()){const row=e('div','','rrankrow'),tr=e('div','','rtrack'),f=e('div','','rfill');f.style.width=(100*(Number(x[unit])||0)/max)+'%';f.style.background=i===0?'#168a80':'#4c83b0';tr.append(f);row.append(e('span',String(i+1),'rankpos'),e('span',x.name),tr,e('b',unit==='vgv'?(x.vgv===null?'—':money(x.vgv)):num(x[unit])));p.append(row)}}
+ function mapPanel(p){
+ if(!geoDemo){p.append(e('div','Georreferenciamento ainda não cadastrado para esta empresa. Vincule a filial e o plantão à venda para exibir o mapa real.','rempty'));return;}
+ const locations={'Santana':[-23.500,-46.630],'Tucuruvi':[-23.476,-46.606],'Tatuapé':[-23.539,-46.567],'Itaquera':[-23.534,-46.456],'Carrão':[-23.551,-46.538],'Penha':[-23.523,-46.529],'Santo Amaro':[-23.642,-46.701],'Ipiranga':[-23.592,-46.603],'Lapa':[-23.523,-46.706],'Butantã':[-23.570,-46.726]};
+ const accents={Norte:'#2563eb',Leste:'#0e9480',Sul:'#bc7522',Oeste:'#7958bd'};
+ const hd=e('div','','rmaphead'),ms=e('select');for(const [val,lab] of [['vgv','VGV realizado'],['vendas','Vendas fechadas'],['conv','Conversão'],['sla','Resposta média'],['leads','Volume de leads'],['pendentes','Sem resposta']])ms.add(opt(val,lab));ms.value=metricMapa;ms.onchange=()=>{metricMapa=ms.value;drawCached()};hd.append(e('b','São Paulo • 10 pontos de operação'),ms);p.append(hd);
+ const wrap=e('div','','rgeoLayout'),canvas=e('div','','rgeoCanvas'),side=e('aside','','rgeoAside'),info=e('div','','rgeoNote');canvas.setAttribute('aria-label','Mapa geográfico interativo de São Paulo');wrap.append(canvas,side);p.append(wrap,info);
+ const legend=e('div','','rgeoLegend');for(const [name,color] of Object.entries(accents)){const d=e('span'),dot=e('i');dot.style.background=color;d.append(dot,document.createTextNode('Zona '+name));legend.append(d)}p.append(legend);
+ info.textContent='Localizações aproximadas dos bairros no OpenStreetMap, não endereços de plantões. Plantões demonstrativos associados às filiais; nenhum endereço comercial real presumido.';
+ const val=x=>x[metricMapa]==null?'—':metricMapa==='vgv'?money(x.vgv):metricMapa==='conv'?rate(x.conv)+'%':metricMapa==='sla'?rate(x.sla)+' min':num(x[metricMapa]);
+ const choose=(key,value)=>{if(key==='regional'){regional.value=regional.value===value?'':value;filial.value='';refreshFilial()}else{filial.value=filial.value===value?'':value}drawCached()};
+ const total=e('div','','rgeoTotal');total.append(e('span','VGV REALIZADO'),e('strong',vgv===null?'Indisponível':money(vgv)),e('small',sales.length+' negócios fechados · '+pct(sales.length,rows.length)+' conversão'));side.append(total,e('h4','Desempenho regional'));
+ for(const x of regionStats){const b=button('',()=>choose('regional',x.name),'sec');b.classList.add('rgeoRegion');const tx=e('span');tx.append(e('b','Zona '+x.name),e('small',x.vendas+' vendas · '+x.leads+' leads'));const v=e('strong',val(x));b.style.borderLeftColor=accents[x.name]||'#61768b';b.append(tx,v);side.append(b)}
+ if(!regionStats.length)side.append(e('small','Nenhuma regional disponível.'));
+ side.append(e('h4','Plantões com vendas'));for(const x of filialStats.filter(x=>x.vendas>0)){const b=button('',()=>choose('filial',x.name),'sec');b.classList.add('rgeoPlantao');b.append(e('span',x.name+' · '+x.vendas+' venda(s)'),e('b',x.vgv===null?'—':money(x.vgv)));side.append(b)}
+ const loading=e('div','Carregando mapa de São Paulo…','rgeoLoading');canvas.append(loading);
+ if(!window.ci360LeafletReady){window.ci360LeafletReady=new Promise((resolve,reject)=>{if(window.L?.map){resolve(window.L);return;}const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';css.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';css.crossOrigin='anonymous';document.head.append(css);const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';script.crossOrigin='anonymous';script.onload=()=>resolve(window.L);script.onerror=()=>{window.ci360LeafletReady=null;reject(Error('Biblioteca cartográfica indisponível'))};document.head.append(script);});}
+ window.ci360LeafletReady.then(L=>{if(!canvas.isConnected||!active())return;loading.remove();const map=L.map(canvas,{scrollWheelZoom:false,zoomControl:true,minZoom:10,maxZoom:18}).setView([-23.55,-46.61],11);let tileErrors=0;L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).on('tileerror',()=>{if(++tileErrors===2&&canvas.isConnected)info.textContent='Mapa-base indisponível no momento. Os marcadores e a tabela continuam exibindo os dados autorizados. Posições aproximadas dos bairros.'}).addTo(map);
+ const points=[];const max=Math.max(1,...filialStats.map(x=>Number(x[metricMapa])||0));for(const x of filialStats){const loc=locations[x.name];if(!loc)continue;const territory=territorios.find(t=>t._territorio.filial===x.name)?._territorio;const color=accents[territory?.regional]||'#547789';const size=24+Math.round(24*Math.sqrt((Number(x[metricMapa])||0)/max));const marker=L.circleMarker(loc,{radius:size/2,color:'#fff',weight:2,fillColor:color,fillOpacity:x.vendas ? .85 : .5}).addTo(map);points.push(loc);const tt=e('span',x.name+' · '+val(x));marker.bindTooltip(tt,{permanent:true,direction:'top',offset:[0,-size/2],className:'rgeoTooltip'});const popup=e('div','','rgeoPopup');popup.append(e('strong',x.name+' · Zona '+(territory?.regional||'—')),e('p','Plantão Demo — '+x.name),e('b',x.vgv===null?'VGV indisponível':money(x.vgv)),e('p',x.vendas+' vendas · '+x.leads+' leads · '+rate(x.conv)+'% de conversão'),e('p','Resposta média: '+(x.sla==null?'—':rate(x.sla)+' min')+' · '+x.pendentes+' sem resposta'));for(const sale of sales.filter(s=>leadMap.get(s.lead_id)?._territorio?.filial===x.name)){const lead=leadMap.get(sale.lead_id);popup.append(e('p',(lead?._territorio?.corretor||'Sem responsável')+' · '+money(sale.valor_fechado)))}popup.append(button('Filtrar esta filial',()=>choose('filial',x.name),'sec'));marker.bindPopup(popup);}
+ if(points.length>1)map.fitBounds(points,{padding:[45,45],maxZoom:13});else if(points.length===1)map.setView(points[0],13);L.control.scale({imperial:false}).addTo(map);const ro=new ResizeObserver(()=>{if(canvas.isConnected)map.invalidateSize()});ro.observe(canvas);const mo=new MutationObserver(()=>{if(!canvas.isConnected){ro.disconnect();mo.disconnect();map.remove()}});mo.observe(output,{childList:true});mo.observe(root.parentElement,{childList:true});
+ }).catch(err=>{if(canvas.isConnected){loading.textContent='Mapa-base não carregou. Consulte o ranking ao lado.';info.textContent=err.message;}});
+ }
+ function geoTable(p,items){table(p,['Posição','Área / responsável','Leads','Vendas','VGV','Conversão','1ª resposta','Sem resposta','Qualidade'],items.map((x,i)=>[i+1,x.name,x.leads,x.vendas,x.vgv===null?'—':money(x.vgv),rate(x.conv)+'%',x.sla===null?'—':rate(x.sla)+' min',x.pendentes,qual(x)]));p.append(e('div','Qualidade: sem resposta = prioridade; até 5 min = rápida; até 15 min = acompanhamento; acima de 15 min = revisar. Critérios demonstrativos, não metas contratuais.','rfoot'))}
+
+ const baseView=tab==='Resumo'?'Visão geral':tab==='Resultados'?'Negociações e VGV':tab==='Pendências'?'Apoio a decisões':tab==='Agenda'?'Agenda e visitas':tab;
+ function detail(name){detailMode=name;drawCached();output.scrollIntoView({block:'start',behavior:'smooth'});}
+ function back(){detailMode='';drawCached();output.scrollIntoView({block:'start',behavior:'smooth'});}
+ function heading(label,note){const h=e('div','','r4heading');h.append(e('h3',label),e('span',note));output.insertBefore(h,grid);return h;}
+ function more(p,name){const b=e('div','','r4cardaction');b.append(button('Abrir detalhes',()=>detail(name),'sec'));p.append(b);}
+ function moneybars(p,items){const m=Math.max(1,...items.map(x=>Number(x[1])||0));for(const [label,v] of items){const row=e('div','','r4moneyrow'),tr=e('div','','rtrack'),f=e('div','','rfill');f.style.width=(v==null?0:Math.max(0,Number(v)*100/m))+'%';tr.append(f);row.append(e('span',label),e('b',v==null?'Indisponível':money(v)),tr);p.append(row)}}
+ function tile(label,value,note,target){const d=e('article','','r4tile');d.append(e('h3',label),e('strong',String(value)),e('p',note),button('Abrir detalhes',()=>detail(target),'sec'));return d;}
+ if(!detailMode){
+  heading('Resumo executivo','Selecione um indicador para investigar os dados');grid.classList.add('r4summary');
+  const summary=e('div','','r4more');
+  const financeChart=()=>{const p=card('VGV e propostas','Valores registrados no período');moneybars(p,[['VGV da carteira do período',vgv],['VGV da carteira anterior',previousVgv],['Propostas abertas',neg?soma(prop,x=>x.valor_proposto):null]]);more(p,'Negociações e VGV')};
+  const evolution=()=>{const p=card('Evolução comercial','Leads e vendas na mesma coorte');vertical(p,timeline());more(p,'Funil e conversões')};
+  const funilChart=()=>{const p=card('Funil comercial','Quantidade de clientes por etapa');hbars(p,stageData,s=>{etapa.value=s;detail('Funil e conversões')});more(p,'Funil e conversões')};
+  const slaChart=()=>{const p=card('Atendimento e pendências','Quantidade de clientes e tempo de resposta');hbars(p,[['Respondidos',respond.length],['Sem resposta até 24h',wait.length-late.length],['Sem resposta +24h',late.length],['Retornos vencidos',overdue.length]]);more(p,'Atendimento e SLA')};
+  const marketingChart=()=>{const p=card('Captação por canal','Volume de leads por origem registrada');hbars(p,src,s=>{canal.value=s;detail('Marketing e origens')});more(p,'Marketing e origens')};
+  const peopleChart=()=>{const p=card('Produção por responsável','Leads e vendas por responsável registrado');vertical(p,personRows.slice(0,6).map(x=>[x[0].length>11?x[0].slice(0,10)+'…':x[0],x[1],x[3]]));more(p,'Produtividade')};
+  const visitsChart=()=>{const p=card('Agenda e visitas','Compromissos por situação');if(agenda===null)p.append(e('div','Agenda indisponível para esta sessão.','rempty'));else hbars(p,group(agenda,x=>x.status));more(p,'Agenda e visitas')};
+  const compareChart=()=>{const p=card('Comparativo de períodos','Período atual e anterior, com igual duração');vertical(p,[['Anterior',prev.length,oldwin.length],['Atual',rows.length,win.length]]);more(p,'Funil e conversões')};
+  const mapChart=()=>{const p=card('Mapa de desempenho comercial','Visão geográfica · financeiro e qualidade por filial e plantão',true);mapPanel(p);more(p,'Mapa inteligente')};const resumoPlanilha=()=>{const p=card('Resumo por regional','Indicadores do período · valores e conversão');p.classList.add('r8sheet');const tools=e('div','','r8tools'),level=select([['regional','Regional'],['filial','Filial'],['plantao','Plantão (demo)'],['equipe','Equipe'],['corretor','Corretor']]),host=e('div');level.setAttribute('aria-label','Agrupar resumo por');tools.append(level,button('Exportar CSV',()=>{const lines=build();exportCSV([['Área','Leads','Vendas','VGV (R$)','Conversão (%)','Resposta média (min)','Sem resposta'],...lines.map(x=>[x.name,x.leads,x.vgv===null?'':x.vendas,x.vgv===null?'':x.vgv,rate(x.conv),rate(x.sla),x.pendentes]),['TOTAL',rows.length,neg===null?'':sales.length,vgv===null?'':vgv,rate(rows.length?100*sales.length/rows.length:null),rate(times.length?soma(times,x=>x)/times.length:null),wait.length]],'CI360-resumo-'+level.value+'.csv')},'sec'));p.append(tools,host);let order='vgv',dir=-1;function build(){const key=level.value,list=key==='regional'?regionStats:key==='filial'||key==='plantao'?filialStats:key==='equipe'?equipeStats:brokerStats;return list.map(x=>({...x,name:key==='plantao'?'Plantão Demo — '+x.name:x.name,raw:x.name})).sort((a,b)=>{const x=a[order],y=b[order];return dir*(typeof x==='string'?x.localeCompare(y,'pt-BR'):(Number(x)||0)-(Number(y)||0))})}function drawSheet(){host.replaceChildren();p.querySelector('h3').textContent='Resumo por '+({regional:'regional',filial:'filial',plantao:'plantão',equipe:'equipe',corretor:'corretor'}[level.value]);const wrap=e('div','','r8scroll'),t=e('table','','r8table'),h=t.createTHead().insertRow();const fields=[['name','Área'],['leads','Leads'],['vendas','Vendas'],['vgv','VGV'],['conv','Conv.'],['sla','SLA'],['pendentes','Pend.']];for(const [k,label] of fields){const th=e('th'),b=button(label+(order===k?(dir<0?' ↓':' ↑'):''),()=>{if(order===k)dir=-dir;else{order=k;dir=k==='name'?1:-1}drawSheet()},'sec');th.setAttribute('aria-sort',order===k?(dir<0?'descending':'ascending'):'none');th.append(b);h.append(th)}const body=t.createTBody(),lines=build();for(const x of lines){const tr=body.insertRow(),name=e('td');if(['regional','filial','plantao','corretor'].includes(level.value)){const a=button(x.name,()=>{const key=level.value;if(key==='regional'){regional.value=regional.value===x.raw?'':x.raw;filial.value='';refreshFilial()}else if(key==='corretor'){responsavel.value=responsavel.value==='demo:'+x.raw?'':'demo:'+x.raw}else{filial.value=filial.value===x.raw?'':x.raw}drawCached()},'sec');a.classList.add('r8name');name.append(a)}else name.textContent=x.name;tr.append(name);const vals=[num(x.leads),x.vgv===null?'—':num(x.vendas),x.vgv===null?'—':money(x.vgv),rate(x.conv)+'%',x.sla===null?'—':rate(x.sla)+' min',num(x.pendentes)];vals.forEach((v,i)=>{const td=e('td',v);if(i===2)td.className='r8vgv';if(i===5&&x.pendentes)td.className='r8pending';tr.append(td)})}const foot=t.createTFoot().insertRow();for(const v of ['TOTAL',num(rows.length),neg===null?'—':num(sales.length),vgv===null?'—':money(vgv),neg===null?'—':pct(sales.length,rows.length),avg,num(wait.length)])foot.append(e('td',v));wrap.append(t);host.append(wrap);if(!lines.length)host.append(e('p','Nenhuma área no filtro.','rfoot'));host.append(e('div','Conv. = conversão · SLA = resposta média · Pend. = leads sem resposta','r8note'))}level.onchange=()=>{order='vgv';dir=-1;drawSheet()};drawSheet();const footer=e('div','','r4cardaction');footer.append(button('Abrir detalhes',()=>detail(({regional:'Ranking regional',filial:'Ranking por filial',plantao:'Ranking por filial',corretor:'Ranking de corretores',equipe:'Mapa inteligente'})[level.value]),'sec'));p.append(footer)};const regionChart=()=>{const p=card('Ranking das regionais','Ordenado por VGV registrado');rankGraph(p,regionStats);more(p,'Ranking regional');resumoPlanilha()};const actionsChart=()=>{const p=card('Prioridades de gestão','Volume de pendências que requerem revisão');hbars(p,[['Sem resposta +24h',late.length],['Retornos vencidos',overdue.length],...(neg?[['Propostas abertas',prop.length]]:[])]);more(p,'Apoio a decisões')};
+  if(['Visão geral','Diretoria'].includes(baseView)){if(geoDemo)mapChart();financeChart();evolution();if(geoDemo){regionChart();summary.append(tile('Filiais',num(filialStats.length),'Ranking e qualidade','Ranking por filial'),tile('Corretores',num(brokerStats.length),'Ranking de vendas e VGV','Ranking de corretores'),tile('Vendas realizadas',num(sales.length)+' vendas','Tabela de clientes e valores','Vendas realizadas'))}summary.append(tile('Valor da carteira',money(pot),'Total potencial cadastrado','Negociações e VGV'),tile('Captação por canal',num(rows.length)+' leads','Origem e conversão','Marketing e origens'),tile('Atendimento',pct(respond.length,rows.length),'Percentual respondido','Atendimento e SLA'),tile('Produtividade',num(personRows.length)+' carteira(s)','Responsáveis e resultado','Produtividade'),tile('Prioridades',num(late.length+overdue.length),'Pendências registradas','Apoio a decisões'))}
+  else if(baseView==='Superintendência'){if(geoDemo)mapChart();funilChart();peopleChart();if(geoDemo){regionChart();summary.append(tile('Filiais',num(filialStats.length),'Ranking por VGV','Ranking por filial'))}summary.append(tile('Conversão',pct(win.length,rows.length),'Vendas da carteira','Funil e conversões'),tile('SLA',avg,'Tempo de resposta','Atendimento e SLA'),tile('Canais',num(src.length),'Origens de captação','Marketing e origens'),tile('VGV',vgv===null?'—':money(vgv),'Negociações registradas','Negociações e VGV'),tile('Equipe',num(personRows.length),'Responsáveis','Produtividade'))}
+  else if(baseView==='Gerências'){if(geoDemo)mapChart();peopleChart();slaChart();if(geoDemo)regionChart();summary.append(tile('Funil da equipe',num(rows.length),'Carteira autorizada','Funil e conversões'),tile('Visitas',agenda===null?'—':num(agenda.length),'Compromissos cadastrados','Agenda e visitas'),tile('Propostas',neg===null?'—':num(prop.length),'Acompanhar resultado','Negociações e VGV'),tile('Hierarquia',u?num(u.filter(x=>x.ativo).length):'—','Vínculos cadastrados','Hierarquia'))}
+  else if(baseView==='Corretores'){if(geoDemo)mapChart();funilChart();slaChart();if(geoDemo)regionChart();summary.append(tile('Agenda',agenda===null?'—':num(agenda.length),'Visitas e compromissos','Agenda e visitas'),tile('Propostas',neg===null?'—':num(prop.length),'Negociações abertas','Negociações e VGV'),tile('Carteira',num(rows.length),'Clientes e etapas','Carteira'),tile('Retornos',num(overdue.length),'Contatos vencidos','Apoio a decisões'))}
+  else if(baseView==='Vendas realizadas'){const p=card('VGV das vendas realizadas','Valores fechados registrados na carteira do período');moneybars(p,[['Total das vendas',neg===null?null:soma(sales,x=>x.valor_fechado)],['Maior venda',sales.length?Number(sales[0].valor_fechado):0]]);more(p,'Vendas realizadas');const q=card('Vendas por regional','Resultados da demonstração');rankGraph(q,regionStats,'vendas');more(q,'Ranking regional');const t=card('Tabela de vendas realizadas','Clientes, filiais, corretores e valores fechados',true);salesTable(t,100);summary.append(tile('Vendas',num(sales.length),'Exportar e detalhar','Vendas realizadas'));}else if(baseView==='Mapa inteligente'){mapChart();regionChart();summary.append(tile('Filiais',num(filialStats.length),'Detalhar produção','Ranking por filial'),tile('Corretores',num(brokerStats.length),'Quem se destacou','Ranking de corretores'),tile('Regional',num(regionStats.length),'Comparar qualidade','Ranking regional'))}else if(['Ranking regional','Ranking por filial','Ranking de corretores'].includes(baseView)){const list=baseView==='Ranking regional'?regionStats:baseView==='Ranking por filial'?filialStats:brokerStats;const p=card('Ranking por VGV','Classificação financeira');rankGraph(p,list,'vgv');more(p,baseView);const q=card('Ranking por vendas','Quantidade de vendas confirmadas na carteira');rankGraph(q,list,'vendas');more(q,baseView);summary.append(tile('Destaque em VGV',list[0]?.name||'—',list[0]?.vgv==null?'Sem dados':money(list[0].vgv),baseView));}else if(baseView==='Funil e conversões'){funilChart();compareChart();summary.append(tile('Clientes',num(rows.length),'Lista por etapa','Carteira'),tile('Vendas',num(win.length),'Conversão da carteira','Funil e conversões'))}
+  else if(baseView==='Atendimento e SLA'){slaChart();const p=card('Distribuição de tempos','Quantidade de respostas por intervalo');hbars(p,[['Até 5 minutos',times.filter(x=>x<=5).length],['5–15 minutos',times.filter(x=>x>5&&x<=15).length],['15–60 minutos',times.filter(x=>x>15&&x<=60).length],['Acima de 60 min',times.filter(x=>x>60).length]]);more(p,'Atendimento e SLA');summary.append(tile('Pendências',num(wait.length),'Clientes aguardando','Atendimento e SLA'),tile('Carteira',num(rows.length),'Consultar registros','Carteira'))}
+  else if(baseView==='Marketing e origens'){marketingChart();const p=card('Conversão por origem','Leads e vendas por canal');vertical(p,src.slice(0,7).map(([k,c])=>[k.length>10?k.slice(0,9)+'…':k,c,win.filter(x=>ch(x)===k).length]));more(p,'Marketing e origens');summary.append(tile('Origem',num(src.length),'Relatório por canal','Marketing e origens'),tile('Leads',num(rows.length),'Consultar carteira','Carteira'))}
+  else if(baseView==='Negociações e VGV'){financeChart();compareChart();summary.append(tile('Negociações',neg===null?'—':num(neg.length),'Consultar valores','Negociações e VGV'),tile('Propostas',neg===null?'—':num(prop.length),'Acompanhar negociação','Negociações e VGV'))}
+  else if(baseView==='Agenda e visitas'){visitsChart();funilChart();summary.append(tile('Compromissos',agenda===null?'—':num(agenda.length),'Abrir agenda detalhada','Agenda e visitas'))}
+  else if(baseView==='Apoio a decisões'){actionsChart();slaChart();summary.append(tile('Atendimento',num(wait.length),'Ver pendências','Atendimento e SLA'),tile('Prioridades',num(late.length+overdue.length),'Revisar alertas','Apoio a decisões'))}
+  else{compareChart();marketingChart();summary.append(tile('Exportação CSV','Indicadores','Baixar tabelas agregadas','Exportação'),tile('Funil',num(rows.length),'Consultar detalhamento','Funil e conversões'))}
+  if(geoDemo&&['Visão geral','Diretoria','Superintendência','Gerências','Corretores','Mapa inteligente','Negociações e VGV'].includes(baseView)){const tb=card('Vendas realizadas no período','VGV confirmado por negociação · por filial e plantão demonstrativo',true);salesTable(tb);more(tb,'Vendas realizadas')}output.append(e('div','Aprofundar análise','r4heading'),summary,e('div','Fonte: Supabase · '+(demo?'Demonstração REL001':'Dados autorizados da empresa')+' · Os filtros acima se aplicam aos gráficos e aos detalhes.','rfoot'));return;
+ }
+ const backbar=e('div','','r4back');backbar.append(e('strong','Detalhamento · '+detailMode),button('Voltar ao resumo',back,'sec'));output.insertBefore(backbar,grid);const detailView=detailMode;
+ if(detailView==='Vendas realizadas'){const p=card('Tabela de vendas realizadas','Todos os registros de valor fechado no filtro, até 100 linhas',true);salesTable(p);p.append(button('Exportar vendas CSV',()=>exportCSV([['Cliente','Regional','Filial','Plantão','Corretor','Fechamento','VGV'],...sales.map(n=>{const l=leadMap.get(n.lead_id);return [l?.nome||'—',l?._territorio?.regional||'Não vinculada',l?._territorio?.filial||'Não vinculada',l?._territorio?.plantao||(geoDemo&&l?._territorio?.filial?'Plantão Demo — '+l._territorio.filial:'Não vinculado'),l?._territorio?.corretor||person(n.corretor_id),date(n.encerrada_em),n.valor_fechado]})],'CI360-vendas.csv'),'sec'));}if(detailView==='Mapa inteligente'){const p=card('Mapa financeiro e qualitativo','São Paulo · indicadores geográficos por operação',true);mapPanel(p);const q=card('Ranking regional por VGV','Comparativo das regiões');rankGraph(q,regionStats);const t=card('Análise regional detalhada','Financeiro, conversão e qualidade',true);geoTable(t,regionStats);const t2=card('Ranking de filiais','Produção e SLA das filiais',true);geoTable(t2,filialStats);const t3=card('Ranking de corretores','Destaques comerciais simulados',true);geoTable(t3,brokerStats);const t4=card('Equipes','Resultados por equipe simulada',true);geoTable(t4,equipeStats);}if(['Ranking regional','Ranking por filial','Ranking de corretores'].includes(detailView)){const list=detailView==='Ranking regional'?regionStats:detailView==='Ranking por filial'?filialStats:brokerStats;const p=card('Ranking financeiro','VGV registrado');rankGraph(p,list);const q=card('Ranking comercial','Quantidade de vendas');rankGraph(q,list,'vendas');const t=card('Detalhamento do ranking','Classificação por VGV e qualidade',true);geoTable(t,list);t.append(button('Exportar ranking CSV',()=>exportCSV([['Posição','Nome','Leads','Vendas','VGV','Conversão (%)','Resposta média (min)','Sem resposta','Qualidade'],...list.map((x,i)=>[i+1,x.name,x.leads,x.vendas,x.vgv??'Indisponível',rate(x.conv),rate(x.sla),x.pendentes,qual(x)])],'CI360-ranking-REL001.csv'),'sec'));}
+ if(detailView==='Carteira'){const p=card('Carteira detalhada','Registros mais recentes do filtro',true);table(p,['Cliente','Empreendimento','Canal','Etapa','Responsável','Valor potencial'],rows.slice().sort((a,b)=>b.criado_em.localeCompare(a.criado_em)).slice(0,100).map(x=>[x.nome,x.empreendimento,ch(x),chip(x.status),person(rkey(x)),money(x.valor_potencial)]));}
+ if(detailView==='Hierarquia'){const p=card('Estrutura hierárquica','Vínculos ativos e superiores cadastrados',true);if(!u||!u.length)p.append(e('div','Nenhum vínculo disponível para esta sessão.','rempty'));else table(p,['Cargo','Ativos','Com superior'],group(u.filter(x=>x.ativo),x=>x.cargo).map(([key,c])=>[key,c,u.filter(x=>x.ativo&&x.cargo===key&&x.superior_id).length]));}
+ const showFunnel=['Visão geral','Diretoria','Superintendência','Gerências','Corretores','Funil e conversões'].includes(detailView),showSLA=['Visão geral','Superintendência','Gerências','Corretores','Atendimento e SLA'].includes(detailView),showFinance=['Visão geral','Diretoria','Superintendência','Negociações e VGV'].includes(detailView),showMarketing=['Visão geral','Diretoria','Superintendência','Marketing e origens'].includes(detailView),showPeople=['Gerências','Corretores','Superintendência','Produtividade'].includes(detailView),showAgenda=['Gerências','Corretores','Agenda e visitas'].includes(detailView),showDecision=['Visão geral','Diretoria','Superintendência','Gerências','Apoio a decisões'].includes(detailView);
+ if(showFunnel){const p=card('Evolução da carteira','Leads cadastrados e vendas da mesma coorte, por intervalo');vertical(p,timeline());const f=card('Funil comercial','Clique na etapa para filtrar o relatório');hbars(f,stageData,(s)=>{etapa.value=s;drawCached()})}
+ if(showFinance){const p=card('VGV e carteira comercial','Valores registrados; VGV não representa receita');const vals=[['Potencial da carteira',pot],['Propostas em andamento',neg?soma(prop,x=>x.valor_proposto):null],['VGV registrado',vgv]];for(const [label,v] of vals){const rw=e('div','','rline');rw.append(e('small',label),e('strong',v===null?'Indisponível':money(v)));p.append(rw);if(v!==null){const tr=e('div','','rtrack'),f=e('div','','rfill');f.style.width=(100*v/Math.max(1,...vals.map(x=>x[1]||0)))+'%';tr.append(f);tr.style.marginBottom='14px';p.append(tr)}}const p2=card('Comparativo entre períodos','Mesma duração: período atual versus anterior');vertical(p2,[['Anterior',prev.length,oldwin.length],['Atual',rows.length,win.length]],'Leads','Vendas');p2.append(e('div','VGV anterior: '+(previousVgv===null?'—':money(previousVgv))+' · VGV atual: '+(vgv===null?'—':money(vgv)),'rfoot'))}
+ if(showMarketing){const p=card('Origem de captação','Participação dos canais nos leads');hbars(p,src);const t=card('Desempenho por canal','Conversão a partir dos status registrados');table(t,['Canal','Leads','Vendas','Conversão'],src.map(([name,n])=>{const w=win.filter(x=>ch(x)===name).length;return [name,n,w,pct(w,n)]}))}
+ if(showSLA){const p=card('SLA de atendimento','Respondidos, pendentes recentes e pendentes há mais de 24h');hbars(p,[['Respondidos',respond.length],['Pendentes até 24h',wait.length-late.length],['Mais de 24h',late.length]]);const t=card('Acompanhamento de atendimento','Tempo médio: '+avg);hbars(t,[['Até 5 minutos',times.filter(x=>x<=5).length],['5–15 minutos',times.filter(x=>x>5&&x<=15).length],['15–60 minutos',times.filter(x=>x>15&&x<=60).length],['Acima de 60 min',times.filter(x=>x>60).length]]);t.append(e('p','Contatos vencidos: '+overdue.length,'rfoot'))}
+ if(showPeople){const p=card('Ranking de responsáveis','Volume de leads na carteira',false);hbars(p,personRows.map(x=>[x[0],x[1]]));const f=card('Conversão por responsável','Vendas registradas, não desempenho histórico completo');hbars(f,personRows.map(x=>[x[0],x[3]]));const t=card('Produtividade detalhada','Dados por responsável real da empresa',true);table(t,['Responsável','Leads','Respondidos','Vendas','Conversão','Potencial'],personRows.map(x=>[...x.slice(0,5),money(x[5])]));if(u){const p2=card('Estrutura hierárquica','Cargos ativos e superiores cadastrados',true);table(p2,['Cargo','Ativos','Com superior'],group(u.filter(x=>x.ativo),x=>x.cargo).map(([key,c])=>[key,c,u.filter(x=>x.ativo&&x.cargo===key&&x.superior_id).length]))}}
+ if(showAgenda){const p=card('Agenda por situação','Inclui compromissos futuros a partir do período selecionado');hbars(p,group(agenda||[],x=>x.status));const t=card('Próximos compromissos','Agenda registrada',true);if(!agenda)t.append(e('div','Agenda indisponível','rempty'));else table(t,['Compromisso','Tipo','Status','Data'],agenda.slice().sort((a,b)=>a.inicio.localeCompare(b.inicio)).slice(0,100).map(x=>[x.titulo,x.tipo,x.status,date(x.inicio)]))}
+ if(showDecision){const p=card('Prioridades para decisão','Recomendações baseadas em regras dos indicadores',true);const pri=e('div','','rprior');for(const [t,n,msg] of [['Leads sem resposta há +24h',late.length,'Revisar atendimento e autorização de contato.'],['Retornos vencidos',overdue.length,'Reorganizar agenda e próximos contatos.'],['Propostas abertas',neg===null?'—':prop.length,'Acompanhar a negociação e previsão de fechamento.']]){const r=e('div','','rprio'),tx=e('div');tx.append(e('strong',t),e('small',msg));r.append(tx,e('b',String(n)));pri.append(r)}p.append(pri)}
+ if(detailView==='Negociações e VGV'){const t=card('Negociações detalhadas','Registros no período de cadastro',true);if(!neg)t.append(e('div','Negociações indisponíveis','rempty'));else table(t,['Etapa','Situação','Pretendido','Proposto','Fechado','Encerramento'],neg.slice(0,100).map(x=>[x.etapa,x.status,money(x.valor_pretendido),x.valor_proposto==null?'—':money(x.valor_proposto),x.valor_fechado==null?'—':money(x.valor_fechado),date(x.encerrada_em)]))}
+ if(['Visão geral','Funil e conversões','Corretores','Gerências','Atendimento e SLA'].includes(detailView)){const p=card('Carteira detalhada','Até 100 registros mais recentes do filtro atual',true);table(p,['Cliente','Empreendimento','Canal','Etapa','Responsável','Valor potencial'],rows.slice().sort((a,b)=>b.criado_em.localeCompare(a.criado_em)).slice(0,100).map(x=>[x.nome,x.empreendimento,ch(x),chip(x.status),person(rkey(x)),money(x.valor_potencial)]))}
+ const toolbar=e('div','','rsection');toolbar.append(e('h3','Relatório do período'));const acts=e('div','','raction');acts.append(button('Exportar CSV',()=>exportCSV([['Empresa','Período','Indicador','Valor'],...[['Leads',rows.length],['Respondidos',respond.length],['Vendas',win.length],['Potencial',pot],['VGV',vgv??'Indisponível'],['Sem resposta',wait.length],['Resposta média',avg]].map(x=>[cc.nome,rel002Dias+' dias',...x])],'CI360-indicadores.csv'),'sec'),button('Exportar funil',()=>exportCSV([['Etapa','Quantidade'],...stageData],'CI360-funil.csv'),'sec'),button('Imprimir / PDF',()=>window.print(),'sec'));toolbar.append(acts);output.append(toolbar,e('div','Fonte: Supabase · Dados autorizados · Comparação pelo período de cadastro. Metas, ROI, comissões e hierarquia completa dependem de dados e permissões homologados.','rfoot'));
+ }
+ emp.onchange=load;periodo.onchange=load;canal.onchange=responsavel.onchange=etapa.onchange=filial.onchange=drawCached;regional.onchange=()=>{refreshFilial();drawCached()};load();
 }
 
 init();
