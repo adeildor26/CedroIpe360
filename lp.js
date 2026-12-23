@@ -174,7 +174,16 @@
       var aceite = document.querySelector('dialog.ci-simulator .iris-register input[type="checkbox"]');
       if (aceite) aceite.parentElement.replaceChildren(aceite, ' Autorizo o registro do meu nome e WhatsApp no CRM e o contato neste número para receber o resumo e a simulação deste imóvel.');
     });
-    grupo.append(resumo, instrucao, fotos, mensagem, continuar);
+    var simulacao = document.createElement('blockquote');
+    simulacao.hidden = true;
+    function mostrarCenarios(resultado) {
+      if (raiz.dataset.irisParcelas !== 'liberadas' || String(resultado?.id) !== ID || !resultado.cenarios.length) return;
+      simulacao.hidden = false;
+      simulacao.textContent = 'Cenários da sua simulação · estimativas\n\n' + resultado.cenarios.join('\n\n');
+    }
+    window.addEventListener('cedro:simulacao-pronta', function (evento) { mostrarCenarios(evento.detail); });
+    mostrarCenarios(document.querySelector('dialog.ci-simulator')?.cedroSimulacao);
+    grupo.append(resumo, instrucao, fotos, mensagem, simulacao, continuar);
     chips.after(grupo);
     return true;
   }
