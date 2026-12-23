@@ -111,16 +111,29 @@
     for (var chaveEmpresa of ['empresa', 'vitrine']) {
       if (q.has(chaveEmpresa)) ficha.searchParams.set(chaveEmpresa, q.get(chaveEmpresa));
     }
-    var pedido = 'Olá, Iris! Gostaria de receber as fotos, plantas e informações de ' + titulo + '. Também quero saber como simular o financiamento. Ficha: ' + ficha.href;
+    var pedido = 'Olá, Iris! Quero saber mais sobre o ' + titulo + '. Pode me passar as fotos, plantas e opções de financiamento?\n\n' + ficha.href;
+    var grupo = document.createElement('details');
+    grupo.dataset.pedidoFicha = '';
+    grupo.className = 'iris-pedido-ficha';
+    var resumo = document.createElement('summary');
+    resumo.textContent = 'Resumo do imóvel no WhatsApp';
+    var instrucao = document.createElement('p');
+    instrucao.textContent = 'Confira a mensagem abaixo. Ela só será enviada quando você tocar em Enviar no WhatsApp.';
+    var mensagem = document.createElement('blockquote');
+    mensagem.textContent = pedido;
     var link = document.createElement('a');
-    link.dataset.pedidoFicha = '';
-    link.textContent = 'Pedir ficha no WhatsApp';
+    link.textContent = 'Abrir no WhatsApp';
     link.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(pedido);
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    var grupo = document.createElement('div');
-    grupo.className = 'iris-pedido-ficha';
-    grupo.append(link);
+    var abriu = false;
+    link.addEventListener('click', function (evento) {
+      if (abriu) { evento.preventDefault(); return; }
+      abriu = true;
+      link.setAttribute('aria-disabled', 'true');
+      link.textContent = 'WhatsApp aberto';
+    });
+    grupo.append(resumo, instrucao, mensagem, link);
     chips.after(grupo);
     return true;
   }

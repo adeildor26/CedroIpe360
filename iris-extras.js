@@ -93,9 +93,16 @@
     }); });
     return reais.slice(0, 3).concat(cartoes).slice(0, 7);
   }
+  var acessos = new Map();
   async function acesso() {
-    falaEu('Acesso');
-    if (!resolver()) return semImovel('o acesso e a localização');
+    if (!resolver()) { falaEu('Acesso'); return semImovel('o acesso e a localização'); }
+    var id = ID;
+    if (acessos.has(id)) {
+      var existente = acessos.get(id);
+      if (existente) existente.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    acessos.set(id, null);
     var fotos = await fotosRegiao();
     if (fotos.length) {
       var g = document.createElement('div');
@@ -110,6 +117,7 @@
         g.appendChild(fig);
       });
       var bolha = falaIris(g), linha = bolha && bolha.parentNode, msgs = linha && linha.parentNode;
+      acessos.set(id, linha || null);
       // V140: quando a resposta em texto da Iris chegar, as fotos voltam para baixo dela e ficam visíveis
       if (msgs && window.MutationObserver) {
         var mo = new MutationObserver(function () {
@@ -122,7 +130,7 @@
         setTimeout(function () { mo.disconnect(); }, 30000);
       }
     }
-    perguntarIris('Como é o acesso ao ' + titulo() + '? Metrô, ônibus, avenidas e o que tem perto.');
+    perguntarIris('Como é o acesso ao ' + titulo() + '?');
   }
 
   function instalar() {

@@ -38,10 +38,13 @@ html body #ci360-iris.on .chips button{flex:0 1 auto;min-width:0;max-width:100%;
 html body #ci360-iris.on :is(.msgs,.msgs .m,.iris-register,.iris-pedido-ficha){box-sizing:border-box;min-width:0}
 html body #ci360-iris.on :is(.msgs button,.iris-register button){max-width:100%;white-space:normal;overflow-wrap:anywhere}
 html body #ci360-iris.on .iris-pedido-ficha{padding:4px 10px}
-html body #ci360-iris.on .iris-pedido-ficha a{
+html body #ci360-iris.on .iris-pedido-ficha :is(summary,a){
   display:block;padding:7px 10px;border:1px solid currentColor;border-radius:8px;
-  color:#7a1f3d;font-size:14px;font-weight:650;text-align:center;
+  color:#7a1f3d;font-size:14px;font-weight:650;text-align:center;cursor:pointer;
 }
+html body #ci360-iris.on .iris-pedido-ficha p{margin:5px 0;font-size:13px;line-height:1.4}
+html body #ci360-iris.on .iris-pedido-ficha blockquote{margin:5px 0;padding:6px 8px;max-height:92px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px;line-height:1.4;background:#faf4f6}
+html body #ci360-iris.on .iris-pedido-ficha a[aria-disabled=true]{opacity:.7;cursor:default}
 html body #ci360-iris.on .wa{display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding:4px 10px}
 html body #ci360-iris.on .wa :is(a,button){flex:1 1 140px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 html body #ci360-iris.on form input{min-width:0;flex:1;font-size:16px!important}
