@@ -114,6 +114,8 @@ function ask(first=false){
 }
 function choose(i){chosen=i;region=i.bairro||i.cidade||region;mode(false);say(i.titulo+' · '+[i.bairro,i.cidade].filter(Boolean).join(', ')+'. Quer saber mais ou comparar três cenários de financiamento aqui mesmo? No simulador, você pode informar a entrada, o FGTS e a renda familiar.')}
 function preferenciaAlternativa(texto){
+ if(/\b(trabalho|estacao|metro|acesso|transporte|regiao|perto de)\b/.test(texto))return 'acesso';
+ if(/\b(comercios?|mercados?|supermercados?|farmacias?|shopping)\b/.test(texto))return 'comercio';
  if(/\b(garagem|vagas?)\b/.test(texto))return 'garagem';
  if(/\b(lazer|piscina|academia|playground)\b/.test(texto))return 'lazer';
  if(/\b(barat[oa]s?|economi\w*|preco menor|mais em conta)\b/.test(texto))return 'preco';
@@ -122,28 +124,38 @@ function preferenciaAlternativa(texto){
 function perguntarPreferencia(){
  if(aguardandoPreferencia)return;
  aguardandoPreferencia=true;
- say('Antes de sugerir outro imóvel, o que é mais importante para você: garagem, área de lazer ou preço mais baixo?');
+ say('Antes de sugerir outro imóvel, o que pesa mais para você: acesso ao trabalho, comércio por perto, garagem, lazer ou preço mais baixo?');
  const escolha=node(log,'div','');escolha.style.flex='none';
- for(const [criterio,rotulo] of [['garagem','Com garagem'],['lazer','Com lazer'],['preco','Mais barato']]){
-  action(escolha,rotulo,()=>{if(aguardandoPreferencia){say(rotulo,'eu');oferecerAlternativas(criterio)}});
+ for(const [criterio,rotulo] of [['acesso','Acesso ao trabalho'],['comercio','Comércio por perto'],['garagem','Com garagem'],['lazer','Com lazer'],['preco','Mais barato']]){
+  action(escolha,rotulo,()=>{if(aguardandoPreferencia===true){say(rotulo,'eu');oferecerAlternativas(criterio)}});
  }
 }
-function oferecerAlternativas(criterio){
+function oferecerAlternativas(criterio,referencia=''){
+ if(criterio==='acesso'&&!referencia){
+  aguardandoPreferencia='referencia';
+  say('Qual bairro, região ou estação fica perto do seu trabalho? Assim eu procuro opções com essa referência no catálogo.');
+  field.focus();return;
+ }
  aguardandoPreferencia=false;
  const atual=chosen;
  const cidade=norm(atual.cidade),bairro=norm(atual.bairro);
  const atende=i=>{
+  const descricao=norm([i.descricao,...(Array.isArray(i.caracteristicas)?i.caracteristicas:[])].join(' '));
+  if(criterio==='acesso')return (' '+norm([i.bairro,i.cidade,i.regiao,i.endereco,i.descricao].join(' '))+' ').includes(' '+referencia+' ');
+  if(criterio==='comercio')return /\b(comercios?|mercados?|supermercados?|farmacias?|shopping)\b/.test(descricao);
   if(criterio==='garagem')return [i.vagas,...(Array.isArray(i.vagas_opcoes)?i.vagas_opcoes:[])].some(v=>Number(v)>0);
-  if(criterio==='lazer')return /\b(piscina|academia|playground|quadra|salao de festas|churrasqueira)\b/.test(norm([i.descricao,...(Array.isArray(i.caracteristicas)?i.caracteristicas:[])].join(' ')));
+  if(criterio==='lazer')return /\b(piscina|academia|playground|quadra|salao de festas|churrasqueira)\b/.test(descricao);
   return Number(i.preco)>0&&Number(i.preco)<Number(atual.preco);
  };
  const opcoes=list().filter(i=>String(i.id)!==String(atual.id)&&i.titulo&&(
-  (cidade&&norm(i.cidade)===cidade)||(bairro&&norm(i.bairro)===bairro)
+  criterio==='acesso'||(cidade&&norm(i.cidade)===cidade)||(bairro&&norm(i.bairro)===bairro)
  )&&atende(i)).sort((a,b)=>Number(norm(b.bairro)===bairro)-Number(norm(a.bairro)===bairro)).slice(0,3);
  if(!opcoes.length){say('Não encontrei uma opção próxima com esse critério confirmado no catálogo. Quer tentar outro critério?');perguntarPreferencia();return}
  say('Além de '+atual.titulo+', encontrei estas opções no catálogo desta imobiliária:');
  const itens=node(log,'ul','');itens.style.flex='none';
  opcoes.forEach(i=>node(itens,'li',[i.titulo,i.bairro||i.cidade].filter(Boolean).join(' · ')));
+ if(criterio==='acesso')say('Essas fichas mencionam a referência informada. O tempo de trajeto depende do endereço e do horário.');
+ if(criterio==='comercio')say('As fichas dessas opções citam comércio na região.');
  say('Esta página continua mostrando o '+atual.titulo+'.');
 }
 function find(text){
@@ -259,6 +271,12 @@ chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b==
 form.addEventListener('submit',e=>{
  const text=field.value.trim();if(!text)return;
  const pedido=norm(text);
+ if(LP&&chosen&&aguardandoPreferencia==='referencia'){
+  e.preventDefault();e.stopImmediatePropagation();field.value='';say(text,'eu');
+  const referencia=pedido.replace(/^(trabalho (em|na|no|perto de)|perto d[aeo]|estacao|bairro)\s+/, '').trim();
+  if(referencia.length<3||/\b(cancelar|desistir)\b/.test(referencia)){aguardandoPreferencia=false;perguntarPreferencia();return}
+  oferecerAlternativas('acesso',referencia);return;
+ }
  if(LP&&chosen&&aguardandoPreferencia){
   const criterio=preferenciaAlternativa(pedido);
   if(criterio&&!/^nao\b/.test(pedido)){e.preventDefault();e.stopImmediatePropagation();field.value='';say(text,'eu');oferecerAlternativas(criterio);return}
