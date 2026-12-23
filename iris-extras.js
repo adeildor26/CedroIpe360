@@ -43,6 +43,24 @@
     if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true }));
   }
 
+  function perguntaSobreEstacaoItaquera(texto) {
+    var pergunta = norm(texto);
+    return /\b(itaquera|corinthians)\b/.test(pergunta) && /\b(metro|estacao|cptm|terminal)\b/.test(pergunta) &&
+      !/\b(trabalho|morar|outros imoveis|outras opcoes|apartamentos? perto)\b/.test(pergunta);
+  }
+  function informarEstacaoItaquera() {
+    var resposta = document.createElement('div');
+    var texto = document.createElement('p');
+    texto.textContent = 'A estação Corinthians–Itaquera fica na região de Itaquera, na Zona Leste de São Paulo, e atende a Linha 3–Vermelha. Um acesso é pelo Shopping Metrô Itaquera e Poupatempo. Para chegar por ali, use a Av. José Pinheiro Borges, s/n, CEP 08220-900, como referência do shopping.';
+    var fonte = document.createElement('a');
+    fonte.href = 'https://www.metro.sp.gov.br/sua-viagem/linhas-estacoes/linha-3-vermelha/estacao-itaquera/';
+    fonte.textContent = 'Consultar a estação no site do Metrô';
+    fonte.target = '_blank';
+    fonte.rel = 'noopener noreferrer';
+    resposta.append(texto, fonte);
+    return falaIris(resposta);
+  }
+
   // m² da região
   function semImovel(rotulo) {
     var p = document.createElement('div');
@@ -103,6 +121,12 @@
       return;
     }
     acessos.set(id, null);
+    var acessoConfirmado = /\barena kazzas itaquera 3\b/.test(norm(titulo()));
+    if (acessoConfirmado) {
+      falaEu('Acesso');
+      var local = informarEstacaoItaquera();
+      if (local) acessos.set(id, local.parentNode);
+    }
     var fotos = await fotosRegiao();
     if (fotos.length) {
       var g = document.createElement('div');
@@ -117,9 +141,9 @@
         g.appendChild(fig);
       });
       var bolha = falaIris(g), linha = bolha && bolha.parentNode, msgs = linha && linha.parentNode;
-      acessos.set(id, linha || null);
+      if (!acessoConfirmado) acessos.set(id, linha || null);
       // V140: quando a resposta em texto da Iris chegar, as fotos voltam para baixo dela e ficam visíveis
-      if (msgs && window.MutationObserver) {
+      if (!acessoConfirmado && msgs && window.MutationObserver) {
         var mo = new MutationObserver(function () {
           var ult = msgs.lastElementChild;
           if (!ult || ult === linha || /digitando/i.test(ult.textContent || '') || ult.classList.contains('eu')) return;
@@ -130,13 +154,23 @@
         setTimeout(function () { mo.disconnect(); }, 30000);
       }
     }
-    perguntarIris('Como é o acesso ao ' + titulo() + '?');
+    if (!acessoConfirmado) perguntarIris('Como é o acesso ao ' + titulo() + '?');
   }
 
   function instalar() {
     var chips = document.querySelector('#ci360-iris .chips');
     if (!chips) return false;
     if (chips.querySelector('[data-extra]')) return true;
+    var form = caixa()?.querySelector('form');
+    form?.addEventListener('submit', function (ev) {
+      var campo = form.querySelector('input');
+      var pergunta = campo?.value.trim();
+      if (!pergunta || !perguntaSobreEstacaoItaquera(pergunta)) return;
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      campo.value = '';
+      falaEu(pergunta);
+      informarEstacaoItaquera();
+    }, true);
     [['m² da região', m2], ['Acesso', acesso]].forEach(function (x) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = x[0]; b.setAttribute('data-extra', '1'); b.setAttribute('data-iris-skip', '1');
       b.__acao = x[1];
