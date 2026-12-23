@@ -286,7 +286,7 @@ function catalogo(){
 
 function setProperty(id){
  const select=$('empreendimento');
- if(select)select.value=String(id);
+ if(select){select.value=String(id);select.dispatchEvent(new Event('change'));}
 }
 
 function field(form,label,control){
@@ -316,6 +316,21 @@ const SITES_PUBLICOS=[
  ['Plano&GO','https://planoego.pages.dev/','Plano&Plano · David Galante'],
  ['Eduardo Miguel','https://eduardo-miguel.pages.dev/','Site do Eduardo Miguel']
 ];
+function linkCampanhaImovel(id,titulo,canal='',pago=false){
+ const normaliza=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const empresa=normaliza(EMPRESA).replace(/[^a-z0-9]/g,'');
+ const sites=[['cedroipe','cedroipeimoveis'],['madami','madamicorretoradeimoveis'],['planoego','planogo','planoplano'],['eduardomiguel']];
+ const posicao=T===PLATAFORMA_ID?0:sites.findIndex(nomes=>nomes.includes(empresa));
+ if(posicao<0||!id)return '';
+ const url=new URL('/imovel',SITES_PUBLICOS[posicao][1]);
+ url.searchParams.set('id',id);
+ url.searchParams.set('lp','1');
+ url.searchParams.set('utm_medium',pago?'paid':'organic_social');
+ if(canal)url.searchParams.set('utm_source',canal);
+ const campanha=normaliza(titulo).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40);
+ if(campanha)url.searchParams.set('utm_campaign',campanha);
+ return url.href;
+}
 function cardsSites(host){
  const label=e('label','Filtrar empresa'),sel=e('select'),cards=e('div');
  sel.add(new Option('Todas as 4 empresas',''));for(const [n] of SITES_PUBLICOS)sel.add(new Option(n,n));
@@ -568,7 +583,14 @@ async function adsHome(){
  add(g,'tipo_imovel','Tipo de imóvel','Exemplo: apartamento, casa ou sala comercial.');
  add(g,'objetivo','Conversão desejada','O clique por si só não é uma conversão.','text',[['whatsapp','WhatsApp · conversa iniciada'],['formulario','Formulário · contato enviado'],['agendamento','Visita · agendamento confirmado'],['site','Site · cadastro concluído']]);
  add(g,'whatsapp','WhatsApp com DDD','Celular que vai receber os interessados. Confira antes de salvar.','tel');
- add(g,'destino_url','Página de destino','Link HTTPS para o cadastro, formulário ou agendamento.','url');
+ add(g,'destino_url','Página de destino','Ao selecionar o imóvel, confira o link individual com a Iris e abra a página antes de usar no anúncio.','url');
+ const abrirDestino=e('a','Testar página de destino');abrirDestino.target='_blank';abrirDestino.rel='noopener noreferrer';
+ groups.destino_url.append(abrirDestino);
+ const atualizarDestino=()=>{
+  let url;try{url=new URL(V('destino_url'))}catch{}
+  abrirDestino.hidden=url?.protocol!=='https:'||!!url?.username||!!url?.password;
+  if(abrirDestino.hidden)abrirDestino.removeAttribute('href');else abrirDestino.href=url.href;
+ };
  add(g,'formato_anuncio','Formato da peça','Formato planejado para o material do anúncio.','text',[['imagem','Imagem'],['video_vertical','Vídeo vertical'],['video_feed','Vídeo de feed'],['carrossel','Carrossel']]);
  add(g,'criativo_url','Link da peça','Use um link HTTPS público para a imagem ou vídeo aprovado.','url');
  g=block('2 · Região e raio','O raio inicial é de 5 km em torno do endereço. É uma proposta de cobertura. A plataforma precisa aceitar o raio e confirmar o ponto no mapa.');
@@ -703,7 +725,7 @@ async function adsHome(){
  }
  if(!row)defaults();
  for(const k of ['limite_google_mensal','limite_meta_mensal'])F[k].dataset.manual=(row&&Number(row[k]))?'1':'0';F.data_fim.dataset.manual=row?'1':'0';
- form.dataset.dirty='0';submit.textContent=row?'Salvar alterações':'Salvar rascunho';sync();
+ form.dataset.dirty='0';submit.textContent=row?'Salvar alterações':'Salvar rascunho';sync();atualizarDestino();
  }
 const suggested=(i)=>{
  const loc=i.bairro||i.cidade||'',type=i.tipo||'Imóvel',rent=/alug|loca/i.test(i.finalidade||''),deal=rent?'alugar':'comprar';
@@ -713,7 +735,7 @@ const suggested=(i)=>{
  const apel=((i.titulo||'').match(/itaquera|penha|tatuap[eé]|mooca|pinheiros|moema|santo amaro|interlagos|butant[aã]|carr[aã]o|sacom[aã]|tiquatira|vila mariana|vila ol[ií]mpia/i)||[])[0],kl=(apel||loc).toLowerCase();
  const preco=Number(i.preco||i.preco_referencia)||0,metro=/metr[oô]|esta[cç][aã]o/i.test((i.descricao||'')+' '+(i.titulo||'')),tipoL=type.toLowerCase(),reg=i.cidade==='São Paulo'?region:loc;
  const extras=[reg&&reg!==loc?tipoL+' '+reg.toLowerCase():'',!rent&&preco&&preco<=275000?'minha casa minha vida '+kl:'',metro?tipoL+' perto do metrô '+kl:'',/planta|obra|lan[cç]amento/i.test(phase)?tipoL+' na planta '+(reg||loc).toLowerCase():''].filter(Boolean);
- return {cep:i.cep||'',nome:(i.titulo+' · '+loc+' · '+(rent?'Locação':'Venda')).slice(0,180),endereco:end,bairro:loc,cidade:i.cidade||'',uf:i.uf||'',regiao:i.cidade==='São Paulo'?region:loc,tipo_imovel:type,criativo_url:i.capa_url||'',finalidade:rent?'locacao':'venda',categoria_imovel:rent?'locacao':/usado/i.test(phase)?'usado':/pronto/i.test(phase)?'pronto':/planta|obra/i.test(phase)?'na_planta':'lancamento',destino_url:location.origin+'/imovel.html?id='+encodeURIComponent(i.id)+'&lp=1&utm_medium=paid&utm_campaign='+encodeURIComponent((i.titulo||'imovel').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)),palavras_chave:[i.titulo,deal+' '+tipoL+' em '+kl,tipoL+' '+kl,...extras].join(', '),palavras_negativas:'curso de corretor, vaga de emprego, trabalhar na construtora'+(rent?'':', aluguel, para alugar, leilão, cohab, cdhu, temporada')+(/usado/i.test(phase)?'':', usado'),objetivo:'formulario',whatsapp:cfg.whatsapp||cfg.whatsappAdeildo||''}
+ return {cep:i.cep||'',nome:(i.titulo+' · '+loc+' · '+(rent?'Locação':'Venda')).slice(0,180),endereco:end,bairro:loc,cidade:i.cidade||'',uf:i.uf||'',regiao:i.cidade==='São Paulo'?region:loc,tipo_imovel:type,criativo_url:i.capa_url||'',finalidade:rent?'locacao':'venda',categoria_imovel:rent?'locacao':/usado/i.test(phase)?'usado':/pronto/i.test(phase)?'pronto':/planta|obra/i.test(phase)?'na_planta':'lancamento',destino_url:linkCampanhaImovel(i.id,i.titulo||i.nome,'',true),palavras_chave:[i.titulo,deal+' '+tipoL+' em '+kl,tipoL+' '+kl,...extras].join(', '),palavras_negativas:'curso de corretor, vaga de emprego, trabalhar na construtora'+(rent?'':', aluguel, para alugar, leilão, cohab, cdhu, temporada')+(/usado/i.test(phase)?'':', usado'),objetivo:'formulario',whatsapp:cfg.whatsapp||cfg.whatsappAdeildo||''}
  };
  /* V150e: fim padrão = início + 7 dias de teste (V150c: não reescreve o início enquanto a pessoa digita) */
  const fimPadrao=dt=>new Date(Date.parse(dt)+6*86400000).toISOString().slice(0,10);
@@ -732,7 +754,7 @@ const suggested=(i)=>{
  if(['nome','palavras_chave','palavras_negativas','objetivo','whatsapp'].includes(k)&&V(k)&&V(k)!==lastSuggestion[k])continue;
  F[k].value=v
  }
- lastSuggestion=sug;form.dataset.dirty='1';sync();
+ lastSuggestion=sug;form.dataset.dirty='1';sync();atualizarDestino();
  if(!V('cep')&&sug.endereco){help.cep.textContent='Procurando o CEP pelo endereço…';cepPorEndereco(sug.endereco,sug.cidade,sug.uf).then(c=>{if(c&&!V('cep')){F.cep.value=c;help.cep.textContent='CEP encontrado pelo endereço. Confira.'}else if(!V('cep'))help.cep.textContent='Sem CEP no cadastro. Digite o CEP para completar o endereço.'})}
  else if(!V('cep'))help.cep.textContent='Sem CEP no cadastro. Digite o CEP para completar o endereço.';
  else help.cep.textContent='CEP do empreendimento.';
@@ -765,7 +787,7 @@ const suggested=(i)=>{
 
  help[monthly.name].textContent='Divida o teto mensal de R$ 900 entre os canais. A projeção usa somente os dias planejados.';
  }
- form.oninput=ev=>{if(ev.target===spent||ev.target===leadsPaid){report();return}form.dataset.dirty='1';feedback.textContent='';sync()};
+ form.oninput=ev=>{if(ev.target===spent||ev.target===leadsPaid){report();return}form.dataset.dirty='1';feedback.textContent='';sync();atualizarDestino()};
  function payload(){
  const obj={imobiliaria_id:T,plataformas:[],posicionamentos_meta:[],destino:V('objetivo'),categoria_especial_habitacao:V('categoria_imovel')!=='comercial',status:'rascunho'};
  if(on('google'))obj.plataformas.push('google_ads');
@@ -834,7 +856,7 @@ const suggested=(i)=>{
  }
  }
  recolhivel(auction,'leilao',false);recolhivel(risks,'riscos',true);recolhivel(acc,'contas_'+T,accounts.some(c=>c.status==='conectada'));/* V150f: Contas de anúncios recolhe sozinho quando já há conta conectada */
- fill(null);box.hidden=!perm.pode_criar;drawRows();
+ fill(null);atualizarDestino();box.hidden=!perm.pode_criar;drawRows();
  }catch(err){note('Não foi possível carregar as campanhas. '+err.message,true)}
 }
 function formDraft(tipo){
@@ -859,12 +881,22 @@ function formDraft(tipo){
  field(form,'Canal',canal);
  field(form,'Público pretendido',publico);
  field(form,tipo==='video'?'Roteiro e legenda':'Mensagem da campanha',text);
+ const destino=e('a','Abrir página do imóvel com a Iris');
+ destino.target='_blank';destino.rel='noopener noreferrer';destino.hidden=true;
+ const atualizaDestino=()=>{
+  const i=catalog.find(x=>String(x.id)===prop.value);
+  const url=linkCampanhaImovel(i?.id,i?.titulo||i?.nome,canal.value);
+  destino.hidden=!url;
+  if(url)destino.href=url;else destino.removeAttribute('href');
+  return url;
+ };
+ prop.onchange=atualizaDestino;canal.onchange=atualizaDestino;form.append(destino);
 
  const gerar=button('Preparar modelo',()=>{
   const i=catalog.find(x=>String(x.id)===prop.value);
   const nome=i?.titulo||i?.nome||'Seu próximo imóvel';
   if(!title.value)title.value=nome;
-  text.value=tipo==='video'?
+  text.value=(tipo==='video'?
    `REEL VERTICAL 9:16 | 30 segundos\n`+
    `00–04s: Abertura com Íris ou Ravi: conheça ${nome}.\n`+
    `04–12s: Fachada e localização, usando fotos oficiais.\n`+
@@ -874,7 +906,9 @@ function formDraft(tipo){
    `Revisar dados e mídias antes de renderizar.`:
    `Olá! Conheça ${nome} com a CEDROIPE. `+
    `Podemos apresentar as opções disponíveis, fotos, plantas `+
-   `e orientações sobre financiamento. Deseja conversar com nossa equipe?`;
+   `e orientações sobre financiamento. Deseja conversar com nossa equipe?`);
+  const url=atualizaDestino();
+  if(url)text.value+='\n\nSaiba mais: '+url;
  });
  const save=e('button','Salvar rascunho');
  save.type='submit';
