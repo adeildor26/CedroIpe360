@@ -135,6 +135,15 @@ function preferenciaAlternativa(texto){
  if(/\b(barat[oa]s?|economi\w*|preco menor|mais em conta)\b/.test(texto))return 'preco';
  return null;
 }
+// Vila Olímpia integra o distrito de Itaim Bibi, conforme o PIU Vila Olímpia da Prefeitura de São Paulo.
+const referenciasDoDistrito={'itaim bibi':['vila olimpia']};
+function extrairReferencia(texto){
+ const frase=norm(texto);
+ const conhecida=[...Object.keys(referenciasDoDistrito),...Object.values(referenciasDoDistrito).flat(),
+  ...list().flatMap(i=>[norm(i.bairro),norm(i.regiao),norm(i.cidade)])]
+  .filter(nome=>nome.length>=3&&(' '+frase+' ').includes(' '+nome+' ')).sort((a,b)=>b.length-a.length)[0];
+ return conhecida||frase.match(/\b(?:trabalho (?:fica )?(?:em|na|no|perto de|perto do|perto da)|perto (?:de|do|da)|estacao|bairro)\s+(.+)$/)?.[1]||'';
+}
 function perguntarPreferencia(){
  if(aguardandoPreferencia)return;
  aguardandoPreferencia=true;
@@ -153,9 +162,15 @@ function oferecerAlternativas(criterio,referencia=''){
  aguardandoPreferencia=false;
  const atual=chosen;
  const cidade=norm(atual.cidade),bairro=norm(atual.bairro);
+ const pontuarAcesso=i=>{
+  const local=' '+norm([i.bairro,i.cidade,i.regiao,i.endereco,i.titulo].join(' '))+' ';
+  if(local.includes(' '+referencia+' '))return 3;
+  if((referenciasDoDistrito[referencia]||[]).some(nome=>local.includes(' '+nome+' ')))return 2;
+  return (' '+norm(i.descricao)+' ').includes(' '+referencia+' ')?1:0;
+ };
  const atende=i=>{
   const descricao=norm([i.descricao,...(Array.isArray(i.caracteristicas)?i.caracteristicas:[])].join(' '));
-  if(criterio==='acesso')return (' '+norm([i.bairro,i.cidade,i.regiao,i.endereco,i.descricao].join(' '))+' ').includes(' '+referencia+' ');
+  if(criterio==='acesso')return pontuarAcesso(i)>0;
   if(criterio==='comercio')return /\b(comercios?|mercados?|supermercados?|farmacias?|shopping)\b/.test(descricao);
   if(criterio==='garagem')return [i.vagas,...(Array.isArray(i.vagas_opcoes)?i.vagas_opcoes:[])].some(v=>Number(v)>0);
   if(criterio==='lazer')return /\b(piscina|academia|playground|quadra|salao de festas|churrasqueira)\b/.test(descricao);
@@ -163,12 +178,22 @@ function oferecerAlternativas(criterio,referencia=''){
  };
  const opcoes=list().filter(i=>String(i.id)!==String(atual.id)&&i.titulo&&(
   criterio==='acesso'||(cidade&&norm(i.cidade)===cidade)||(bairro&&norm(i.bairro)===bairro)
- )&&atende(i)).sort((a,b)=>Number(norm(b.bairro)===bairro)-Number(norm(a.bairro)===bairro)).slice(0,3);
- if(!opcoes.length){say('Não encontrei uma opção próxima com esse critério confirmado no catálogo. Quer tentar outro critério?');perguntarPreferencia();return}
+ )&&atende(i)).sort((a,b)=>criterio==='acesso'?pontuarAcesso(b)-pontuarAcesso(a):Number(norm(b.bairro)===bairro)-Number(norm(a.bairro)===bairro)).slice(0,3);
+ if(!opcoes.length){
+  if(criterio==='acesso'){
+   aguardandoPreferencia='referencia';
+   say('Não encontrei um imóvel cadastrado para «'+referencia+'». Se quiser ampliar a busca, me diga outro bairro ou uma estação que também serviria.');
+   return;
+  }
+  say('Não encontrei uma opção próxima com esse critério confirmado no catálogo.');perguntarPreferencia();return;
+ }
  say('Além de '+atual.titulo+', encontrei estas opções no catálogo desta imobiliária:');
  const itens=node(log,'ul','');itens.style.flex='none';
- opcoes.forEach(i=>node(itens,'li',[i.titulo,i.bairro||i.cidade].filter(Boolean).join(' · ')));
- if(criterio==='acesso')say('Essas fichas mencionam a referência informada. O tempo de trajeto depende do endereço e do horário.');
+ opcoes.forEach(i=>{
+  const dados=node(itens,'li',[i.titulo,i.bairro||i.cidade].filter(Boolean).join(' · '));
+  if(criterio==='acesso'&&pontuarAcesso(i)===2)dados.append(' · No distrito de '+(referencia==='itaim bibi'?'Itaim Bibi':referencia));
+ });
+ if(criterio==='acesso')say('O tempo de trajeto depende do endereço e do horário.');
  if(criterio==='comercio')say('As fichas dessas opções citam comércio na região.');
  say('Esta página continua mostrando o '+atual.titulo+'.');
 }
@@ -287,13 +312,17 @@ form.addEventListener('submit',e=>{
  const pedido=norm(text);
  if(fichaAtual&&chosen&&aguardandoPreferencia==='referencia'){
   e.preventDefault();e.stopImmediatePropagation();field.value='';say(text,'eu');
-  const referencia=pedido.replace(/^(trabalho (em|na|no|perto de)|perto d[aeo]|estacao|bairro)\s+/, '').trim();
+  const referencia=extrairReferencia(pedido)||pedido;
   if(referencia.length<3||/\b(cancelar|desistir)\b/.test(referencia)){aguardandoPreferencia=false;perguntarPreferencia();return}
   oferecerAlternativas('acesso',referencia);return;
  }
+ if(fichaAtual&&chosen&&!/^nao\b/.test(pedido)&&/\btrabalho\b/.test(pedido)){
+  const referencia=extrairReferencia(pedido);
+  if(referencia){e.preventDefault();e.stopImmediatePropagation();field.value='';say(text,'eu');oferecerAlternativas('acesso',referencia);return}
+ }
  if(fichaAtual&&chosen&&aguardandoPreferencia){
   const criterio=preferenciaAlternativa(pedido);
-  if(criterio&&!/^nao\b/.test(pedido)){e.preventDefault();e.stopImmediatePropagation();field.value='';say(text,'eu');oferecerAlternativas(criterio);return}
+  if(criterio&&!/^nao\b/.test(pedido)){e.preventDefault();e.stopImmediatePropagation();field.value='';say(text,'eu');oferecerAlternativas(criterio,criterio==='acesso'?extrairReferencia(pedido):'');return}
   aguardandoPreferencia=false;
  }
  if(fichaAtual&&chosen&&/\b(outras? opcoes?|outros? imoveis|outros? apartamentos?|outros? empreendimentos?|alternativas?)\b/.test(pedido)&&!/^nao\b/.test(pedido)){
