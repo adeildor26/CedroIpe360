@@ -46,6 +46,30 @@
   // 3) A Iris abre sozinha falando deste imóvel (uma vez por visita)
   var chave = 'ci360_lp_iris_' + ID;
   function jaAbriu() { try { return sessionStorage.getItem(chave) === '1'; } catch (_) { return false; } }
+  function adicionarPedidoWhatsApp() {
+    var chips = document.querySelector('#ci360-iris .chips');
+    var titulo = document.querySelector('#detalhe h1')?.textContent.trim();
+    var script = document.querySelector('script[data-whatsapp][src*="ci360-site-chat"]');
+    var numero = script?.dataset.whatsapp.replace(/\D/g, '');
+    if (!ID || !chips || !titulo || !numero) return false;
+    if (document.querySelector('#ci360-iris [data-pedido-ficha]')) return true;
+
+    var ficha = new URL('/imovel', location.origin);
+    ficha.searchParams.set('id', ID);
+    ficha.searchParams.set('lp', '1');
+    var pedido = 'Olá, Iris! Gostaria de receber as fotos, plantas e informações de ' + titulo + '. Também quero saber como simular o financiamento. Ficha: ' + ficha.href;
+    var link = document.createElement('a');
+    link.dataset.pedidoFicha = '';
+    link.textContent = 'Pedir ficha no WhatsApp';
+    link.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(pedido);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    var grupo = document.createElement('div');
+    grupo.className = chips.className;
+    grupo.append(link);
+    chips.after(grupo);
+    return true;
+  }
   function abrirIris() {
     if (jaAbriu()) return;
     var btn = document.querySelector('#ci360-iris-btn');
@@ -63,7 +87,9 @@
   var tentativas = 0;
   function esperar() {
     tentativas++;
-    if (abrirIris() !== false || tentativas > 40) return;
+    var pedidoPronto = adicionarPedidoWhatsApp();
+    var irisPronta = abrirIris() !== false;
+    if ((pedidoPronto && irisPronta) || tentativas > 40) return;
     setTimeout(esperar, 500);
   }
   window.addEventListener('load', function () { setTimeout(esperar, window.innerWidth < 700 ? 6000 : 3500); });
