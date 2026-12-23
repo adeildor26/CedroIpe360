@@ -92,7 +92,8 @@
 <script id="iris-regiao">
 document.addEventListener('DOMContentLoaded',()=>{
 const LP=document.documentElement.classList.contains('ci-lp'); // V141: página de campanha mantém a Iris completa (3 cenários), presa a este imóvel
-const fichaAtual=Boolean(new URLSearchParams(location.search).get('id'));
+const idFicha=new URLSearchParams(location.search).get('id');
+const fichaAtual=Boolean(idFicha);
 const box=document.querySelector('#ci360-iris'), trigger=document.querySelector('#ci360-iris-btn');
 if(!box||!trigger)return;
 const header=document.querySelector('body>header'),contact=header?.querySelector('.head-contacts')||[...(header?.querySelectorAll('a')||[])].pop();
@@ -112,13 +113,20 @@ if(header&&contact){
 const q=s=>box.querySelector(s), log=q('.msgs'), form=q('form'), field=q('input'), chips=q('.chips'), sim=chips.lastElementChild;
 const list=()=>window.cedroImoveis||[], norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 let chosen,asking=false,region='',started=false,aguardandoPreferencia=false;
+function confirmarContextoDaFicha(){
+ if(fichaAtual&&!chosen){
+  chosen=list().find(i=>String(i.id)===idFicha);
+  if(chosen){region=chosen.bairro||chosen.cidade||'';mode(false);}
+ }
+ return chosen;
+}
 function node(parent,tag,text){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 function say(text,who='ia'){const e=node(log,'div',text);e.className='m '+who;log.scrollTop=log.scrollHeight;return e}
 function action(parent,label,fn){const b=node(parent,'button',label);b.type='button';b.dataset.irisSkip='1';b.style.cssText='font:inherit;font-size:.88em;border:1px solid #7a1f3d;border-radius:.8em;padding:.45em .6em;margin:.15em;background:white;color:#711838;cursor:pointer;white-space:normal;text-align:left';b.onclick=fn;return b}
 const change=action(chips,'Mudar região',()=>ask());if(fichaAtual)change.hidden=true;
 if(fichaAtual){
  action(chips,'Resumo do imóvel',()=>{
-  if(!chosen)return;
+  if(!confirmarContextoDaFicha())return;
   const quartos=(Array.isArray(chosen.dormitorios_opcoes)?chosen.dormitorios_opcoes.filter(v=>Number(v)>0):[]);
   const dorm=quartos.length?quartos.join(' e '):Number(chosen.quartos)>0?chosen.quartos:null;
   const area=[...new Set([chosen.area_min,chosen.area_max].filter(v=>Number(v)>0))];
@@ -127,7 +135,7 @@ if(fichaAtual){
    chosen.descricao||''].filter(Boolean).join('\n');
   say(resumo);
  });
- action(chips,'Outras opções',()=>{if(chosen)perguntarPreferencia()});
+ action(chips,'Outras opções',()=>{if(confirmarContextoDaFicha())perguntarPreferencia()});
 }
 function mode(on){asking=on;chips.style.display=on?'none':'';field.placeholder=on?'Digite o bairro ou a cidade':'Escreva sua dúvida...'}
 function ask(first=false){
@@ -361,6 +369,7 @@ sim.textContent='Simular 3 cenários';
 chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b===change)return;if(b!==sim&&b.dataset.irisSkip)return;e.stopImmediatePropagation();if(b===sim)simulate();else{field.value=b.textContent;form.requestSubmit()}},true);
 form.addEventListener('submit',e=>{
  const text=field.value.trim();if(!text)return;
+ confirmarContextoDaFicha();
  const pedido=norm(text);
  if(fichaAtual&&chosen&&aguardandoPreferencia==='referencia'){
   e.preventDefault();e.stopImmediatePropagation();field.value='';say(text,'eu');
