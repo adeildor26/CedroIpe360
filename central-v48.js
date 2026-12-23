@@ -197,27 +197,39 @@ function links(p,items){
 }
 
 function catalogo(){
- const p=panel('Biblioteca de empreendimentos');
+ const p=panel('Cadastro de imóveis');
+ p.append(e('p','Busque um imóvel e abra o cadastro para consultar seus dados e a ficha pública.'));
  if(!catalogOK){
   p.append(e('p','Catálogo indisponível. Não serão usados dados inventados.'));
   return;
  }
  const busca=e('input');
  busca.placeholder='Buscar empreendimento, construtora ou bairro';
+ busca.setAttribute('aria-label','Buscar empreendimento');
+ const view=e('div','','actions');
  const grid=e('div','','grid');
  const pg=e('div','','actions');
+ let mode='lista';
  let page=0;
+ const lista=button('Lista',()=>{mode='lista';draw()});
+ const galeria=button('Galeria',()=>{mode='galeria';draw()});
+ view.append(lista,galeria);
+ const areaLabel=value=>Number(value)>0?`${Number(value).toLocaleString('pt-BR')} m²`:null;
  function draw(){
   grid.replaceChildren();pg.replaceChildren();
-  const termo=busca.value.toLowerCase();
+  lista.setAttribute('aria-pressed',String(mode==='lista'));
+  galeria.setAttribute('aria-pressed',String(mode==='galeria'));
+  grid.className=mode==='galeria'?'grid':'';
+  const termo=busca.value.trim().toLowerCase();
   const rows=catalog.filter(i=>[
    i.titulo,i.nome,i.bairro,i.cidade,i.construtora
   ].join(' ').toLowerCase().includes(termo));
   page=Math.min(page,Math.max(0,Math.ceil(rows.length/12)-1));
+  if(!rows.length)grid.append(e('p','Nenhum empreendimento encontrado.'));
   for(const i of rows.slice(page*12,page*12+12)){
    const card=e('article','','property');
    const src=i.capa_url;
-   if(src){
+   if(src&&mode==='galeria'){
     try{
      const u=new URL(src,location.origin);
      if(u.protocol==='https:'||u.origin===location.origin){
@@ -234,6 +246,26 @@ function catalogo(){
    card.append(e('p',price>0?
     price.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):
     'Preço a consultar'));
+   const details=e('details');
+   details.append(e('summary','Ver cadastro do imóvel'));
+   const fields=e('dl');
+   const areas=[...new Set([areaLabel(i.area_min),areaLabel(i.area_max)].filter(Boolean))];
+   const rooms=[...new Set((Array.isArray(i.dormitorios_opcoes)?i.dormitorios_opcoes:[])
+    .map(Number).filter(value=>Number.isInteger(value)&&value>0))].sort((a,b)=>a-b);
+   for(const [label,value] of [
+    ['Construtora',i.construtora],['Endereço',i.endereco],['Tipo',i.tipo],
+    ['Status',i.status],['Área',areas.join(' a ')],
+    ['Dormitórios',rooms.join(' e ')||(Number(i.quartos)>0?i.quartos:null)]
+   ]){
+    fields.append(e('dt',label),e('dd',value||'Não informado'));
+   }
+   details.append(fields,e('h4','Descrição do imóvel'),e('p',String(i.descricao??'').trim()||'Descrição ainda não cadastrada.'));
+   if(i.id){
+    const link=e('a','Abrir ficha pública');
+    link.href='/imovel.html?id='+encodeURIComponent(i.id);
+    details.append(link);
+   }
+   card.append(details);
    card.append(button('Criar campanha',()=>{
     open('marketing','Criar campanha');setProperty(i.id);
    }));
@@ -249,7 +281,7 @@ function catalogo(){
   pg.append(back,e('span',`${rows.length} imóveis · página ${page+1}`),next);
  }
  busca.oninput=()=>{page=0;draw()};
- p.append(busca,grid,pg);draw();
+ p.append(busca,view,grid,pg);draw();
 }
 
 function setProperty(id){
@@ -1646,7 +1678,7 @@ function render(){
  $('conteudo').replaceChildren();
  aviso();
  for(const t of areas[area][2].split('|')){
-  const b=button(t,()=>{tab=t;render()});
+  const b=button(rotuloTela(area,t),()=>{tab=t;render()});
   if(tab===t)b.className='active';
   $('submenus').append(b);
  }
@@ -2099,7 +2131,12 @@ function marcarMenu(k){
  if(k==='recentes'||fora.length===itens.length)fora.unshift([area,tab]);
  gravarMenu(k,k==='recentes'?fora.slice(0,5):fora);
 }
-function nomeMenu([a,t]){return areas[a][1]+' › '+t}
+function rotuloTela(a,t){
+ if(a==='imoveis'&&t==='Catálogo')return 'Cadastro de imóveis';
+ if((a==='leads'||a==='comercial')&&t==='Funil')return 'Funil de vendas (Kanban)';
+ return t;
+}
+function nomeMenu([a,t]){return areas[a][1]+' › '+rotuloTela(a,t)}
 
 function controlesMenuCedro(nav){
  const busca=$('buscaMenu'),side=$('sidebar');
@@ -2139,8 +2176,8 @@ function controlesMenuCedro(nav){
 }
 // V160: menu rápido do dia a dia (só telas que existem; cada cargo vê o que pode)
 function QUICK_DIA(){return [
- ['imoveis','Importar','Cadastrar imóveis'],['imoveis','Catálogo','Catálogo de imóveis'],
- ['leads','Funil','Funil de vendas'],['leads','Qualificação','Qualificar clientes'],['leads','Recuperação','Recuperar clientes parados'],
+ ['imoveis','Importar','Importar empreendimento'],
+ ['leads','Qualificação','Qualificar clientes'],['leads','Recuperação','Recuperar clientes parados'],
  ['ia','Conversas','Conversas (Iris e WhatsApp)'],['ia','WhatsApp','WhatsApp'],
  ['agenda','Visitas','Agenda de visitas'],['agenda','Compromissos','Compromissos'],
  ['negociacoes','Propostas','Propostas'],
@@ -2162,6 +2199,11 @@ function revMenu(){
  nav.replaceChildren();
  function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||(cedro?!menuFechados.has(key):active||prev.has(key));host.append(d);}}
  const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context))revLink(host,id,t,label);};
+ const atalhos=e('div');
+ add(atalhos,'imoveis','Catálogo',rotuloTela('imoveis','Catálogo'),'lista galeria imóveis empreendimentos');
+ const areaFunil=revPode('leads','Funil')?'leads':'comercial';
+ add(atalhos,areaFunil,'Funil',rotuloTela(areaFunil,'Funil'),'kanban comercial clientes negócios');
+ if(atalhos.children.length)nav.append(atalhos);
  if(cedro){
  const quick=QUICK_DIA();
  quick.push(['administracao','Sites públicos','Sites públicos'],[acessoMidia(),'Aprovações','Aprovar campanhas'],[acessoMidia(),'Tráfego pago','Anúncios pagos'],['equipes','Responsabilidade','Responsáveis por cliente'],['studio',FAB011_TAB,'Agenda de vídeos'],['executivo','Resumo','Painel geral']);
@@ -2185,7 +2227,7 @@ function revMenu(){
  },true);
  group(nav,'executivo','Relatórios Gerenciais',d=>{for(const t of revTabs('executivo').filter(t=>t!=='Resumo'))add(d,'executivo',t,t,'executivo relatórios gerenciais');},area==='executivo');
  for(const [title,items] of groups)group(nav,'g:'+title,title,d=>{
- for(const a of items){if(a[0]==='executivo'||a[0]==='saas'||!liberada(a[0]))continue;group(d,'a:'+a[0],a[1],h=>{for(const t of revTabs(a[0]))add(h,a[0],t,t,title+' '+a[1]);},area===a[0]);}
+ for(const a of items){if(a[0]==='executivo'||a[0]==='saas'||!liberada(a[0]))continue;group(d,'a:'+a[0],a[1],h=>{for(const t of revTabs(a[0]))add(h,a[0],t,rotuloTela(a[0],t),title+' '+a[1]);},area===a[0]);}
  },items.some(a=>a[0]===area));
  if(!nav.children.length)nav.append(e('p','Nenhum acesso autorizado encontrado.'));
  $('sidebar').scrollTop=q?0:scroll;
