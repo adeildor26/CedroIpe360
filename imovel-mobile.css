@@ -14,3 +14,54 @@ html,body{max-width:100%;overflow-x:hidden}
   .lead-dialog{width:100%;max-width:calc(100vw - 24px);padding:22px 18px}
   .ci36-hero,.ci40-gallery,.detail{max-width:100%}
 }
+
+/* Mantém a conversa rolável e o campo de resposta sempre à vista na ficha. */
+html body #ci360-iris.on{
+  display:flex!important;flex-direction:column;
+  top:auto!important;right:12px!important;bottom:12px!important;
+  width:min(680px,calc(100vw - 24px))!important;
+  height:min(880px,calc(100dvh - 24px))!important;
+  max-height:calc(100dvh - 24px)!important;
+  overflow:hidden!important;--i:16px!important;
+}
+html body #ci360-iris.on :is(header,.chips,.wa,form,.lgpd,.iris-pedido-ficha){flex-shrink:0}
+html body #ci360-iris.on .msgs{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain}
+html body #ci360-iris.on .msgs .m{max-width:94%;overflow-wrap:anywhere;white-space:pre-line;font-size:16px;line-height:1.55}
+html body #ci360-iris.on .msgs .m.ia{text-align:justify;text-align-last:left;hyphens:auto}
+html body #ci360-iris.on .msgs .m.ia strong{font-weight:750}
+html body #ci360-iris.on .msgs :is(img,video){max-width:100%;height:auto;object-fit:contain}
+html body #ci360-iris.on .chips{
+  display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding:5px 10px;
+}
+html body #ci360-iris.on .chips [hidden]{display:none!important}
+html body #ci360-iris.on .chips button{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:13px;padding:5px 9px}
+html body #ci360-iris.on :is(.msgs,.msgs .m,.iris-register,.iris-pedido-ficha){box-sizing:border-box;min-width:0}
+html body #ci360-iris.on :is(.msgs button,.iris-register button){max-width:100%;white-space:normal;overflow-wrap:anywhere}
+html body #ci360-iris.on .iris-pedido-ficha{padding:4px 10px}
+html body #ci360-iris.on .iris-pedido-ficha[open]{max-height:36dvh;overflow:auto;overscroll-behavior:contain}
+html body #ci360-iris.on .iris-pedido-ficha :is(summary,button){
+  display:block;padding:7px 10px;border:1px solid currentColor;border-radius:8px;
+  color:#7a1f3d;font-size:14px;font-weight:650;text-align:center;cursor:pointer;
+}
+html body #ci360-iris.on .iris-pedido-ficha button{width:100%;background:#fff}
+html body #ci360-iris.on .iris-previa-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+html body #ci360-iris.on .iris-previa-fotos:empty{display:none}
+html body #ci360-iris.on .iris-previa-fotos img{width:100%;height:56px;object-fit:cover;border-radius:5px}
+html body #ci360-iris.on .iris-pedido-ficha p{margin:5px 0;font-size:13px;line-height:1.4}
+html body #ci360-iris.on .iris-pedido-ficha blockquote{margin:5px 0;padding:6px 8px;max-height:92px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px;line-height:1.4;background:#faf4f6}
+html body #ci360-iris.on .iris-pedido-ficha blockquote > *{display:block}
+html[data-iris-autoriza-parcelas]:not([data-iris-parcelas="liberadas"]) dialog.ci-simulator :is(.iris-tabs,.ci-calc-res,.ci-calc-tab){display:none!important}
+html body #ci360-iris.on .wa{display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding:4px 10px}
+html body #ci360-iris.on .wa :is(a,button){flex:1 1 140px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+html body #ci360-iris.on form input{min-width:0;flex:1;font-size:16px!important}
+@media (max-width:600px){
+  html body #ci360-iris.on{
+    top:8px!important;right:8px!important;bottom:auto!important;
+    width:calc(100vw - 16px)!important;height:calc(100dvh - 16px)!important;
+    max-height:calc(100dvh - 16px)!important;
+  }
+}
+@media (max-height:560px){
+  html body #ci360-iris.on{overflow:auto!important}
+  html body #ci360-iris.on .msgs{flex:1 0 160px}
+}

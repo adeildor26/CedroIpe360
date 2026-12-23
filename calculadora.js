@@ -64,8 +64,12 @@
     let sistema = 'SAC';
     const v = n => box.querySelector(`[name=${n}]`).value;
     function atualizar() {
-      const p = { valor: num(v('valor')), entrada: num(v('entrada')), fgts: num(v('fgts')), subsidio: num(v('subsidio')), anos: Math.min(35, Math.max(1, num(v('anos')) || 30)), taxaAno: num(v('taxa')) || 0, sistema };
       const res = box.querySelector('.ci-calc-res'), tab = box.querySelector('.ci-calc-tab');
+      const { irisAutorizaParcelas, irisParcelas } = document.documentElement.dataset;
+      if (irisAutorizaParcelas && irisParcelas !== 'liberadas') {
+        res.replaceChildren(); tab.replaceChildren(); return;
+      }
+      const p = { valor: num(v('valor')), entrada: num(v('entrada')), fgts: num(v('fgts')), subsidio: num(v('subsidio')), anos: Math.min(35, Math.max(1, num(v('anos')) || 30)), taxaAno: num(v('taxa')) || 0, sistema };
       if (!p.valor) { res.innerHTML = '<div style="grid-column:1/-1"><small>Informe o valor do imóvel para ver a simulação.</small></div>'; tab.innerHTML = ''; return; }
       const r = calcular(p);
       res.innerHTML = `<div><small>Valor financiado</small><strong>${brl(r.pv)}</strong></div>
@@ -78,6 +82,7 @@
       tab.innerHTML = `<table><thead><tr><th>Ano</th><th>Parcela (R$)</th><th>Juros (R$)</th><th>Amortização (R$)</th><th>Saldo (R$)</th></tr></thead><tbody>${anosLinhas.map(l => `<tr><td>${l.a}º</td><td>${n0(l.parcela)}</td><td>${n0(l.j)}</td><td>${n0(l.amort)}</td><td>${n0(l.saldo)}</td></tr>`).join('')}</tbody></table>`;
     }
     box.addEventListener('input', atualizar);
+    window.addEventListener('cedro:iris-autorizada', atualizar);
     box.querySelectorAll('[data-sis]').forEach(b => b.addEventListener('click', () => {
       sistema = b.dataset.sis; box.querySelectorAll('[data-sis]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); atualizar();
     }));
