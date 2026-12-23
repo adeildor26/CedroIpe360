@@ -1,0 +1,20 @@
+/* Os contatos do cabeçalho usam o mesmo verde em todas as marcas. */
+html body > header .head-contacts {
+  background-color: hsl(151 43% 93%) !important;
+  border-color: hsl(151 36% 78%) !important;
+}
+
+html body > header :is(#navZap, #navZapTecnico, .head-contacts .head-phone) {
+  background: hsl(158 79% 23%) !important;
+  border-color: hsl(158 79% 23%) !important;
+  color: white !important;
+}
+
+html body > header :is(#navZap, #navZapTecnico, .head-contacts .head-phone):hover {
+  background: hsl(158 78% 18%) !important;
+}
+
+html body > header :is(#navZap, #navZapTecnico, .head-contacts .head-phone):focus-visible {
+  outline: 2px solid hsl(153 58% 43%);
+  outline-offset: 3px;
+}
