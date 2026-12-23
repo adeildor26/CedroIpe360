@@ -29,6 +29,8 @@ html body #ci360-iris.on .msgs{flex:1 1 0;min-height:0;overflow:auto;overscroll-
 html body #ci360-iris.on .msgs .m{max-width:94%;overflow-wrap:anywhere;white-space:pre-line;font-size:16px;line-height:1.55}
 html body #ci360-iris.on .msgs .m.ia{text-align:justify;text-align-last:left;hyphens:auto}
 html body #ci360-iris.on .msgs .m.ia strong{font-weight:750}
+html body #ci360-iris.on .iris-opcao-imovel{margin:6px 0;text-align:left}
+html body #ci360-iris.on .iris-opcao-imovel button{margin-top:6px!important}
 html body #ci360-iris.on .msgs :is(img,video){max-width:100%;height:auto;object-fit:contain}
 html body #ci360-iris.on .chips{
   display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding:5px 10px;
