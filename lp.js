@@ -7,6 +7,24 @@
   var q = new URLSearchParams(location.search);
   var ID = q.get('id') || '';
   if (!ID) return;
+  var raiz = document.documentElement;
+  raiz.dataset.irisAutorizaParcelas = 'sim';
+  var lojaIris = () => document.querySelector('script[data-empresa][src*="ci360-site-chat"]')?.dataset.empresa;
+  function liberarParcelas(empresa) {
+    if (!empresa || empresa !== lojaIris()) return;
+    raiz.dataset.irisParcelas = 'liberadas';
+    try { sessionStorage.setItem('ci360_iris_parcelas_' + empresa, '1'); } catch (_) {}
+    window.dispatchEvent(new Event('cedro:iris-autorizada'));
+  }
+  function recuperarAutorizacao() {
+    var empresa = lojaIris();
+    if (!empresa || raiz.dataset.irisParcelas === 'liberadas') return;
+    try {
+      var confirmacaoIris = sessionStorage.getItem('iris-full-' + empresa);
+      var sessaoIris = localStorage.getItem('ci360_iris_sessao_' + empresa) || localStorage.getItem('ci360_iris_sessao');
+      if (sessionStorage.getItem('ci360_iris_parcelas_' + empresa) === '1' || (confirmacaoIris && confirmacaoIris === sessaoIris)) liberarParcelas(empresa);
+    } catch (_) {}
+  }
 
   // 1) Não sair para o catálogo nem para outros imóveis
   if (modoLanding) document.addEventListener('click', function (e) {
@@ -52,7 +70,7 @@
     if (!cadastros.has(chave)) {
       var envio = f0.call(this, url, opt).then(async function (resposta) {
         var resultado = resposta.ok ? await resposta.clone().json().catch(() => null) : null;
-        if (!resultado?.ok) cadastros.delete(chave);
+        if (resultado?.ok) liberarParcelas(b.empresa); else cadastros.delete(chave);
         return resposta;
       }, function (erro) {
         cadastros.delete(chave);
@@ -101,16 +119,9 @@
     var chips = document.querySelector('#ci360-iris .chips');
     var titulo = document.querySelector('#detalhe h1')?.textContent.trim();
     var script = document.querySelector('script[data-whatsapp][src*="ci360-site-chat"]');
-    var numero = script?.dataset.whatsapp.replace(/\D/g, '');
-    if (!ID || !chips || !titulo || !numero) return false;
+    if (!ID || !chips || !titulo || !script) return false;
     if (document.querySelector('#ci360-iris [data-pedido-ficha]')) return true;
 
-    var ficha = new URL('/imovel', location.origin);
-    ficha.searchParams.set('id', ID);
-    ficha.searchParams.set('lp', '1');
-    for (var chaveEmpresa of ['empresa', 'vitrine']) {
-      if (q.has(chaveEmpresa)) ficha.searchParams.set(chaveEmpresa, q.get(chaveEmpresa));
-    }
     var item = (window.cedroImoveis || []).find(imovel => String(imovel.id) === ID);
     if (!item) return false;
     var bairroCidade = [item.bairro, item.cidade].filter(Boolean).join(', ');
@@ -122,34 +133,48 @@
       preco > 0 ? 'A partir de ' + preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '',
       preco > 0 ? 'Valor e disponibilidade sujeitos à confirmação.' : ''];
     linhas = linhas.filter(Boolean);
-    var textoResumo = linhas.join('\n');
-    var pedido = textoResumo + '\n\nFicha com fotos e plantas: ' + ficha.href;
     var grupo = document.createElement('details');
     grupo.dataset.pedidoFicha = '';
     grupo.className = 'iris-pedido-ficha';
     var resumo = document.createElement('summary');
-    resumo.textContent = 'Resumo do imóvel no WhatsApp';
+    resumo.textContent = 'Prévia do resumo do imóvel';
     var instrucao = document.createElement('p');
-    instrucao.textContent = 'O WhatsApp da Iris abre com este resumo e o link da ficha. Você decide se quer enviar.';
+    instrucao.textContent = 'Veja os dados do imóvel. Para liberar as parcelas, cadastre seu nome e WhatsApp e confirme a autorização.';
     var mensagem = document.createElement('blockquote');
     for (var linha of linhas) {
       var parte = document.createElement(/^(Área:|A partir de )/.test(linha) ? 'strong' : 'span');
       parte.textContent = linha;
       mensagem.append(parte);
     }
-    var link = document.createElement('a');
-    link.textContent = 'Abrir no WhatsApp';
-    link.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(pedido);
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    var abriu = false;
-    link.addEventListener('click', function (evento) {
-      if (abriu) { evento.preventDefault(); return; }
-      abriu = true;
-      link.setAttribute('aria-disabled', 'true');
-      link.textContent = 'Envie a mensagem no WhatsApp';
+    var fotos = document.createElement('div');
+    fotos.className = 'iris-previa-fotos';
+    for (var src of (item.imagens || []).slice(0, 3)) {
+      var fotoUrl;
+      try { fotoUrl = new URL(src, location.origin); } catch (_) { continue; }
+      if (fotoUrl.protocol !== 'https:' && fotoUrl.origin !== location.origin) continue;
+      var foto = document.createElement('img');
+      foto.src = fotoUrl.href;
+      foto.alt = 'Foto de ' + titulo;
+      foto.loading = 'lazy';
+      fotos.append(foto);
+    }
+    var continuar = document.createElement('button');
+    continuar.type = 'button';
+    var atualizarBotao = function () {
+      var autorizado = raiz.dataset.irisParcelas === 'liberadas';
+      continuar.textContent = autorizado ? 'Ver simulação de parcelas' : 'Cadastrar e autorizar';
+      if (autorizado) instrucao.textContent = 'Autorização registrada. A simulação de parcelas está disponível.';
+    };
+    atualizarBotao();
+    window.addEventListener('cedro:iris-autorizada', atualizarBotao);
+    continuar.addEventListener('click', function () {
+      var simular = document.querySelector('#detalhe [data-sim]');
+      if (!simular) return;
+      simular.click();
+      var aceite = document.querySelector('dialog.ci-simulator .iris-register input[type="checkbox"]');
+      if (aceite) aceite.parentElement.replaceChildren(aceite, ' Autorizo o registro do meu nome e WhatsApp no CRM e o contato neste número para receber o resumo e a simulação deste imóvel.');
     });
-    grupo.append(resumo, instrucao, mensagem, link);
+    grupo.append(resumo, instrucao, fotos, mensagem, continuar);
     chips.after(grupo);
     return true;
   }
@@ -171,6 +196,7 @@
   var inicioAutomatico = Date.now() + (window.innerWidth < 700 ? 6000 : 3500);
   function esperar() {
     tentativas++;
+    recuperarAutorizacao();
     var pedidoPronto = adicionarPedidoWhatsApp();
     var formatacaoPronta = formatarRespostas();
     var irisPronta = !modoLanding || (Date.now() >= inicioAutomatico && abrirIris() !== false);
