@@ -18,10 +18,10 @@ html,body{max-width:100%;overflow-x:hidden}
 /* Mantém a conversa rolável e o campo de resposta sempre à vista na ficha. */
 html body #ci360-iris.on{
   display:flex!important;flex-direction:column;
-  top:auto!important;right:16px!important;bottom:16px!important;
-  width:min(520px,calc(100vw - 32px))!important;
-  height:min(740px,calc(100dvh - 32px))!important;
-  max-height:calc(100dvh - 32px)!important;
+  top:auto!important;right:12px!important;bottom:12px!important;
+  width:min(680px,calc(100vw - 24px))!important;
+  height:min(880px,calc(100dvh - 24px))!important;
+  max-height:calc(100dvh - 24px)!important;
   overflow:hidden!important;--i:16px!important;
 }
 html body #ci360-iris.on :is(header,.chips,.wa,form,.lgpd,.iris-pedido-ficha){flex-shrink:0}
