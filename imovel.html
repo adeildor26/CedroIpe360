@@ -173,6 +173,17 @@ function mostrarOpcaoImovel(lista,i,distrito){
  node(card,'div',[i.bairro,i.cidade].filter(Boolean).join(', ')+(distrito?' · Distrito de '+distrito:''));
  const areas=[...new Set([i.area_min,i.area_max].map(Number).filter(v=>Number.isFinite(v)&&v>0))].sort((a,b)=>a-b);
  if(areas.length)node(card,'div','Área: '+areas.map(v=>v.toLocaleString('pt-BR')).join(' a ')+' m²');
+ for(const [label,opcoes,valor,minimo] of [
+  ['Dormitórios',i.dormitorios_opcoes,i.quartos,1],['Vagas',i.vagas_opcoes,i.vagas,0]
+ ]){
+  const valores=Array.isArray(opcoes)&&opcoes.length?opcoes:[valor];
+  const numeros=[...new Set(valores.filter(v=>v!=null&&String(v).trim()!=='').map(Number).filter(v=>Number.isInteger(v)&&v>=minimo))].sort((a,b)=>a-b);
+  if(numeros.length)node(card,'div',label+': '+numeros.join(' e '));
+ }
+ const perfil=[i.tipo,i.status].filter(Boolean).join(' · ');
+ if(perfil)node(card,'div',perfil);
+ const diferenciais=(Array.isArray(i.caracteristicas)?i.caracteristicas:[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,3);
+ if(diferenciais.length)node(card,'div','Diferenciais: '+diferenciais.join(', '));
  const preco=Number(i.preco);
  node(card,'div',Number.isFinite(preco)&&preco>0?'A partir de '+preco.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' · sujeito à confirmação.':'Valor a confirmar com o corretor.');
  const numero=String(window.CONFIG?.whatsappAdeildo||window.CONFIG?.whatsapp||'').replace(/\D/g,'');
