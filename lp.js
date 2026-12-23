@@ -111,16 +111,32 @@
     for (var chaveEmpresa of ['empresa', 'vitrine']) {
       if (q.has(chaveEmpresa)) ficha.searchParams.set(chaveEmpresa, q.get(chaveEmpresa));
     }
-    var pedido = 'Olá, Iris! Quero saber mais sobre o ' + titulo + '. Pode me passar as fotos, plantas e opções de financiamento?\n\n' + ficha.href;
+    var item = (window.cedroImoveis || []).find(imovel => String(imovel.id) === ID);
+    if (!item) return false;
+    var bairroCidade = [item.bairro, item.cidade].filter(Boolean).join(', ');
+    var areas = [...new Set([item.area_min, item.area_max].map(Number).filter(valor => valor > 0))];
+    var area = areas.map(valor => valor.toLocaleString('pt-BR')).join(' a ');
+    var preco = Number(item.preco);
+    var linhas = [titulo, bairroCidade,
+      area ? 'Área: ' + area + ' m²' : '',
+      preco > 0 ? 'A partir de ' + preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '',
+      preco > 0 ? 'Valor e disponibilidade sujeitos à confirmação.' : ''];
+    linhas = linhas.filter(Boolean);
+    var textoResumo = linhas.join('\n');
+    var pedido = textoResumo + '\n\nFicha com fotos e plantas: ' + ficha.href;
     var grupo = document.createElement('details');
     grupo.dataset.pedidoFicha = '';
     grupo.className = 'iris-pedido-ficha';
     var resumo = document.createElement('summary');
     resumo.textContent = 'Resumo do imóvel no WhatsApp';
     var instrucao = document.createElement('p');
-    instrucao.textContent = 'Confira a mensagem abaixo. Ela só será enviada quando você tocar em Enviar no WhatsApp.';
+    instrucao.textContent = 'O WhatsApp da Iris abre com este resumo e o link da ficha. Você decide se quer enviar.';
     var mensagem = document.createElement('blockquote');
-    mensagem.textContent = pedido;
+    for (var linha of linhas) {
+      var parte = document.createElement(/^(Área:|A partir de )/.test(linha) ? 'strong' : 'span');
+      parte.textContent = linha;
+      mensagem.append(parte);
+    }
     var link = document.createElement('a');
     link.textContent = 'Abrir no WhatsApp';
     link.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(pedido);
@@ -131,7 +147,7 @@
       if (abriu) { evento.preventDefault(); return; }
       abriu = true;
       link.setAttribute('aria-disabled', 'true');
-      link.textContent = 'WhatsApp aberto';
+      link.textContent = 'Envie a mensagem no WhatsApp';
     });
     grupo.append(resumo, instrucao, mensagem, link);
     chips.after(grupo);

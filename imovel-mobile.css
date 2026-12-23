@@ -44,6 +44,7 @@ html body #ci360-iris.on .iris-pedido-ficha :is(summary,a){
 }
 html body #ci360-iris.on .iris-pedido-ficha p{margin:5px 0;font-size:13px;line-height:1.4}
 html body #ci360-iris.on .iris-pedido-ficha blockquote{margin:5px 0;padding:6px 8px;max-height:92px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px;line-height:1.4;background:#faf4f6}
+html body #ci360-iris.on .iris-pedido-ficha blockquote > *{display:block}
 html body #ci360-iris.on .iris-pedido-ficha a[aria-disabled=true]{opacity:.7;cursor:default}
 html body #ci360-iris.on .wa{display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding:4px 10px}
 html body #ci360-iris.on .wa :is(a,button){flex:1 1 140px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
