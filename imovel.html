@@ -97,7 +97,7 @@ if(header&&contact){
 }
 const q=s=>box.querySelector(s), log=q('.msgs'), form=q('form'), field=q('input'), chips=q('.chips'), sim=chips.lastElementChild;
 const list=()=>window.cedroImoveis||[], norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-let chosen,asking=false,region='',started=false;
+let chosen,asking=false,region='',started=false,aguardandoPreferencia=false;
 function node(parent,tag,text){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 function say(text,who='ia'){const e=node(log,'div',text);e.className='m '+who;log.scrollTop=log.scrollHeight;return e}
 function action(parent,label,fn){const b=node(parent,'button',label);b.type='button';b.dataset.irisSkip='1';b.style.cssText='font:inherit;font-size:.88em;border:1px solid #7a1f3d;border-radius:.8em;padding:.45em .6em;margin:.15em;background:white;color:#711838;cursor:pointer;white-space:normal;text-align:left';b.onclick=fn;return b}
@@ -113,13 +113,34 @@ function ask(first=false){
  log.scrollTop=log.scrollHeight
 }
 function choose(i){chosen=i;region=i.bairro||i.cidade||region;mode(false);say(i.titulo+' · '+[i.bairro,i.cidade].filter(Boolean).join(', ')+'. Quer saber mais ou comparar três cenários de financiamento aqui mesmo? No simulador, você pode informar a entrada, o FGTS e a renda familiar.')}
-function oferecerAlternativas(){
+function preferenciaAlternativa(texto){
+ if(/\b(garagem|vagas?)\b/.test(texto))return 'garagem';
+ if(/\b(lazer|piscina|academia|playground)\b/.test(texto))return 'lazer';
+ if(/\b(barat[oa]s?|economi\w*|preco menor|mais em conta)\b/.test(texto))return 'preco';
+ return null;
+}
+function perguntarPreferencia(){
+ if(aguardandoPreferencia)return;
+ aguardandoPreferencia=true;
+ say('Antes de sugerir outro imóvel, o que é mais importante para você: garagem, área de lazer ou preço mais baixo?');
+ const escolha=node(log,'div','');escolha.style.flex='none';
+ for(const [criterio,rotulo] of [['garagem','Com garagem'],['lazer','Com lazer'],['preco','Mais barato']]){
+  action(escolha,rotulo,()=>{if(aguardandoPreferencia){say(rotulo,'eu');oferecerAlternativas(criterio)}});
+ }
+}
+function oferecerAlternativas(criterio){
+ aguardandoPreferencia=false;
  const atual=chosen;
  const cidade=norm(atual.cidade),bairro=norm(atual.bairro);
+ const atende=i=>{
+  if(criterio==='garagem')return [i.vagas,...(Array.isArray(i.vagas_opcoes)?i.vagas_opcoes:[])].some(v=>Number(v)>0);
+  if(criterio==='lazer')return /\b(piscina|academia|playground|quadra|salao de festas|churrasqueira)\b/.test(norm([i.descricao,...(Array.isArray(i.caracteristicas)?i.caracteristicas:[])].join(' ')));
+  return Number(i.preco)>0&&Number(i.preco)<Number(atual.preco);
+ };
  const opcoes=list().filter(i=>String(i.id)!==String(atual.id)&&i.titulo&&(
   (cidade&&norm(i.cidade)===cidade)||(bairro&&norm(i.bairro)===bairro)
- )).sort((a,b)=>Number(norm(b.bairro)===bairro)-Number(norm(a.bairro)===bairro)).slice(0,3);
- if(!opcoes.length){say('Não encontrei outra opção próxima no catálogo desta imobiliária. Posso continuar com os detalhes do '+atual.titulo+'.');return}
+ )&&atende(i)).sort((a,b)=>Number(norm(b.bairro)===bairro)-Number(norm(a.bairro)===bairro)).slice(0,3);
+ if(!opcoes.length){say('Não encontrei uma opção próxima com esse critério confirmado no catálogo. Quer tentar outro critério?');perguntarPreferencia();return}
  say('Além de '+atual.titulo+', encontrei estas opções no catálogo desta imobiliária:');
  const itens=node(log,'ul','');itens.style.flex='none';
  opcoes.forEach(i=>node(itens,'li',[i.titulo,i.bairro||i.cidade].filter(Boolean).join(' · ')));
@@ -238,8 +259,13 @@ chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b==
 form.addEventListener('submit',e=>{
  const text=field.value.trim();if(!text)return;
  const pedido=norm(text);
+ if(LP&&chosen&&aguardandoPreferencia){
+  const criterio=preferenciaAlternativa(pedido);
+  if(criterio&&!/^nao\b/.test(pedido)){e.preventDefault();e.stopImmediatePropagation();field.value='';say(text,'eu');oferecerAlternativas(criterio);return}
+  aguardandoPreferencia=false;
+ }
  if(LP&&chosen&&/\b(outras? opcoes?|outros? imoveis|outros? apartamentos?|outros? empreendimentos?|alternativas?)\b/.test(pedido)&&!/^nao\b/.test(pedido)){
-  e.preventDefault();e.stopImmediatePropagation();field.value='';say(text,'eu');oferecerAlternativas();return;
+  e.preventDefault();e.stopImmediatePropagation();field.value='';say(text,'eu');perguntarPreferencia();return;
  }
  if(!(typeof LP!=='undefined'&&LP)&&!(chosen&&norm(text).includes(norm(chosen.titulo)))&&/\b(itaquera?|zona leste)\b/.test(norm(text))&&!asking){ /* V142 */mode(true);chosen=null;region=''}
  if(asking||/simul|financiar|calcular parcela/i.test(text)){e.preventDefault();e.stopImmediatePropagation();field.value='';if(asking){find(text);if(chosen&&/simul|financiar|calcular parcela/i.test(text))simulate()}else simulate();return}
