@@ -34,19 +34,69 @@
   }
   // O cadastro feito pela Iris leva a marca da campanha (a conversa já leva o endereço completo da página)
   var f0 = window.fetch;
-  if (modoLanding) window.fetch = function (url, opt) {
+  var cadastros = new Map();
+  window.fetch = function (url, opt) {
+    var b;
     try {
-      if (String(url).indexOf('ci360-site-chat') >= 0 && opt && typeof opt.body === 'string') {
-        var b = JSON.parse(opt.body);
-        if (b && b.acao === 'contato_iris') { b.interesse = (tag() + ' ' + (b.interesse || '')).slice(0, 180); opt = Object.assign({}, opt, { body: JSON.stringify(b) }); }
-      }
+      if (/\/functions\/v1\/ci360-site-chat(?:[?#]|$)/.test(String(url)) && typeof opt?.body === 'string') b = JSON.parse(opt.body);
     } catch (_) {}
-    return f0.apply(this, [url, opt]);
+    if (b?.acao !== 'contato_iris') return f0.apply(this, arguments);
+
+    if (modoLanding && !String(b.interesse || '').startsWith('[camp lp=1 ')) {
+      b.interesse = (tag() + ' ' + (b.interesse || '')).slice(0, 180);
+      opt = Object.assign({}, opt, { body: JSON.stringify(b) });
+    }
+    var telefone = String(b.telefone || '').replace(/\D/g, '');
+    if (!b.empresa || !b.sessao || !telefone || b.autorizo !== true) return f0.call(this, url, opt);
+    var chave = JSON.stringify([b.empresa, b.sessao, telefone, b.nome, ID]);
+    if (!cadastros.has(chave)) {
+      var envio = f0.call(this, url, opt).then(async function (resposta) {
+        var resultado = resposta.ok ? await resposta.clone().json().catch(() => null) : null;
+        if (!resultado?.ok) cadastros.delete(chave);
+        return resposta;
+      }, function (erro) {
+        cadastros.delete(chave);
+        throw erro;
+      });
+      cadastros.set(chave, envio);
+    }
+    return cadastros.get(chave).then(resposta => resposta.clone());
   };
 
   // 3) A Iris abre sozinha falando deste imóvel (uma vez por visita)
   var chave = 'ci360_lp_iris_' + ID;
   function jaAbriu() { try { return sessionStorage.getItem(chave) === '1'; } catch (_) { return false; } }
+  function formatarRespostas() {
+    var conversa = document.querySelector('#ci360-iris .msgs');
+    if (!conversa) return false;
+    if (conversa.dataset.formatacaoNumerica) return true;
+    conversa.dataset.formatacaoNumerica = 'ativa';
+    var numeros = /(?:R\$\s*)?\d+(?:[.,]\d+)*(?:\s?(?:m²|%))?/g;
+    function atualizar() {
+      for (var mensagem of conversa.querySelectorAll('.m.ia')) {
+        var walker = document.createTreeWalker(mensagem, NodeFilter.SHOW_TEXT);
+        var textos = [];
+        for (var no = walker.nextNode(); no; no = walker.nextNode()) {
+          if (!no.parentElement.closest('strong,b,a,button,label,code,pre') && /\d/.test(no.data)) textos.push(no);
+        }
+        for (var texto of textos) {
+          var parte = document.createDocumentFragment(), fim = 0;
+          for (var valor of texto.data.matchAll(numeros)) {
+            parte.append(texto.data.slice(fim, valor.index));
+            var destaque = document.createElement('strong');
+            destaque.textContent = valor[0];
+            parte.append(destaque);
+            fim = valor.index + valor[0].length;
+          }
+          parte.append(texto.data.slice(fim));
+          texto.replaceWith(parte);
+        }
+      }
+    }
+    atualizar();
+    new MutationObserver(atualizar).observe(conversa, { childList: true, subtree: true, characterData: true });
+    return true;
+  }
   function adicionarPedidoWhatsApp() {
     var chips = document.querySelector('#ci360-iris .chips');
     var titulo = document.querySelector('#detalhe h1')?.textContent.trim();
@@ -93,8 +143,9 @@
   function esperar() {
     tentativas++;
     var pedidoPronto = adicionarPedidoWhatsApp();
+    var formatacaoPronta = formatarRespostas();
     var irisPronta = !modoLanding || (Date.now() >= inicioAutomatico && abrirIris() !== false);
-    if ((pedidoPronto && irisPronta) || tentativas > 40) return;
+    if ((pedidoPronto && formatacaoPronta && irisPronta) || tentativas > 40) return;
     setTimeout(esperar, 500);
   }
   esperar();

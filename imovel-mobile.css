@@ -27,17 +27,23 @@ html body #ci360-iris.on{
 html body #ci360-iris.on :is(header,.chips,.wa,form,.lgpd,.iris-pedido-ficha){flex-shrink:0}
 html body #ci360-iris.on .msgs{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain}
 html body #ci360-iris.on .msgs .m{max-width:94%;overflow-wrap:anywhere;white-space:pre-line;font-size:16px;line-height:1.55}
+html body #ci360-iris.on .msgs .m.ia{text-align:justify;text-align-last:left;hyphens:auto}
+html body #ci360-iris.on .msgs .m.ia strong{font-weight:750}
+html body #ci360-iris.on .msgs :is(img,video){max-width:100%;height:auto;object-fit:contain}
 html body #ci360-iris.on .chips{
-  display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:5px 10px;
+  display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding:5px 10px;
 }
 html body #ci360-iris.on .chips [hidden]{display:none!important}
-html body #ci360-iris.on .chips button{flex:none;white-space:nowrap;font-size:13px;padding:5px 9px}
+html body #ci360-iris.on .chips button{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:13px;padding:5px 9px}
+html body #ci360-iris.on :is(.msgs,.msgs .m,.iris-register,.iris-pedido-ficha){box-sizing:border-box;min-width:0}
+html body #ci360-iris.on :is(.msgs button,.iris-register button){max-width:100%;white-space:normal;overflow-wrap:anywhere}
 html body #ci360-iris.on .iris-pedido-ficha{padding:4px 10px}
 html body #ci360-iris.on .iris-pedido-ficha a{
   display:block;padding:7px 10px;border:1px solid currentColor;border-radius:8px;
   color:#7a1f3d;font-size:14px;font-weight:650;text-align:center;
 }
-html body #ci360-iris.on .wa{padding:4px 10px}
+html body #ci360-iris.on .wa{display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding:4px 10px}
+html body #ci360-iris.on .wa :is(a,button){flex:1 1 140px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 html body #ci360-iris.on form input{min-width:0;flex:1;font-size:16px!important}
 @media (max-width:600px){
   html body #ci360-iris.on{
@@ -45,4 +51,8 @@ html body #ci360-iris.on form input{min-width:0;flex:1;font-size:16px!important}
     width:calc(100vw - 16px)!important;height:calc(100dvh - 16px)!important;
     max-height:calc(100dvh - 16px)!important;
   }
+}
+@media (max-height:560px){
+  html body #ci360-iris.on{overflow:auto!important}
+  html body #ci360-iris.on .msgs{flex:1 0 160px}
 }
