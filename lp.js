@@ -3,12 +3,13 @@
    - A Iris abre sozinha falando deste imóvel.
    - A origem do anúncio (utm, fbclid, gclid) vai junto com o cadastro feito na Iris, para o CRM. */
 (function () {
-  if (!document.documentElement.classList.contains('ci-lp')) return;
+  var modoLanding = document.documentElement.classList.contains('ci-lp');
   var q = new URLSearchParams(location.search);
   var ID = q.get('id') || '';
+  if (!ID) return;
 
   // 1) Não sair para o catálogo nem para outros imóveis
-  document.addEventListener('click', function (e) {
+  if (modoLanding) document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest && e.target.closest('a[href]');
     if (!a) return;
     var href = a.getAttribute('href') || '';
@@ -33,7 +34,7 @@
   }
   // O cadastro feito pela Iris leva a marca da campanha (a conversa já leva o endereço completo da página)
   var f0 = window.fetch;
-  window.fetch = function (url, opt) {
+  if (modoLanding) window.fetch = function (url, opt) {
     try {
       if (String(url).indexOf('ci360-site-chat') >= 0 && opt && typeof opt.body === 'string') {
         var b = JSON.parse(opt.body);
@@ -57,6 +58,9 @@
     var ficha = new URL('/imovel', location.origin);
     ficha.searchParams.set('id', ID);
     ficha.searchParams.set('lp', '1');
+    for (var chaveEmpresa of ['empresa', 'vitrine']) {
+      if (q.has(chaveEmpresa)) ficha.searchParams.set(chaveEmpresa, q.get(chaveEmpresa));
+    }
     var pedido = 'Olá, Iris! Gostaria de receber as fotos, plantas e informações de ' + titulo + '. Também quero saber como simular o financiamento. Ficha: ' + ficha.href;
     var link = document.createElement('a');
     link.dataset.pedidoFicha = '';
@@ -65,7 +69,7 @@
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     var grupo = document.createElement('div');
-    grupo.className = chips.className;
+    grupo.className = 'iris-pedido-ficha';
     grupo.append(link);
     chips.after(grupo);
     return true;
@@ -85,12 +89,13 @@
     return true;
   }
   var tentativas = 0;
+  var inicioAutomatico = Date.now() + (window.innerWidth < 700 ? 6000 : 3500);
   function esperar() {
     tentativas++;
     var pedidoPronto = adicionarPedidoWhatsApp();
-    var irisPronta = abrirIris() !== false;
+    var irisPronta = !modoLanding || (Date.now() >= inicioAutomatico && abrirIris() !== false);
     if ((pedidoPronto && irisPronta) || tentativas > 40) return;
     setTimeout(esperar, 500);
   }
-  window.addEventListener('load', function () { setTimeout(esperar, window.innerWidth < 700 ? 6000 : 3500); });
+  esperar();
 })();
