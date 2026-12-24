@@ -6,8 +6,8 @@ d.innerHTML=`<button class="ci-close" type="button" aria-label="Fechar">×</butt
 <p class="ci-intro">Responda algumas perguntas. Nossa equipe analisará as informações e retornará com uma estimativa inicial. A proposta completa é preparada no atendimento humano.</p>
 <form>
 <label>Renda familiar mensal<select name="renda" required><option value="">Selecione</option><option>Até R$ 2.000</option><option>R$ 2.001 a R$ 3.000</option><option>R$ 3.001 a R$ 5.000</option><option>R$ 5.001 a R$ 8.000</option><option>Acima de R$ 8.000</option></select></label>
-<label>Entrada disponível<select name="entrada" required><option value="">Selecione</option><option>Até R$ 10 mil</option><option>R$ 10 mil a R$ 25 mil</option><option>R$ 25 mil a R$ 50 mil</option><option>Acima de R$ 50 mil</option><option>Ainda não tenho entrada</option></select></label>
-<label>Possui FGTS?<select name="fgts" required><option value="">Selecione</option><option>Sim</option><option>Não</option><option>Preciso consultar</option></select></label>
+<label>Entrada disponível (sem FGTS)<input name="entrada" type="number" min="0" step="0.01" required placeholder="Informe o valor exato"></label>
+<label>Saldo disponível do FGTS<input name="fgts" type="number" min="0" step="0.01" required placeholder="Informe o valor ou 0"></label>
 <label>Situação profissional<select name="trabalho" required><option value="">Selecione</option><option>CLT</option><option>Autônomo</option><option>Empresário</option><option>Aposentado</option><option>Outra</option></select></label>
 <label>Quando pretende comprar?<select name="prazo" required><option value="">Selecione</option><option>Imediatamente</option><option>Em até 30 dias</option><option>Em até 3 meses</option><option>Estou pesquisando</option></select></label>
 <div class="ci-actions"><button type="submit">Continuar com atendimento humano</button></div>
