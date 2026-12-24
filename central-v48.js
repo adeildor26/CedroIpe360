@@ -34,9 +34,9 @@ const groups=[
   ['saas','Planos e Licenças','Licenças|Pacotes|Módulos']
  ]],
  ['Comercial e Atendimento',[
-  ['leads','Captação de Leads','Funil|Resumo|Temperatura|Qualificação|Recuperação'],
+  ['leads','Captação de Leads','Funil|Disparos WhatsApp|Resumo|Temperatura|Qualificação|Recuperação'],
   ['ia','Atendimento com IA','Resumo|WhatsApp|Íris e Ravi|Conversas|SLA'],
-  ['comercial','Gestão Comercial e Funil','Funil|Resumo|Oportunidades|Conversões'],
+  ['comercial','Gestão Comercial e Funil','Funil|Disparos WhatsApp|Resumo|Oportunidades|Conversões'],
   ['agenda','Agenda e Visitas','Resumo|Visitas|Compromissos|Publicações'],
   ['negociacoes','Propostas e Negociações','Resumo|Propostas|Negociações|Fechamentos']
  ]],
@@ -1248,6 +1248,52 @@ async function funil(){
  await carregar();
 }
 
+// ===== V216: Disparos WhatsApp — controle das campanhas enviadas (somente consulta, não envia nada) =====
+async function disparosWhatsApp(){
+ const p=panel('Disparos WhatsApp');
+ p.append(e('p','Campanhas enviadas pelo WhatsApp e a situação de cada contato. Esta tela só acompanha: não envia mensagens.','muted'));
+ const busca=e('input');busca.placeholder='Buscar campanha, nome ou telefone';busca.style.maxWidth='340px';
+ const filtro=select([['','Todas as situações'],...['Respondeu','Não quer receber','Sem resposta','Na fila','Erro no envio','Cancelado'].map(x=>[x,x])]);filtro.style.width='auto';
+ const bar=e('div','','actions');bar.append(busca,filtro,button('Atualizar',()=>carregar(),'sec'));
+ const lista=e('div');p.append(bar,lista);
+ const tela=[area,tab,T].join('|');let rows=[];const abertas=new Set();
+ const dt=d=>d?new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+ const n=(l,s)=>l.filter(x=>x.situacao===s).length;
+ async function carregar(){
+  lista.replaceChildren(e('p','Carregando disparos...'));
+  const {data,error}=await db.rpc('ci360_disparos_listar',{p_empresa:T});
+  if([area,tab,T].join('|')!==tela)return;
+  if(error){lista.replaceChildren(e('p','Não foi possível carregar: '+error.message));return}
+  rows=data||[];if(rows.length&&!abertas.size)abertas.add(rows[0].campanha_id);desenhar();
+ }
+ function desenhar(){
+  lista.replaceChildren();$('indicadores').replaceChildren();
+  metric('Campanhas',new Set(rows.map(r=>r.campanha_id)).size);metric('Enviadas',rows.filter(r=>r.enviado_em).length);
+  metric('Responderam',n(rows,'Respondeu'));metric('Não querem receber',n(rows,'Não quer receber'));metric('Sem resposta',n(rows,'Sem resposta'));
+  const termo=busca.value.toLowerCase().trim();
+  const vis=rows.filter(r=>(!filtro.value||r.situacao===filtro.value)&&(!termo||[r.campanha,r.nome,r.telefone].join(' ').toLowerCase().includes(termo)));
+  if(!vis.length){lista.append(e('p',rows.length?'Nenhum contato com esse filtro.':'Nenhum disparo registrado ainda.','muted'));return}
+  for(const id of [...new Set(vis.map(r=>r.campanha_id))]){
+   const g=vis.filter(r=>r.campanha_id===id),todos=rows.filter(r=>r.campanha_id===id),c=g[0];
+   const d=e('details','','panel');d.open=abertas.has(id)||!!termo||!!filtro.value;
+   d.ontoggle=()=>{d.open?abertas.add(id):abertas.delete(id)};
+   d.append(e('summary',c.campanha+' · início '+dt(c.inicio)+' · '+todos.length+' contatos · '+n(todos,'Respondeu')+' responderam · '+n(todos,'Não quer receber')+' não querem · '+n(todos,'Sem resposta')+' sem resposta'));
+   const sc=e('div','','scroll'),tb=e('table'),th=e('tr');
+   for(const x of ['Cliente','WhatsApp','Enviado em','Situação','Etapa no funil','Última resposta',''])th.append(e('th',x));
+   const head=e('thead'),body=e('tbody');head.append(th);tb.append(head,body);
+   for(const r of g){
+    const tr=e('tr');const sit=e('td');sit.append(e('span',r.situacao,'tag'+(r.situacao==='Não quer receber'||r.situacao==='Erro no envio'?' tag-alerta':'')));
+    tr.append(e('td',r.nome||'Sem nome'),e('td',foneTela(r.telefone)),e('td',dt(r.enviado_em)),sit,e('td',r.etapa||'—'),e('td',r.resposta||'—'));
+    const ac=e('td');if(r.situacao!=='Não quer receber'){const z=e('a','Abrir WhatsApp');z.href='https://wa.me/'+String(r.telefone||'').replace(/\D/g,'');z.target='_blank';z.rel='noopener';ac.append(z)}
+    tr.append(ac);body.append(tr);
+   }
+   sc.append(tb);d.append(sc);lista.append(d);
+  }
+ }
+ busca.oninput=desenhar;filtro.onchange=desenhar;
+ await carregar();
+}
+
 // ===== V106: Tela inteligente (bater o olho): números com comparação, gráficos e alertas =====
 let PERIODO=30;
 const NS='http://www.w3.org/2000/svg';
@@ -1673,6 +1719,7 @@ function render(){
  if(area==='marketing')listaFila(fila.filter(x=>x.status==='revisao'),'Fila de revisão de conteúdo');return}
  if(area===acessoMidia()&&tab==='Tráfego pago'){ $('descricao').textContent='Planejamento e revisão de campanhas pagas';adsHome();return}
  if((area==='leads'||area==='comercial')&&tab==='Funil'){funil();return}
+ if((area==='leads'||area==='comercial')&&tab==='Disparos WhatsApp'){disparosWhatsApp();return}
  {const k=TELA[area+'|'+tab]||TELA[area+'|*'];if(k&&tab!=='Funil'&&tab!=='Corretores'&&tab!=='Catálogo'&&!(area==='marketing'&&tab==='Criar campanha')&&!(area==='studio')){telaInteligente(k);return}}
  if(area==='leads'||area==='comercial'||area==='ia'){
   metric('Leads cadastrados',counts.leads);
