@@ -1167,6 +1167,14 @@ async function licencas(){
 // ===== V105: Funil em kanban (arrastar e soltar entre etapas) =====
 const ETAPAS=['Novo','Em atendimento','Visita agendada','Proposta enviada','Ganho','Perdido','Descartado','Concluído'];
 const atras=d=>{if(!d)return '';const m=Math.round((Date.now()-new Date(d))/60000);return m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d'};
+// V218: telas de acompanhamento se atualizam sozinhas a cada 10 s, sem atrapalhar quem está usando
+function autoAtualizar(host,fn){
+ const id=setInterval(async()=>{
+  if(!host.isConnected){clearInterval(id);return}
+  if(document.hidden||document.querySelector('dialog[open]')||host.querySelector('.arrastando')||host.contains(document.activeElement)&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;
+  try{await fn()}catch{}
+ },10000);
+}
 async function funil(){
  const p=panel('Funil de clientes');
  const bar=e('div','','actions');
@@ -1176,9 +1184,11 @@ async function funil(){
  const board=e('div','','kanban');
  p.append(e('p','Arraste o cartão para mudar a etapa. Clique no cartão para ver os detalhes e falar no WhatsApp.','muted'),bar,board);
  let rows=[];const limite={};
- async function carregar(){
-  board.replaceChildren(e('p','Carregando clientes...'));
+ async function carregar(quieto){
+  if(quieto!==true)board.replaceChildren(e('p','Carregando clientes...'));
   const {data,error}=await db.rpc('ci360_funil_listar',{p_empresa:T});
+  if(error&&quieto===true)return;
+  if(quieto===true&&JSON.stringify(data||[])===JSON.stringify(rows))return;
   if(error){board.replaceChildren(e('p','Não foi possível carregar: '+error.message));return}
   rows=data||[];
   const ors=[...new Set(rows.map(r=>r.origem).filter(Boolean))].sort();
@@ -1245,7 +1255,7 @@ async function funil(){
   d.append(acts);d.onclose=()=>d.remove();document.body.append(d);d.showModal();
  }
  busca.oninput=desenhar;origem.onchange=desenhar;
- await carregar();
+ await carregar();autoAtualizar(p,()=>carregar(true));
 }
 
 // ===== V216: Disparos WhatsApp — controle das campanhas enviadas (somente consulta, não envia nada) =====
@@ -1266,10 +1276,11 @@ async function disparosWhatsApp(){
  const tela=[area,tab,T].join('|');let rows=[];const abertas=new Set();
  const dt=d=>d?new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
  const n=(l,s)=>l.filter(x=>x.situacao===s).length;
- async function carregar(){
-  lista.replaceChildren(e('p','Carregando disparos...'));
+ async function carregar(quieto){
+  if(quieto!==true)lista.replaceChildren(e('p','Carregando disparos...'));
   const {data,error}=await db.rpc('ci360_disparos_listar',{p_empresa:T});
   if([area,tab,T].join('|')!==tela)return;
+  if(quieto===true&&(error||JSON.stringify(data||[])===JSON.stringify(rows)))return;
   if(error){lista.replaceChildren(e('p','Não foi possível carregar: '+error.message));return}
   rows=data||[];if(rows.length&&!abertas.size)abertas.add(rows[0].campanha_id);desenhar();
  }
@@ -1302,7 +1313,7 @@ async function disparosWhatsApp(){
   }
  }
  busca.oninput=desenhar;filtro.onchange=desenhar;
- await carregar();
+ await carregar();autoAtualizar(p,()=>carregar(true));
 }
 
 // ===== V217: Nova campanha de WhatsApp (sai do número da própria empresa, pelo servidor) =====
