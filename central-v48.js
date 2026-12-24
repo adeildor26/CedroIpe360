@@ -211,9 +211,23 @@ function catalogo(){
  const pg=e('div','','actions');
  let mode='lista';
  let page=0;
+ // V219: data do cadastro, mais novos primeiro e imóveis ainda não publicados da empresa
+ const ordem=select([['novos','Mais novos primeiro'],['antigos','Mais antigos primeiro'],['nome','Nome (A a Z)']]);
+ const quais=select([['','Todos'],['7','Cadastrados nos últimos 7 dias'],['30','Cadastrados nos últimos 30 dias'],['nao','Não publicados'],['preco','Sem preço']]);
+ for(const [x,l] of [[ordem,'Ordem'],[quais,'Mostrar']]){x.style.width='auto';x.setAttribute('aria-label',l);x.onchange=()=>{page=0;draw()}}
+ let itens=catalog.map(i=>({...i,_pub:true}));
+ const empresa=T;
+ db.from('imoveis').select('id,titulo,construtora,bairro,cidade,endereco,tipo,status,preco,quartos,area_min,area_max,dormitorios_opcoes,descricao,publicado,criado_em').eq('imobiliaria_id',T).limit(1000).then(({data,error})=>{
+  if(error||!data||T!==empresa||!p.isConnected)return;
+  const porId=new Map(data.map(i=>[String(i.id),i]));
+  for(const i of itens)i.criado_em=porId.get(String(i.id))?.criado_em;
+  const tem=new Set(itens.map(i=>String(i.id)));
+  for(const i of data)if(!i.publicado&&!tem.has(String(i.id))&&(CARGO!=='corretor'||MEUS_IMOVEIS?.has(String(i.id))))itens.push({...i,_pub:false});
+  draw();
+ });
  const lista=button('Lista',()=>{mode='lista';draw()});
  const galeria=button('Galeria',()=>{mode='galeria';draw()});
- view.append(lista,galeria);
+ view.append(ordem,quais,lista,galeria);
  const areaLabel=value=>Number(value)>0?`${Number(value).toLocaleString('pt-BR')} m²`:null;
  function draw(){
   grid.replaceChildren();pg.replaceChildren();
@@ -221,9 +235,12 @@ function catalogo(){
   galeria.setAttribute('aria-pressed',String(mode==='galeria'));
   grid.className=mode==='galeria'?'grid':'';
   const termo=busca.value.trim().toLowerCase();
-  const rows=catalog.filter(i=>[
+  const q=quais.value,dia=i=>i.criado_em?Date.parse(i.criado_em):0;
+  const rows=itens.filter(i=>[
    i.titulo,i.nome,i.bairro,i.cidade,i.construtora
-  ].join(' ').toLowerCase().includes(termo));
+  ].join(' ').toLowerCase().includes(termo)&&(!q||(q==='nao'?!i._pub:q==='preco'?!(Number(i.preco)>0):dia(i)>Date.now()-Number(q)*864e5)));
+  const nomeI=i=>String(i.titulo||i.nome||'');
+  rows.sort((a,b)=>(ordem.value==='nome'?0:ordem.value==='novos'?dia(b)-dia(a):(dia(a)||Infinity)-(dia(b)||Infinity)||0)||nomeI(a).localeCompare(nomeI(b),'pt-BR'));
   page=Math.min(page,Math.max(0,Math.ceil(rows.length/12)-1));
   if(!rows.length)grid.append(e('p','Nenhum empreendimento encontrado.'));
   for(const i of rows.slice(page*12,page*12+12)){
@@ -241,6 +258,11 @@ function catalogo(){
     }catch{}
    }
    card.append(e('h3',i.titulo||i.nome||'Empreendimento'));
+   const info=e('p','','muted');
+   info.append(e('span',i.criado_em?'Cadastrado em '+quando(i.criado_em):'Data do cadastro não disponível'));
+   if(i.criado_em&&dia(i)>Date.now()-7*864e5)info.append(' ',e('span','Novo','tag'));
+   if(!i._pub)info.append(' ',e('span','Não publicado','tag tag-alerta'));
+   card.append(info);
    card.append(e('p',[i.bairro,i.cidade].filter(Boolean).join(' · ')));
    const price=Number(i.preco);
    card.append(e('p',price>0?
@@ -260,18 +282,20 @@ function catalogo(){
     fields.append(e('dt',label),e('dd',value||'Não informado'));
    }
    details.append(fields,e('h4','Descrição do imóvel'),e('p',String(i.descricao??'').trim()||'Descrição ainda não cadastrada.'));
-   if(i.id){
+   if(i.id&&i._pub){
     const link=e('a','Abrir ficha pública');
     link.href='/imovel.html?id='+encodeURIComponent(i.id);
     details.append(link);
    }
    card.append(details);
+   if(i._pub){
    card.append(button('Criar campanha',()=>{
     open('marketing','Criar campanha');setProperty(i.id);
    }));
    card.append(button('Criar roteiro',()=>{
     open('studio','Criar roteiro');setProperty(i.id);
    }));
+   }
    grid.append(card);
   }
   const back=button('Anterior',()=>{page--;draw()});
