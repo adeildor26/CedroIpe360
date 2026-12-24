@@ -9,7 +9,13 @@ on:
   push:
     branches: [main]
     paths:
-      - iris-geral-v190.js
+      - 'iris-geral-v*.js'
+      - index.html
+      - lp.js
+      - iris-extras.js
+      - iris-loader.js
+      - imovel.html
+      - imovel-mobile.css
       - simulador-v35.js
       - calculadora.js
       - central-v48.js
@@ -43,7 +49,7 @@ jobs:
           baseline = '76180e8c47f8912fd74a7ac89b913c716adfc556'
           sim_commit = '7b3147f56dcd7f5169cbe94cc4617cd511d2ad43'
           marker = '.ci360-matrix-ref'
-          common = ['iris-geral-v190.js', 'simulador-v35.js', 'calculadora.js', 'central-v48.js', 'central-v48.css', 'central-v48.html', 'crm-inteligente-v44.js', 'monitor-crm.js', 'monitor-crm.html']
+          common = ['iris-geral-v190.js', 'simulador-v35.js', 'calculadora.js', 'central-v48.js', 'central-v48.css', 'central-v48.html', 'crm-inteligente-v44.js', 'monitor-crm.js', 'monitor-crm.html', 'lp.js', 'iris-extras.js', 'iris-loader.js', 'imovel.html', 'imovel-mobile.css']
           def git(*args, cwd=root, data=None, check=True):
               p = subprocess.run(['git', *args], cwd=cwd, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
               if check and p.returncode:
@@ -61,6 +67,17 @@ jobs:
           git('fetch', 'origin', '+refs/heads/main:refs/remotes/origin/main', '+refs/heads/madami:refs/remotes/origin/madami', '+refs/heads/eduardo:refs/remotes/origin/eduardo')
           target = out('rev-parse', 'origin/main').decode().strip()
           git('merge-base', '--is-ancestor', baseline, target)
+          tag_re = re.compile(rb'<script\b[^>]*\bsrc=["\x27]/?(iris-geral-v[0-9]+\.js)(?:\?[^"\x27]*)?["\x27][^>]*>\s*</script>', re.I)
+          tags = list(tag_re.finditer(out('show', target+':index.html')))
+          assert len(tags) == 1, 'Tag Iris Geral da matriz inesperada'
+          general = tags[0].group(1).decode()
+          general_bytes = out('show', target+':'+general)
+          import hashlib
+          version = hashlib.sha256(general_bytes).hexdigest()[:12]
+          tag = b'<script defer src="/'+general.encode()+b'?v='+version.encode()+b'"></script>'
+          allowed = sorted(set(common+[general]))
+          def identity(html):
+              return re.findall(rb'<title[^>]*>.*?</title>|data-(?:empresa|whatsapp)\s*=\s*["\x27][^"\x27]*["\x27]|https?://(?:wa\.me|api\.whatsapp\.com)/[^"\x27\s<>]+', html, re.I|re.S)
           git('config', 'user.name', 'CedroIpe360 CI')
           git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
           patch_init = out('diff', '--binary', sim_commit+'^', sim_commit, '--', 'simulador-v35.js')
@@ -93,19 +110,28 @@ jobs:
                               idx.write_bytes(html[:off]+tag+b'\n'+html[off:])
                           apply_patch(p, patch_init)
                       git('merge-base', '--is-ancestor', base, target)
-                      patch = out('diff', '--binary', base, target, '--', *common)
+                      landing = p/'imovel.html'
+                      old_landing = landing.read_bytes() if landing.exists() else None
+                      old_index = (p/'index.html').read_bytes()
+                      patch = out('diff', '--binary', '--no-renames', base, target, '--', *allowed)
                       apply_patch(p, patch)
+                      assert (p/general).read_bytes() == general_bytes, 'Iris geral divergente'
+                      assert len(list(tag_re.finditer(old_index))) == 1, 'Tag Iris do cliente inesperada'
+                      (p/'index.html').write_bytes(tag_re.sub(lambda _: tag, old_index, count=1))
+                      if old_landing is not None:
+                          assert landing.exists() and identity(landing.read_bytes()) == identity(old_landing), 'Identidade landing alterada'
+                      assert identity((p/'index.html').read_bytes()) == identity(old_index), 'Identidade principal alterada'
                       assert (p/'simulador-v35.js').is_file()
                       sim = (p/'simulador-v35.js').read_text(encoding='utf-8')
                       for field in ['entrada','fgts']:
                           assert re.search(r'<input\b(?=[^>]*name="'+field+r'")(?=[^>]*type="number")',sim), 'Campo monetario ausente: '+field
-                      assert b'iris-geral-v190.js' in (p/'index.html').read_bytes()
+                      assert tag in (p/'index.html').read_bytes()
                       mf.write_text(target+'\n')
-                      git('add', '--', *common, 'index.html', marker, cwd=p)
+                      git('add', '-A', cwd=p)
                       changed = out('diff', '--cached', '--name-only', cwd=p).decode().splitlines()
-                      assert set(changed) <= set(common+['index.html',marker]), 'Arquivo protegido alterado'
-                      for f in set(changed+['iris-geral-v190.js','simulador-v35.js']):
-                          if f.endswith('.js'):
+                      assert set(changed) <= set(allowed+['index.html',marker]), 'Arquivo protegido alterado'
+                      for f in set(changed+[general,'simulador-v35.js']):
+                          if f.endswith('.js') and (p/f).exists():
                               subprocess.run(['node','--input-type=module','--check'],input=(p/f).read_bytes(),check=True)
                       print(branch, 'backup:',before,'arquivos:',changed,flush=True)
                       if changed:
