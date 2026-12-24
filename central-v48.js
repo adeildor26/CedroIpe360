@@ -1317,7 +1317,14 @@ async function funil(){
 // ===== V216: Disparos WhatsApp — controle das campanhas enviadas (somente consulta, não envia nada) =====
 async function disparosWhatsApp(){
  const p=panel('Disparos WhatsApp');
- p.append(e('p','Campanhas enviadas pelo WhatsApp e a situação de cada contato. Esta tela só acompanha: não envia mensagens.','muted'));
+ p.append(e('p','Campanhas enviadas pelo WhatsApp e a situação de cada contato.','muted'));
+ const canal=e('div');p.append(canal);let podeParar=false;
+ db.rpc('ci360_disparo_situacao',{p_empresa:T}).then(({data:s})=>{
+  if(!s?.pode)return;podeParar=true;
+  if(s.conectado)canal.append(e('p','Número de disparo: '+foneTela(s.telefone)+' · hoje: '+s.enviados_hoje+' de '+s.limite+' envios','muted'),button('Nova campanha',()=>novaCampanhaWhatsApp(s),'ok'));
+  else canal.append(e('p','O número de disparo desta empresa ainda não está conectado'+(s.telefone?' (cadastrado: '+foneTela(s.telefone)+')':'')+'. A empresa precisa de um chip próprio para campanhas. Depois de conectado, o botão Nova campanha aparece aqui.','notice'));
+  if(rows.length)desenhar();
+ });
  const busca=e('input');busca.placeholder='Buscar campanha, nome ou telefone';busca.style.maxWidth='340px';
  const filtro=select([['','Todas as situações'],...['Respondeu','Não quer receber','Sem resposta','Na fila','Erro no envio','Cancelado'].map(x=>[x,x])]);filtro.style.width='auto';
  const bar=e('div','','actions');bar.append(busca,filtro,button('Atualizar',()=>carregar(),'sec'));
@@ -1353,11 +1360,71 @@ async function disparosWhatsApp(){
     const ac=e('td');if(r.situacao!=='Não quer receber'){const z=e('a','Abrir WhatsApp');z.href='https://wa.me/'+String(r.telefone||'').replace(/\D/g,'');z.target='_blank';z.rel='noopener';ac.append(z)}
     tr.append(ac);body.append(tr);
    }
-   sc.append(tb);d.append(sc);lista.append(d);
+   sc.append(tb);d.append(sc);
+   if(podeParar&&n(todos,'Na fila')){const b=button('Parar envio ('+n(todos,'Na fila')+' na fila)',async()=>{
+    if(!confirm('Parar esta campanha? As mensagens já enviadas não voltam.'))return;b.disabled=true;
+    const {error}=await db.rpc('ci360_disparo_cancelar',{p_empresa:T,p_campanha:id});aviso(error?'Não foi possível parar: '+error.message:'Envio parado.');carregar()},'perigo');d.append(b)}
+   lista.append(d);
   }
  }
  busca.oninput=desenhar;filtro.onchange=desenhar;
  await carregar();
+}
+
+// ===== V217: Nova campanha de WhatsApp (sai do número da própria empresa, pelo servidor) =====
+async function novaCampanhaWhatsApp(sit){
+ $('conteudo').replaceChildren();$('indicadores').replaceChildren();aviso();
+ const empresa=T,tela=[area,tab,T].join('|');
+ const p=panel('Nova campanha de WhatsApp');p.append(button('← Voltar aos disparos',()=>open(area,'Disparos WhatsApp'),'sec'));
+ const campo=(host,txt,el)=>{const l=e('label','','field');l.append(e('span',txt),el);host.append(l);return el};
+ const s1=panel('1. Dados da campanha'),nome=campo(s1,'Nome da campanha',e('input'));nome.maxLength=100;nome.placeholder='Exemplo: Itaquera 3 - Janeiro';
+ const imv=campo(s1,'Empreendimento',select([['','Carregando...']]));
+ const s2=panel('2. Para quem enviar'),bar=e('div','','actions'),busca=e('input'),etapa=select([['','Todas as etapas']]),origem=select([['','Todas as origens']]),sit2=select([['livre','Só quem pode receber'],['','Mostrar todos']]);
+ busca.placeholder='Buscar nome ou telefone';busca.style.maxWidth='260px';for(const x of [etapa,origem,sit2])x.style.width='auto';
+ const cont=e('p','','muted'),sc=e('div','','scroll');sc.style.maxHeight='420px';bar.append(busca,etapa,origem,sit2);s2.append(bar,cont,sc);
+ const s3=panel('3. Mensagem'),msg=e('textarea');msg.maxLength=1000;msg.setAttribute('aria-label','Mensagem da campanha');s3.append(msg,e('p','{nome} vira o primeiro nome de cada cliente. Diga sempre como a pessoa pode parar de receber.','muted'));
+ const s4=panel('4. Conferir e enviar'),ver=e('div');ver.style.cssText='background:#e3f6d8;border-radius:10px;padding:12px;white-space:pre-wrap;max-width:520px;line-height:1.45';
+ const quandoI=e('input');quandoI.type='datetime-local';quandoI.style.maxWidth='260px';
+ s4.append(e('p','Como o cliente vai receber:','muted'),ver);campo(s4,'Começar em (vazio = agora)',quandoI);
+ const res=e('p'),st=e('p');st.setAttribute('role','status');const acts=e('div','','actions');s4.append(res,acts,st);
+ let pub=[],mexeu=false;const marc=new Set();
+ const restam=Math.max(0,sit.limite-sit.enviados_hoje);
+ const modelo=()=>{const i=imoveis.find(x=>x.id===imv.value);return 'Oi, {nome}! Aqui é '+(T===PLATAFORMA_ID?'o Adeildo, '+(i?.construtora==='Kazzas'?'corretor Kazzas':'da CedroIpê Imóveis'):'da '+EMPRESA)+'. Estou com '+(i?'o '+i.titulo+(i.bairro?', em '+i.bairro:''):'um lançamento')+'. Posso te mandar os detalhes? Se não tiver interesse, é só me avisar que não envio mais.'};
+ let imoveis=[];
+ function previa(){if(!mexeu)msg.value=modelo();const c=pub.find(x=>marc.has(x.lead_id));ver.textContent=msg.value.replaceAll('{nome}',c?String(c.nome||'').trim().split(/\s+/)[0]||'Maria':'Maria');
+  const q=marc.size;res.textContent=q+(q===1?' cliente escolhido':' clientes escolhidos')+' · um envio por vez, de segunda a sábado, das 9h às 18h · limite de '+sit.limite+' por dia ('+restam+' ainda hoje)';b2.disabled=!q}
+ function desenhar(){
+  const t=busca.value.toLowerCase().trim(),num=t.replace(/\D/g,'');
+  const vis=pub.filter(r=>(!sit2.value||!r.bloqueio)&&(!etapa.value||r.etapa===etapa.value)&&(!origem.value||r.origem===origem.value)&&(!t||String(r.nome||'').toLowerCase().includes(t)||(num&&String(r.telefone||'').includes(num))));
+  const livres=pub.filter(r=>!r.bloqueio).length;cont.textContent=livres+' de '+pub.length+' clientes podem receber · '+marc.size+' escolhidos (até 50 por campanha)';
+  const tb=e('table'),h=e('tr');for(const x of ['','Cliente','WhatsApp','Etapa','Origem','Situação'])h.append(e('th',x));const th=e('thead'),bd=e('tbody');th.append(h);tb.append(th,bd);
+  for(const r of vis.slice(0,300)){const tr=e('tr'),c=e('input');c.type='checkbox';c.style.width='auto';c.checked=marc.has(r.lead_id);c.disabled=!!r.bloqueio;c.setAttribute('aria-label','Escolher '+(r.nome||'cliente'));
+   c.onchange=()=>{if(c.checked&&marc.size>=50){c.checked=false;st.textContent='Escolha até 50 clientes por campanha.';return}c.checked?marc.add(r.lead_id):marc.delete(r.lead_id);cont.textContent=livres+' de '+pub.length+' clientes podem receber · '+marc.size+' escolhidos (até 50 por campanha)';previa()};
+   const a=e('td');a.append(c);const z=e('td');z.append(e('span',r.bloqueio||'Pode receber','tag'+(r.bloqueio?' tag-alerta':'')));
+   tr.append(a,e('td',r.nome||'Sem nome'),e('td',foneTela(r.telefone)),e('td',r.etapa||'—'),e('td',r.origem||'—'),z);bd.append(tr)}
+  sc.replaceChildren(vis.length?tb:e('p','Nenhum cliente com esse filtro.','muted'));
+ }
+ async function enviar(teste){
+  st.textContent='';if(nome.value.trim().length<3){st.textContent='Dê um nome para a campanha.';nome.focus();return}
+  if(!imv.value){st.textContent='Escolha o empreendimento.';imv.focus();return}
+  const ini=quandoI.value?new Date(quandoI.value):null;
+  if(!teste&&!confirm('Enviar "'+nome.value.trim()+'" para '+marc.size+(marc.size===1?' cliente':' clientes')+' pelo número '+foneTela(sit.telefone)+(ini?', a partir de '+ini.toLocaleString('pt-BR'):', começando agora')+'?'))return;
+  b1.disabled=b2.disabled=true;st.textContent=teste?'Enviando o teste...':'Colocando na fila...';
+  const {data,error}=await db.rpc('ci360_disparo_criar',{p_empresa:empresa,p_nome:nome.value.trim(),p_imovel:imv.value,p_mensagem:msg.value.trim(),p_leads:teste?[]:[...marc],p_inicio:(ini||new Date()).toISOString(),p_teste:teste});
+  if([area,tab,T].join('|')!==tela)return;
+  b1.disabled=false;b2.disabled=!marc.size;
+  if(error){st.textContent='Não foi possível: '+error.message;return}
+  if(teste){st.textContent='Teste na fila. Chega em até 2 minutos no próprio número '+foneTela(sit.telefone)+' (conversa com você mesmo).';return}
+  open(area,'Disparos WhatsApp');aviso('Campanha aprovada: '+data.envios+' na fila'+(data.fora?' e '+data.fora+' fora, porque não podem receber agora':'')+'.');
+ }
+ const b1=button('Enviar teste para mim',()=>enviar(true),'sec'),b2=button('Aprovar e enviar',()=>enviar(false),'ok');acts.append(b1,b2);
+ msg.oninput=()=>{mexeu=true;previa()};imv.onchange=previa;busca.oninput=etapa.onchange=origem.onchange=sit2.onchange=desenhar;previa();sc.append(e('p','Carregando clientes...'));
+ const [im,pb]=await Promise.all([db.from('imoveis').select('id,titulo,bairro,construtora').eq('imobiliaria_id',empresa).eq('publicado',true).order('titulo'),db.rpc('ci360_disparo_publico',{p_empresa:empresa})]);
+ if([area,tab,T].join('|')!==tela)return;
+ if(im.error||pb.error){st.textContent='Não foi possível carregar: '+(im.error||pb.error).message;sc.replaceChildren();return}
+ imoveis=im.data||[];pub=pb.data||[];imv.replaceChildren(new Option('Escolha o empreendimento',''),...imoveis.map(i=>new Option(i.titulo,i.id)));
+ for(const [el,k] of [[etapa,'etapa'],[origem,'origem']])for(const v of [...new Set(pub.map(r=>r[k]).filter(Boolean))].sort())el.append(new Option(v,v));
+ desenhar();previa();
 }
 
 // ===== V106: Tela inteligente (bater o olho): números com comparação, gráficos e alertas =====
