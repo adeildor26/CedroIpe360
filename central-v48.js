@@ -1276,7 +1276,7 @@ function cadastroPorData(){
  let page=0;
  // V219: data do cadastro, mais novos primeiro e imóveis ainda não publicados da empresa
  const ordem=select([['novos','Mais novos primeiro'],['antigos','Mais antigos primeiro'],['nome','Nome (A a Z)']]);
- const quais=select([['','Todos'],['7','Cadastrados nos últimos 7 dias'],['30','Cadastrados nos últimos 30 dias'],['nao','Não publicados'],['preco','Sem preço']]);
+ const quais=select([['','Todos'],['7','Cadastrados nos últimos 7 dias'],['30','Cadastrados nos últimos 30 dias'],['nao','Não publicados'],['preco','Sem preço'],['foto','Publicados sem foto']]);
  for(const [x,l] of [[ordem,'Ordem'],[quais,'Mostrar']]){x.style.width='auto';x.setAttribute('aria-label',l);x.onchange=()=>{page=0;draw()}}
  let itens=catalog.map(i=>({...i,_pub:true}));
  const empresa=T;
@@ -1301,7 +1301,7 @@ function cadastroPorData(){
   const q=quais.value,dia=i=>i.criado_em?Date.parse(i.criado_em):0;
   const rows=itens.filter(i=>[
    i.titulo,i.nome,i.bairro,i.cidade,i.construtora
-  ].join(' ').toLowerCase().includes(termo)&&(!q||(q==='nao'?!i._pub:q==='preco'?!(Number(i.preco)>0):dia(i)>Date.now()-Number(q)*864e5)));
+  ].join(' ').toLowerCase().includes(termo)&&(!q||(q==='nao'?!i._pub:q==='preco'?!(Number(i.preco)>0):q==='foto'?i._pub&&!i.capa_url:dia(i)>Date.now()-Number(q)*864e5)));
   const nomeI=i=>String(i.titulo||i.nome||'');
   rows.sort((a,b)=>(ordem.value==='nome'?0:ordem.value==='novos'?dia(b)-dia(a):(dia(a)||Infinity)-(dia(b)||Infinity)||0)||nomeI(a).localeCompare(nomeI(b),'pt-BR'));
   page=Math.min(page,Math.max(0,Math.ceil(rows.length/12)-1));
