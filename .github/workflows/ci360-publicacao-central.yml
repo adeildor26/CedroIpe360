@@ -77,7 +77,7 @@ jobs:
           tag = b'<script defer src="/'+general.encode()+b'?v='+version.encode()+b'"></script>'
           allowed = sorted(set(common+[general]))
           def identity(html):
-              return re.findall(rb'<title[^>]*>.*?</title>|data-(?:empresa|whatsapp)\s*=\s*["\x27][^"\x27]*["\x27]|https?://(?:wa\.me|api\.whatsapp\.com)/[^"\x27\s<>]+', html, re.I|re.S)
+              return re.findall(rb'<header\b[^>]*>.*?</header>|--(?:brand|primary|accent|theme|logo|color)(?:-[\w-]+)?\s*:\s*[^;}\r\n]+|<title[^>]*>.*?</title>|data-(?:empresa|whatsapp)\s*=\s*["\x27][^"\x27]*["\x27]|https?://(?:wa\.me|api\.whatsapp\.com)/[^"\x27\s<>]+', html, re.I|re.S)
           git('config', 'user.name', 'CedroIpe360 CI')
           git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
           patch_init = out('diff', '--binary', sim_commit+'^', sim_commit, '--', 'simulador-v35.js')
