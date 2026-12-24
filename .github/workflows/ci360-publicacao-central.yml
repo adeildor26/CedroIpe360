@@ -1,0 +1,123 @@
+name: CedroIpe360 - publicacao central segura
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: Publicar apos validar os dois clientes Git
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - iris-geral-v190.js
+      - simulador-v35.js
+      - calculadora.js
+      - central-v48.js
+      - central-v48.css
+      - central-v48.html
+      - crm-inteligente-v44.js
+      - monitor-crm.js
+      - monitor-crm.html
+permissions:
+  contents: write
+concurrency:
+  group: ci360-publicacao-central
+  cancel-in-progress: false
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PUBLICAR: ${{ (github.event_name == 'push' && vars.CI360_AUTO_PUBLICAR == 'true') || inputs.publicar }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Preparar, validar e publicar atomicamente
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, subprocess, tempfile
+          root = pathlib.Path.cwd()
+          baseline = '76180e8c47f8912fd74a7ac89b913c716adfc556'
+          sim_commit = '7b3147f56dcd7f5169cbe94cc4617cd511d2ad43'
+          marker = '.ci360-matrix-ref'
+          common = ['iris-geral-v190.js', 'simulador-v35.js', 'calculadora.js', 'central-v48.js', 'central-v48.css', 'central-v48.html', 'crm-inteligente-v44.js', 'monitor-crm.js', 'monitor-crm.html']
+          def git(*args, cwd=root, data=None, check=True):
+              p = subprocess.run(['git', *args], cwd=cwd, input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+              if check and p.returncode:
+                  raise RuntimeError(f'Git falhou: {args[0]}: {p.stderr.decode(errors="replace")}')
+              return p
+          def out(*args, cwd=root):
+              return git(*args, cwd=cwd).stdout
+          def apply_patch(p, patch):
+              if not patch:
+                  return
+              if git('apply', '--check', '-', cwd=p, data=patch, check=False).returncode == 0:
+                  git('apply', '--index', '-', cwd=p, data=patch)
+              elif git('apply', '--reverse', '--check', '-', cwd=p, data=patch, check=False).returncode != 0:
+                  git('apply', '--3way', '--index', '-', cwd=p, data=patch)
+          git('fetch', 'origin', '+refs/heads/main:refs/remotes/origin/main', '+refs/heads/madami:refs/remotes/origin/madami', '+refs/heads/eduardo:refs/remotes/origin/eduardo')
+          target = out('rev-parse', 'origin/main').decode().strip()
+          git('merge-base', '--is-ancestor', baseline, target)
+          git('config', 'user.name', 'CedroIpe360 CI')
+          git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
+          patch_init = out('diff', '--binary', sim_commit+'^', sim_commit, '--', 'simulador-v35.js')
+          assert patch_init, 'Patch aprovado ausente'
+          refs = []
+          with tempfile.TemporaryDirectory() as d:
+              for branch in ['madami', 'eduardo']:
+                  p = pathlib.Path(d)/branch
+                  git('worktree', 'add', '--detach', str(p), 'origin/'+branch)
+                  before = out('rev-parse', 'HEAD', cwd=p).decode().strip()
+                  try:
+                      mf = p/marker
+                      if mf.exists():
+                          base = mf.read_text().strip()
+                          assert re.fullmatch(r'[0-9a-f]{40}', base), 'Marcador invalido'
+                          git('merge-base', '--is-ancestor', baseline, base)
+                      else:
+                          base = baseline
+                          src = p/'iris-geral-v190.js'
+                          approved = out('show', baseline+':iris-geral-v190.js')
+                          if src.exists() and src.read_bytes() != approved:
+                              raise RuntimeError('Iris local divergente: revisao obrigatoria')
+                          src.write_bytes(approved)
+                          idx = p/'index.html'
+                          html = idx.read_bytes()
+                          tag = b'<script defer src="/iris-geral-v190.js?v=35d672705103"></script>'
+                          if b'iris-geral-v190.js' not in html:
+                              assert html.lower().count(b'</body>') == 1, 'HTML inesperado'
+                              off = html.lower().index(b'</body>')
+                              idx.write_bytes(html[:off]+tag+b'\n'+html[off:])
+                          apply_patch(p, patch_init)
+                      git('merge-base', '--is-ancestor', base, target)
+                      patch = out('diff', '--binary', base, target, '--', *common)
+                      apply_patch(p, patch)
+                      assert (p/'simulador-v35.js').is_file()
+                      sim = (p/'simulador-v35.js').read_text(encoding='utf-8')
+                      for field in ['entrada','fgts']:
+                          assert re.search(r'<input\b(?=[^>]*name="'+field+r'")(?=[^>]*type="number")',sim), 'Campo monetario ausente: '+field
+                      assert b'iris-geral-v190.js' in (p/'index.html').read_bytes()
+                      mf.write_text(target+'\n')
+                      git('add', '--', *common, 'index.html', marker, cwd=p)
+                      changed = out('diff', '--cached', '--name-only', cwd=p).decode().splitlines()
+                      assert set(changed) <= set(common+['index.html',marker]), 'Arquivo protegido alterado'
+                      for f in set(changed+['iris-geral-v190.js','simulador-v35.js']):
+                          if f.endswith('.js'):
+                              subprocess.run(['node','--input-type=module','--check'],input=(p/f).read_bytes(),check=True)
+                      print(branch, 'backup:',before,'arquivos:',changed,flush=True)
+                      if changed:
+                          git('commit','-m','CI360: sincronizar matriz '+target[:12],cwd=p)
+                      sha = out('rev-parse','HEAD',cwd=p).decode().strip()
+                      refs.append(sha+':refs/heads/'+branch)
+                  finally:
+                      git('worktree','remove','--force',str(p))
+              if os.environ['PUBLICAR'].lower() == 'true':
+                  git('push','--atomic','origin',*refs)
+                  print('Branches enviadas; Cloudflare deve confirmar producao.')
+              else:
+                  print('Somente homologacao; nenhuma branch publicada.')
+          print('Plano&GO: pacote de origem e deploy direto ainda precisam ser integrados; nao copiar pacote de outro cliente.')
+          PY
