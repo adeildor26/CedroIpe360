@@ -3677,6 +3677,17 @@ function lic009Menu(id,t){
  const bar=e('div','','actions');bar.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:5px';
  bar.append(button('Abrir todos',()=>nav.querySelectorAll('details').forEach(d=>d.open=true),'sec'),button('Recolher',()=>nav.querySelectorAll('details').forEach(d=>d.open=false),'sec'));nav.append(bar);
  if(matches('Painel executivo resumo geral'))sub(nav,mods.executivo,'Resumo','Painel Executivo');
+    // CI360_MENU_CENTRAL_IA_V1
+    if(authorized && ADMIN_PLATAFORMA && revAdmin() && matches('Central IA administracao tecnologia')){
+        const ci360Menu=button('Central IA',()=>{
+            if(authorized && ADMIN_PLATAFORMA && revAdmin()){
+                window.open('https://cedroipe360-central-ia-previa.thrivingwood64.chatgpt.site/','_blank','noopener,noreferrer');
+            }
+        });
+        ci360Menu.id='ci360CentralIaMenu';
+        nav.append(ci360Menu);
+    }
+
  details(nav,'exec','Relatórios Gerenciais',d=>mods.executivo.tabs.forEach(x=>{if(matches('Relatórios Gerenciais '+x))sub(d,mods.executivo,x)}),id==='executivo');
  for(const [name,items] of groups)details(nav,'g:'+name,name,d=>{
   for(const a of items){const m=mods[a[0]];
