@@ -1312,81 +1312,133 @@ async function contasDemoTela(){
 // ===== V221: Usuários e permissões da empresa =====
 const CARGO_CLIENTES={administrador:'Todos os clientes da empresa',diretoria:'Todos os clientes da empresa',superintendencia:'Os próprios e os da equipe abaixo dele',gerente:'Os próprios e os da equipe abaixo dele',corretor:'Somente os próprios clientes'};
 const CARGO_PODE={administrador:'Tudo, inclusive usuários e campanhas de WhatsApp',diretoria:'Tudo, inclusive campanhas de WhatsApp',superintendencia:'Acompanhar a equipe e atender clientes',gerente:'Acompanhar a equipe e atender clientes',corretor:'Atender os próprios clientes'};
-const areasDoCargo=c=>Object.keys(areas).filter(id=>(['administrador','diretoria'].includes(c)||(CARGO_AREAS[c]||[]).includes(id))&&(!AREA_MOD[id]||(AREA_MOD[id]!=='plataforma'&&MODS.has(AREA_MOD[id]))));
-async function usuariosDados(host){
- const empresa=T,tela=[area,tab,T].join('|');host.append(e('p','Carregando usuários...'));
- const {data,error}=await db.rpc('ci360_admin_usuarios_listar',{p_empresa:empresa});
+const CARGO_PADRAO=Object.fromEntries(Object.entries(CARGO_AREAS).map(([k,v])=>[k,[...v]]));
+const areaExiste=(id,mods)=>!!areas[id]&&!['saas','mapas','midia'].includes(id)&&(!AREA_MOD[id]||mods.has(AREA_MOD[id]));
+let PERM_ABRIR='';
+const areasDoCargo=(c,mods=MODS)=>Object.keys(areas).filter(id=>(['administrador','diretoria'].includes(c)||(CARGO_PADRAO[c]||[]).includes(id))&&(!AREA_MOD[id]||(AREA_MOD[id]!=='plataforma'&&mods.has(AREA_MOD[id]))));
+// V224: uma tela só para todas as empresas que a pessoa administra
+let USU_EMPRESA='';
+async function minhasEmpresas(){const {data}=await db.rpc('ci360_empresas_que_administro');return data?.length?data:[{imobiliaria_id:T,nome:EMPRESA,cargo:CARGO,site:location.origin}]}
+async function usuariosDados(host,lista){
+ const tela=[area,tab,T].join('|');host.replaceChildren(e('p','Carregando usuários...'));
+ const res=await Promise.all(lista.map(async m=>{const {data,error}=await db.rpc('ci360_admin_usuarios_listar',{p_empresa:m.imobiliaria_id});return {m,data,error}}));
  if([area,tab,T].join('|')!==tela||!host.isConnected)return null;
- host.replaceChildren();
- if(error||!data){host.append(e('p','Não foi possível carregar os usuários: '+(error?.message||'sem permissão.')));return null}
- return {usuarios:data.usuarios||[],convites:data.convites||[],creci_empresa:data.creci_empresa,pode_editar_empresa:data.pode_editar_empresa};
+ host.replaceChildren();const falhas=res.filter(x=>x.error||!x.data);
+ if(falhas.length)host.append(e('p','Não foi possível carregar: '+falhas.map(x=>x.m.nome).join(', ')+'.','notice'));
+ if(falhas.length===res.length)return null;
+ const junta=k=>res.flatMap(x=>(x.data?.[k]||[]).map(u=>({...u,_e:x.m})));
+ return {usuarios:junta('usuarios').filter(u=>u.tipo_licenca!=='DEMO'),convites:junta('convites'),porEmpresa:new Map(res.map(x=>[x.m.imobiliaria_id,x.data]))};
 }
 function tabelaUsuarios(host,cols,linhas){const sc=e('div','','scroll'),t=e('table'),h=t.createTHead().insertRow(),b=t.createTBody();for(const c of cols)h.append(e('th',c));for(const l of linhas){const tr=b.insertRow();for(const c of l){if(c instanceof Node&&c.tagName==='TD')tr.append(c);else tr.append(e('td',c||'—'))}}sc.append(t);host.append(sc)}
 // V223: liberar pessoa nova, trocar cargo, desativar e cancelar convite direto na tela
-const podeLiberar=()=>['administrador','diretoria'].includes(CARGO);
-const mensagemConvite=x=>'Olá, '+String(x.nome||'').split(' ')[0]+'! Seu acesso ao sistema da '+EMPRESA+' foi liberado.\n\n1. Entre em '+location.origin+'/central-v48\n2. Clique em "Primeiro acesso: criar minha senha"\n3. Use o e-mail '+x.email+' e o WhatsApp '+foneTela(x.telefone)+'\n4. Crie a sua senha e clique em Entrar';
+const podeLiberar=m=>['administrador','diretoria'].includes(m.cargo);
+const mensagemConvite=x=>'Olá, '+String(x.nome||'').split(' ')[0]+'! Seu acesso ao sistema da '+x._e.nome+' foi liberado.\n\n1. Entre em '+x._e.site+'/central-v48\n2. Clique em "Primeiro acesso: criar minha senha"\n3. Use o e-mail '+x.email+' e o WhatsApp '+foneTela(x.telefone)+'\n4. Crie a sua senha e clique em Entrar';
 async function copiarTexto(t){try{await navigator.clipboard.writeText(t);aviso('Mensagem copiada. Cole no WhatsApp da pessoa.')}catch{prompt('Copie a mensagem:',t)}}
 async function usuariosEmpresa(){
- const p=panel('Usuários de '+EMPRESA);p.append(e('p','Pessoas com login nesta empresa. O que cada uma acessa está na aba Permissões.','muted'));
- const host=e('div');p.append(host);const d=await usuariosDados(host);if(!d)return;
- $('indicadores').replaceChildren();metric('Usuários ativos',d.usuarios.filter(x=>x.ativo).length);metric('Nunca entraram',d.usuarios.filter(x=>x.ativo&&!x.ultimo_acesso_em).length);metric('Convites pendentes',d.convites.length);
- const editor=e('div'),cargos=Object.entries(NOME_CARGO).filter(([c])=>CARGO==='administrador'||!['administrador','diretoria'].includes(c));
+ const p=panel('Usuários das empresas');p.append(e('p','Pessoas com login no sistema. O que cada uma acessa está na aba Permissões.','muted'));
+ const topo=e('div','','actions'),host=e('div');p.append(topo,host);host.append(e('p','Carregando...'));
+ const emp=await minhasEmpresas();if(!host.isConnected)return;
+ if(!emp.some(m=>m.imobiliaria_id===USU_EMPRESA))USU_EMPRESA='';
+ const varias=emp.length>1,filtro=select([['','Todas as empresas'],...emp.map(m=>[m.imobiliaria_id,m.nome])]),busca=e('input');filtro.style.width='auto';filtro.value=USU_EMPRESA;filtro.setAttribute('aria-label','Empresa');busca.placeholder='Buscar nome ou e-mail';busca.style.maxWidth='260px';
+ if(varias)topo.append(filtro);topo.append(busca);
+ filtro.onchange=()=>{USU_EMPRESA=filtro.value;open('administracao','Usuários')};
+ const escolhidas=emp.filter(m=>!USU_EMPRESA||m.imobiliaria_id===USU_EMPRESA),liberaveis=emp.filter(podeLiberar);
+ const d=await usuariosDados(host,escolhidas);if(!d)return;
+ $('indicadores').replaceChildren();metric('Empresas',escolhidas.length);metric('Acessos ativos',d.usuarios.filter(x=>x.ativo).length);metric('Nunca entraram',d.usuarios.filter(x=>x.ativo&&!x.ultimo_acesso_em).length);metric('Convites pendentes',d.convites.length);
+ const editor=e('div'),cargosDe=m=>Object.entries(NOME_CARGO).filter(([c])=>m.cargo==='administrador'||!['administrador','diretoria'].includes(c));
  const campo=(f,l,v='',ph='')=>{const i=e('input');i.value=v;i.placeholder=ph;field(f,l,i);return i};
  const voltar=t=>{open('administracao','Usuários');aviso(t)};
  function nova(){
   const f=e('form','','panel');f.append(e('h4','Liberar acesso para uma pessoa'));
-  const n=campo(f,'Nome completo'),m=campo(f,'E-mail','','nome@exemplo.com'),w=campo(f,'WhatsApp com DDD','','(11) 99999-9999'),c=select([['','Escolha o cargo'],...cargos]),dica=e('p','','muted');n.required=m.required=w.required=c.required=true;m.type='email';w.inputMode='tel';field(f,'Cargo',c);f.append(dica);
+  const em=select([['','Escolha a empresa'],...liberaveis.map(m=>[m.imobiliaria_id,m.nome])]);em.required=true;em.value=USU_EMPRESA||(liberaveis.length===1?liberaveis[0].imobiliaria_id:'');field(f,'Empresa',em);
+  const daEmpresa=()=>liberaveis.find(m=>m.imobiliaria_id===em.value);
+  const n=campo(f,'Nome completo'),m=campo(f,'E-mail','','nome@exemplo.com'),w=campo(f,'WhatsApp com DDD','','(11) 99999-9999'),c=select([['','Escolha o cargo']]),dica=e('p','','muted');n.required=m.required=w.required=c.required=true;m.type='email';w.inputMode='tel';field(f,'Cargo',c);f.append(dica);
+  em.onchange=()=>{const m=daEmpresa();c.replaceChildren(new Option('Escolha o cargo',''),...(m?cargosDe(m):[]).map(([k,v])=>new Option(v,k)));dica.textContent=''};em.onchange();
   c.onchange=()=>{dica.textContent=c.value?'Clientes: '+CARGO_CLIENTES[c.value]+'. Pode: '+CARGO_PODE[c.value]+'.':''};
   const k=campo(f,'CRECI (opcional)'),ok=e('button','Liberar acesso'),ac=e('div','','actions');ac.append(ok,button('Cancelar',()=>editor.replaceChildren(),'sec'));f.append(ac);
-  f.onsubmit=async ev=>{ev.preventDefault();
-   if(['administrador','diretoria'].includes(c.value)&&!confirm(n.value.trim()+' vai ter acesso a tudo em '+EMPRESA+'. Confirma?'))return;
+  f.onsubmit=async ev=>{ev.preventDefault();const m1=daEmpresa();if(!m1)return;
+   if(['administrador','diretoria'].includes(c.value)&&!confirm(n.value.trim()+' vai ter acesso a tudo em '+m1.nome+'. Confirma?'))return;
    ok.disabled=true;const x={nome:n.value.trim(),email:m.value.trim().toLowerCase(),telefone:w.value};
-   const {data,error}=await db.rpc('ci360_usuario_liberar',{p_empresa:T,p_nome:x.nome,p_email:x.email,p_telefone:x.telefone,p_cargo:c.value,p_creci:k.value.trim()||null});ok.disabled=false;
+   const {data,error}=await db.rpc('ci360_usuario_liberar',{p_empresa:m1.imobiliaria_id,p_nome:x.nome,p_email:x.email,p_telefone:x.telefone,p_cargo:c.value,p_creci:k.value.trim()||null});ok.disabled=false;
    if(error){aviso('Não foi liberado: '+error.message);return}
-   voltar(data?.ja_tem_login?x.nome+' foi liberado. A pessoa já tem login e entra com a senha que já usa.':x.nome+' foi liberado. Agora clique em Copiar mensagem, na lista de convites, e mande para a pessoa.')};
-  editor.replaceChildren(f);n.focus();
+   voltar(data?.ja_tem_login?x.nome+' foi liberado em '+m1.nome+'. A pessoa já tem login e entra com a senha que já usa.':x.nome+' foi liberado em '+m1.nome+'. Agora clique em Copiar mensagem, na lista de convites, e mande para a pessoa.')};
+  editor.replaceChildren(f);(em.value?n:em).focus();
  }
- if(podeLiberar())host.append(button('+ Liberar pessoa',nova,'ok'));
+ if(liberaveis.length)host.append(button('+ Liberar pessoa',nova,'ok'));
  host.append(editor);
  function editar(u){
-  const f=e('form','','panel');f.append(e('h4','Editar '+(u.nome||u.email)));
+  const f=e('form','','panel');f.append(e('h4','Editar '+(u.nome||u.email)+' · '+u._e.nome));
   const c=campo(f,'CRECI',u.creci||'','Opcional'),w=campo(f,'WhatsApp com DDD',u.whatsapp?foneTela(u.whatsapp):'','(11) 99999-9999');c.maxLength=60;w.inputMode='tel';
-  const mexe=podeLiberar()&&u.usuario_auth_id!==user.id&&(CARGO==='administrador'||!['administrador','diretoria'].includes(u.cargo));let g=null;if(mexe){g=select(cargos);g.value=u.cargo;field(f,'Cargo',g)}
+  const mexe=podeLiberar(u._e)&&u.usuario_auth_id!==user.id&&(u._e.cargo==='administrador'||!['administrador','diretoria'].includes(u.cargo));let g=null;if(mexe){g=select(cargosDe(u._e));g.value=u.cargo;field(f,'Cargo',g)}
   const ok=e('button','Salvar'),ac=e('div','','actions');ac.append(ok,button('Cancelar',()=>editor.replaceChildren(),'sec'));f.append(ac);
   f.onsubmit=async ev=>{ev.preventDefault();
    if(g&&g.value!==u.cargo&&!confirm('Mudar '+u.nome+' de '+(NOME_CARGO[u.cargo]||u.cargo)+' para '+NOME_CARGO[g.value]+'?'))return;
-   ok.disabled=true;let r=await db.rpc('ci360_admin_usuario_creci_salvar',{p_empresa:T,p_usuario_id:u.id,p_creci:c.value.trim()||null,p_whatsapp:w.value.trim()||null});
-   if(!r.error&&g&&g.value!==u.cargo)r=await db.rpc('ci360_usuario_acesso_alterar',{p_empresa:T,p_usuario_id:u.id,p_cargo:g.value,p_ativo:u.ativo});
+   ok.disabled=true;let r=await db.rpc('ci360_admin_usuario_creci_salvar',{p_empresa:u._e.imobiliaria_id,p_usuario_id:u.id,p_creci:c.value.trim()||null,p_whatsapp:w.value.trim()||null});
+   if(!r.error&&g&&g.value!==u.cargo)r=await db.rpc('ci360_usuario_acesso_alterar',{p_empresa:u._e.imobiliaria_id,p_usuario_id:u.id,p_cargo:g.value,p_ativo:u.ativo});
    ok.disabled=false;if(r.error){aviso('Não foi salvo: '+r.error.message);return}voltar('Cadastro de '+(u.nome||u.email)+' atualizado.')};
   editor.replaceChildren(f);f.scrollIntoView({block:'nearest'});c.focus();
  }
  async function situacao(u,ativo){
-  if(!confirm(ativo?'Devolver o acesso de '+u.nome+'?':'Desativar '+u.nome+'? A pessoa deixa de ver os dados desta empresa.'))return;
-  const {error}=await db.rpc('ci360_usuario_acesso_alterar',{p_empresa:T,p_usuario_id:u.id,p_cargo:u.cargo,p_ativo:ativo});if(error){aviso('Não foi alterado: '+error.message);return}voltar(u.nome+(ativo?' foi reativado.':' foi desativado.'));
+  if(!confirm(ativo?'Devolver o acesso de '+u.nome+' em '+u._e.nome+'?':'Desativar '+u.nome+' em '+u._e.nome+'? A pessoa deixa de ver os dados desta empresa.'))return;
+  const {error}=await db.rpc('ci360_usuario_acesso_alterar',{p_empresa:u._e.imobiliaria_id,p_usuario_id:u.id,p_cargo:u.cargo,p_ativo:ativo});if(error){aviso('Não foi alterado: '+error.message);return}voltar(u.nome+(ativo?' foi reativado.':' foi desativado.'));
  }
- if(!d.usuarios.length)host.append(e('p','Nenhum usuário nesta empresa.'));
- else tabelaUsuarios(host,['Nome','E-mail','Cargo','WhatsApp','CRECI','Situação','Último acesso',''],d.usuarios.map(u=>{const a=e('td'),x=e('div','','actions');x.style.marginTop='0';x.append(button('Editar',()=>editar(u),'sec'));if(podeLiberar()&&u.usuario_auth_id!==user.id)x.append(u.ativo?button('Desativar',()=>situacao(u,false),'perigo'):button('Reativar',()=>situacao(u,true),'ok'));a.append(x);return [u.nome,u.email,NOME_CARGO[u.cargo]||u.cargo,u.whatsapp?foneTela(u.whatsapp):'',u.creci,tdTag(u.ativo?'Ativo':'Inativo',u.ativo),u.ultimo_acesso_em?quando(u.ultimo_acesso_em):'Nunca entrou',a]}));
- if(d.convites.length){const c=panel('Liberados que ainda não criaram a senha');tabelaUsuarios(c,['Nome','E-mail','Cargo','WhatsApp','Liberado em',''],d.convites.map(x=>{const a=e('td'),b=e('div','','actions');b.style.marginTop='0';b.append(button('Copiar mensagem',()=>copiarTexto(mensagemConvite(x)),'ok'));
-   if(podeLiberar())b.append(button('Cancelar convite',async()=>{if(!confirm('Cancelar o convite de '+(x.nome||x.email)+'?'))return;const {error}=await db.rpc('ci360_usuario_convite_cancelar',{p_empresa:T,p_email:x.email});if(error){aviso('Não foi cancelado: '+error.message);return}voltar('Convite cancelado.')},'perigo'));
-   a.append(b);return [x.nome,x.email,NOME_CARGO[x.cargo]||x.cargo,x.telefone?foneTela(x.telefone):'',x.criado_em?quando(x.criado_em):'',a]}))}
- if(d.pode_editar_empresa){const q=panel('CRECI da empresa'),f=e('form');q.append(e('p','Aparece no site da empresa.','muted'));const i=campo(f,'CRECI',d.creci_empresa||'','Ex.: CRECI-SP 123456-J');i.maxLength=60;const ok=e('button','Salvar CRECI da empresa');f.append(ok);
-  f.onsubmit=async ev=>{ev.preventDefault();ok.disabled=true;const {error}=await db.rpc('ci360_admin_empresa_creci_salvar',{p_empresa:T,p_creci:i.value.trim()||null});ok.disabled=false;if(error){aviso('Não foi salvo: '+error.message);return}voltar('CRECI da empresa atualizado.')};q.append(f)}
+ const tab1=e('div'),tab2=e('div');host.append(tab1);p.after(tab2);
+ const listar=()=>{
+  const t=busca.value.toLowerCase().trim(),bate=x=>!t||[x.nome,x.email,x._e.nome].join(' ').toLowerCase().includes(t);
+  tab1.replaceChildren();tab2.replaceChildren();
+  const us=d.usuarios.filter(bate),cv=d.convites.filter(bate),colE=varias?['Empresa']:[],celE=x=>varias?[x._e.nome]:[];
+  if(!us.length)tab1.append(e('p',t?'Ninguém encontrado com essa busca.':'Nenhum usuário nesta empresa.'));
+  else tabelaUsuarios(tab1,[...colE,'Nome','E-mail','Cargo','WhatsApp','CRECI','Situação','Último acesso',''],us.map(u=>{const a=e('td'),x=e('div','','actions');x.style.marginTop='0';x.append(button('Editar',()=>editar(u),'sec'),button('Permissões',()=>{USU_EMPRESA=u._e.imobiliaria_id;PERM_ABRIR=u.id;open('administracao','Permissões')},'sec'));if(podeLiberar(u._e)&&u.usuario_auth_id!==user.id)x.append(u.ativo?button('Desativar',()=>situacao(u,false),'perigo'):button('Reativar',()=>situacao(u,true),'ok'));a.append(x);return [...celE(u),u.nome,u.email,NOME_CARGO[u.cargo]||u.cargo,u.whatsapp?foneTela(u.whatsapp):'',u.creci,tdTag(u.ativo?'Ativo':'Inativo',u.ativo),u.ultimo_acesso_em?quando(u.ultimo_acesso_em):'Nunca entrou',a]}));
+  if(cv.length){const c=e('section','','panel');c.append(e('h3','Liberados que ainda não criaram a senha'));tab2.append(c);tabelaUsuarios(c,[...colE,'Nome','E-mail','Cargo','WhatsApp','Liberado em',''],cv.map(x=>{const a=e('td'),b=e('div','','actions');b.style.marginTop='0';b.append(button('Copiar mensagem',()=>copiarTexto(mensagemConvite(x)),'ok'));
+   if(podeLiberar(x._e))b.append(button('Cancelar convite',async()=>{if(!confirm('Cancelar o convite de '+(x.nome||x.email)+' em '+x._e.nome+'?'))return;const {error}=await db.rpc('ci360_usuario_convite_cancelar',{p_empresa:x._e.imobiliaria_id,p_email:x.email});if(error){aviso('Não foi cancelado: '+error.message);return}voltar('Convite cancelado.')},'perigo'));
+   a.append(b);return [...celE(x),x.nome,x.email,NOME_CARGO[x.cargo]||x.cargo,x.telefone?foneTela(x.telefone):'',x.criado_em?quando(x.criado_em):'',a]}))}
+ };
+ busca.oninput=listar;listar();
+ const so=escolhidas.length===1?escolhidas[0]:null,de=so&&d.porEmpresa.get(so.imobiliaria_id);
+ if(de?.pode_editar_empresa){const q=panel('CRECI da empresa · '+so.nome),f=e('form');q.append(e('p','Aparece no site da empresa.','muted'));const i=campo(f,'CRECI',de.creci_empresa||'','Ex.: CRECI-SP 123456-J');i.maxLength=60;const ok=e('button','Salvar CRECI da empresa');f.append(ok);
+  f.onsubmit=async ev=>{ev.preventDefault();ok.disabled=true;const {error}=await db.rpc('ci360_admin_empresa_creci_salvar',{p_empresa:so.imobiliaria_id,p_creci:i.value.trim()||null});ok.disabled=false;if(error){aviso('Não foi salvo: '+error.message);return}voltar('CRECI da empresa atualizado.')};q.append(f)}
+ else if(varias&&!so)p.append(e('p','Para ver ou trocar o CRECI de uma empresa, escolha a empresa no filtro.','muted'));
 }
 async function permissoesEmpresa(){
  const nomeArea=id=>areas[id][1];
- const p=panel('O que cada pessoa acessa em '+EMPRESA);p.append(e('p','O acesso depende do cargo e dos módulos contratados pela empresa. ','muted'));
- const host=e('div');p.append(host);const d=await usuariosDados(host);
+ const p=panel('O que cada pessoa acessa');p.append(e('p','O acesso depende do cargo e dos módulos contratados pela empresa.','muted'));
+ const topo=e('div','','actions'),host=e('div');p.append(topo,host);host.append(e('p','Carregando...'));
+ const emp=await minhasEmpresas();if(!host.isConnected)return;
+ const m0=emp.find(m=>m.imobiliaria_id===USU_EMPRESA)||emp.find(m=>m.imobiliaria_id===T)||emp[0];
+ if(emp.length>1){const f=select(emp.map(m=>[m.imobiliaria_id,m.nome]));f.style.width='auto';f.value=m0.imobiliaria_id;f.setAttribute('aria-label','Empresa');f.onchange=()=>{USU_EMPRESA=f.value;open('administracao','Permissões')};topo.append(e('span','Empresa: '),f)}
+ const mm=m0.imobiliaria_id===T?null:await db.rpc('ci360_meus_modulos',{p_empresa:m0.imobiliaria_id}),mods=mm?new Set(mm.data||[]):MODS;if(!host.isConnected)return;
+ const d=await usuariosDados(host,[m0]);
  if(d){
-  const mostra=ADMIN_PLATAFORMA;let extras=new Set();
-  if(mostra){const x=await db.rpc('ci360_permissoes_extra_listar');if(!host.isConnected)return;extras=new Set((x.data||[]).filter(i=>i.permissao==='contas_demo').map(i=>i.usuario_auth_id))}
-  const demo=u=>{const c=e('td');if(u.cargo==='administrador'){c.textContent='Sim (administrador)';return c}const tem=extras.has(u.usuario_auth_id);c.append(e('span',tem?'Liberado':'Não','tag'+(tem?' tag-ok':'')),' ',button(tem?'Retirar':'Liberar',async()=>{
-    if(!confirm((tem?'Retirar de ':'Liberar para ')+u.nome+' o cadastro de Contas DEMO?'))return;
-    const {error}=await db.rpc('ci360_permissao_demo_definir',{p_usuario:u.usuario_auth_id,p_liberar:!tem});if(error){aviso('Não foi alterado: '+error.message);return}
-    open('administracao','Permissões');aviso('Contas DEMO: '+(tem?'acesso retirado de ':'acesso liberado para ')+u.nome+'.')},'sec'));return c};
-  tabelaUsuarios(host,['Pessoa','Cargo','Clientes que vê','O que pode fazer',...(mostra?['Contas DEMO']:[]),'Menus liberados'],d.usuarios.filter(u=>u.ativo).map(u=>[u.nome,NOME_CARGO[u.cargo]||u.cargo,CARGO_CLIENTES[u.cargo]||'Cargo sem regra definida',CARGO_PODE[u.cargo]||'A definir',...(mostra?[demo(u)]:[]),areasDoCargo(u.cargo).map(nomeArea).join(', ')]));
+  const mostra=ADMIN_PLATAFORMA&&m0.imobiliaria_id===PLATAFORMA_ID,ativos=d.usuarios.filter(u=>u.ativo);
+  const [ar,ex]=await Promise.all([db.rpc('ci360_usuarios_areas_listar',{p_empresa:m0.imobiliaria_id}),mostra?db.rpc('ci360_permissoes_extra_listar'):{data:[]}]);if(!host.isConnected)return;
+  const proprias=new Map((ar.data||[]).map(x=>[x.usuario_id,x.areas])),extras=new Set((ex.data||[]).filter(i=>i.permissao==='contas_demo').map(i=>i.usuario_auth_id));
+  const doUsuario=u=>u.cargo!=='administrador'&&proprias.has(u.id)?proprias.get(u.id).filter(id=>areaExiste(id,mods)):areasDoCargo(u.cargo,mods).filter(id=>areaExiste(id,mods));
+  const podeMexer=u=>podeLiberar(m0)&&u.usuario_auth_id!==user.id&&u.cargo!=='administrador'&&(m0.cargo==='administrador'||u.cargo!=='diretoria');
+  const editor=e('div');host.append(editor);
+  const fim=t=>{open('administracao','Permissões');aviso(t)};
+  function alterar(u){
+   const f=e('form','','panel'),grid=e('div','','grid'),tem=new Set(doUsuario(u));f.append(e('h4','Permissões de '+u.nome+' · '+m0.nome),e('p','Marque o que esta pessoa pode abrir. Cargo: '+(NOME_CARGO[u.cargo]||u.cargo)+'. Clientes: '+(CARGO_CLIENTES[u.cargo]||'conforme o cargo')+'.','muted'));
+   const cx=[];const caixa=(id,txt,on)=>{const l=e('label'),i=e('input');l.style.cssText='display:flex;gap:8px;align-items:center;padding:6px 0';i.type='checkbox';i.style.width='auto';i.checked=on;l.append(i,e('span',txt));grid.append(l);return i};
+   for(const id of Object.keys(areas).filter(x=>areaExiste(x,mods)).sort((a,b)=>nomeArea(a).localeCompare(nomeArea(b),'pt-BR')))cx.push([id,caixa(id,nomeArea(id),tem.has(id))]);
+   const cd=mostra?caixa('demo','Contas DEMO (liberar, renovar e bloquear)',extras.has(u.usuario_auth_id)):null;
+   const ok=e('button','Salvar permissões'),ac=e('div','','actions');ac.append(ok);
+   if(proprias.has(u.id))ac.append(button('Voltar ao padrão do cargo',async()=>{if(!confirm('Voltar '+u.nome+' ao padrão do cargo?'))return;const {error}=await db.rpc('ci360_usuario_areas_definir',{p_empresa:m0.imobiliaria_id,p_usuario_id:u.id,p_areas:null});if(error){aviso('Não foi alterado: '+error.message);return}fim(u.nome+' voltou ao padrão do cargo.')},'sec'));
+   ac.append(button('Cancelar',()=>editor.replaceChildren(),'sec'));f.append(grid,ac);
+   f.onsubmit=async ev=>{ev.preventDefault();const sel=cx.filter(x=>x[1].checked).map(x=>x[0]);
+    const quer=cd?new Set(sel).add('equipes'):new Set(sel),final=cd&&cd.checked?[...quer]:sel;if(!final.length){aviso('Marque pelo menos um acesso.');return}
+    ok.disabled=true;let q;const igual=final.length===tem.size&&final.every(x=>tem.has(x));
+    if(!igual)q=await db.rpc('ci360_usuario_areas_definir',{p_empresa:m0.imobiliaria_id,p_usuario_id:u.id,p_areas:final});
+    if(!q?.error&&cd&&cd.checked!==extras.has(u.usuario_auth_id))q=await db.rpc('ci360_permissao_demo_definir',{p_usuario:u.usuario_auth_id,p_liberar:cd.checked});
+    ok.disabled=false;if(q?.error){aviso('Não foi salvo: '+q.error.message);return}fim('Permissões de '+u.nome+' salvas. Valem quando a pessoa abrir a Central de novo.')};
+   editor.replaceChildren(f);f.scrollIntoView({block:'nearest'});
+  }
+  tabelaUsuarios(host,['Pessoa','Cargo','Clientes que vê','O que pode abrir',''],ativos.map(u=>{const c=e('td');if(podeMexer(u))c.append(button('Alterar permissões',()=>alterar(u),'ok'));else c.textContent=u.cargo==='administrador'?'Acesso total':'';
+   const lista=doUsuario(u).map(nomeArea);if(mostra&&extras.has(u.usuario_auth_id))lista.push('Contas DEMO');
+   return [u.nome,(NOME_CARGO[u.cargo]||u.cargo)+(proprias.has(u.id)?' (personalizado)':''),CARGO_CLIENTES[u.cargo]||'Cargo sem regra definida',u.cargo==='administrador'?'Tudo':lista.join(', '),c]}));
+  if(PERM_ABRIR){const u=ativos.find(x=>x.id===PERM_ABRIR);PERM_ABRIR='';if(u&&podeMexer(u))alterar(u)}
  }
- const q=panel('Regras por cargo');
- tabelaUsuarios(q,['Cargo','Clientes que vê','O que pode fazer','Menus liberados'],Object.keys(NOME_CARGO).map(c=>[NOME_CARGO[c],CARGO_CLIENTES[c],CARGO_PODE[c],areasDoCargo(c).map(nomeArea).join(', ')]));
+ const q=panel('Padrão de cada cargo · '+m0.nome);
+ tabelaUsuarios(q,['Cargo','Clientes que vê','O que pode fazer','Menus liberados'],Object.keys(NOME_CARGO).map(c=>[NOME_CARGO[c],CARGO_CLIENTES[c],CARGO_PODE[c],areasDoCargo(c,mods).map(nomeArea).join(', ')]));
 }
 
 // ===== V219: Cadastro de imóveis por data e galeria (tela de imóveis) =====
@@ -2357,6 +2409,8 @@ async function entrar(){
  if(ADMIN_PLATAFORMA&&!revTabs('equipes').includes('Responsabilidade'))areas.equipes[2]=areas.equipes[2].replace('Corretores','Corretores|Responsabilidade');
  const mm=await db.rpc('ci360_meus_modulos',{p_empresa:T});
  MODS=new Set(mm.data||[]);
+ // V225: permissões marcadas para esta pessoa valem no lugar das do cargo
+ if(CARGO!=='administrador'){const pa=await db.rpc('ci360_minhas_areas',{p_empresa:T});if(Array.isArray(pa.data)&&pa.data.length)CARGO_AREAS[CARGO]=pa.data}
  // V222: permissão extra só para Contas DEMO (o banco confere de novo a cada ação)
  PODE_DEMO=ADMIN_PLATAFORMA;
  if(T===PLATAFORMA_ID&&!ADMIN_PLATAFORMA){const px=await db.rpc('ci360_minhas_permissoes_extra');PODE_DEMO=(px.data||[]).includes('contas_demo');if(PODE_DEMO&&!revTabs('equipes').includes('Contas DEMO'))areas.equipes[2]+='|Contas DEMO'}
