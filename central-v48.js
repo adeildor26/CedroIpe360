@@ -1062,6 +1062,7 @@ async function equipe(){
   nome.focus();
  }
  await carregar();
+ rodizioEquipe(p);
 }
 
 // ===== V104: Planos e Licenças (venda por módulo avulso e por pacote) =====
@@ -1180,9 +1181,10 @@ async function funil(){
  const bar=e('div','','actions');
  const busca=e('input');busca.placeholder='Buscar nome, telefone ou empreendimento';busca.style.maxWidth='340px';
  const origem=select([['','Todas as origens']]);origem.style.width='auto';
- bar.append(busca,origem,button('Atualizar',()=>carregar(),'sec'));
+ bar.append(button('+ Cadastrar lead',()=>cadastrarLead(()=>carregar(true)),'ok'),busca,origem,button('Atualizar',()=>carregar(),'sec'));
+ const disp=e('div');p.append(disp);minhaDisponibilidade(disp);
  const board=e('div','','kanban');
- p.append(e('p','Arraste o cartão para mudar a etapa. Clique no cartão para ver os detalhes e falar no WhatsApp.','muted'),bar,board);
+ p.append(e('p','Arraste o cartão para mudar a etapa. Clique no cartão para abrir a ficha: assumir, anotar, marcar retorno ou passar para outro corretor.','muted'),bar,board);
  let rows=[];const limite={};
  async function carregar(quieto){
   if(quieto!==true)board.replaceChildren(e('p','Carregando clientes...'));
@@ -1209,6 +1211,7 @@ async function funil(){
   metric('Novos',rows.filter(r=>r.status==='Novo').length);
   metric('Em andamento',rows.filter(r=>['Em atendimento','Visita agendada','Proposta enviada'].includes(r.status)).length);
   metric('Ganhos',rows.filter(r=>r.status==='Ganho').length);
+  metric('Retornos vencidos',rows.filter(r=>r.proximo_contato_em&&new Date(r.proximo_contato_em)<new Date()&&!['Ganho','Perdido','Descartado','Concluído'].includes(r.status)).length);
   const termo=busca.value.toLowerCase().trim();
   const vis=rows.filter(r=>(!origem.value||r.origem===origem.value)&&(!termo||[r.nome,r.telefone,r.empreendimento].join(' ').toLowerCase().includes(termo)));
   for(const et of ETAPAS){
@@ -1231,6 +1234,7 @@ async function funil(){
     meta.append(e('span',r.origem||'—'),e('span',atras(r.ultima_interacao_em||r.criado_em)));
     c.append(meta);
     if(r.corretor)c.append(e('small','Corretor: '+r.corretor));
+    if(r.proximo_contato_em)c.append(e('small','Retorno: '+quando(r.proximo_contato_em)));
     if(!r.consentimento)c.append(e('span','Sem autorização de contato','tag tag-alerta'));
     c.onclick=()=>detalhe(r);
     body.append(c);
@@ -1239,23 +1243,106 @@ async function funil(){
    col.append(body);board.append(col);
   }
  }
- function detalhe(r){
-  const d=e('dialog','','kdlg');
-  d.append(e('h3',r.nome||'Cliente'));
-  const linha=(l,v)=>{if(v){const x=e('p');x.append(e('b',l+': '),document.createTextNode(v));d.append(x)}};
-  linha('WhatsApp',foneTela(r.telefone));linha('Empreendimento',r.empreendimento);linha('Origem',r.origem);
-  linha('Corretor',r.corretor);linha('Chegou em',quando(r.criado_em));linha('Última conversa',quando(r.ultima_interacao_em));
-  linha('Mensagem',r.mensagem);
-  if(!r.consentimento)d.append(e('p','Este cliente não autorizou contato pelo site. Fale só se ele procurar a empresa.','notice'));
-  const et=select(ETAPAS.map(x=>[x,x]));et.value=r.status;et.style.width='auto';
-  const f=e('label','','field');f.append(e('span','Etapa'),et);d.append(f);
-  const acts=e('div','','actions');
-  const zap=e('a','Abrir WhatsApp');zap.className='btn-link';zap.href='https://wa.me/'+String(r.telefone||'').replace(/\D/g,'').replace(/^(?!55)/,'55');zap.target='_blank';zap.rel='noopener';
-  acts.append(button('Salvar etapa',async()=>{await mover(r.id,et.value);d.close()},'ok'),zap,button('Fechar',()=>d.close(),'sec'));
-  d.append(acts);d.onclose=()=>d.remove();document.body.append(d);d.showModal();
- }
+ function detalhe(r){fichaCliente(r.id,()=>carregar(true))}
  busca.oninput=desenhar;origem.onchange=desenhar;
  await carregar();autoAtualizar(p,()=>carregar(true));
+}
+
+// ===== V229: cadastro, ficha do cliente e corretor ocupado (sempre dentro da empresa aberta) =====
+const OCUPADO_TXT={ocupado:'Ocupado','limite do dia':'Chegou no limite do dia','atendimentos cheios':'Atendimentos cheios'};
+const situacaoCorretor=c=>!c.recebe?'Fora do rodízio':c.motivo?OCUPADO_TXT[c.motivo]+(c.motivo==='ocupado'&&c.ocupado_ate?' até '+quando(c.ocupado_ate):''):'Livre';
+function perguntarOcupado(nome,fazer){
+ const d=e('dialog','','kdlg'),acts=e('div','','actions');d.append(e('h3',nome?nome+' está ocupado':'Ficar ocupado'),e('p','Os próximos clientes vão para outro corretor livre da empresa. Os que chegaram nas últimas 24 horas e ninguém assumiu também passam.'));
+ for(const [t,m] of [['30 minutos',30],['1 hora',60],['3 horas',180],['Até eu mudar',null]])acts.append(button(t,()=>{d.close();fazer(m)}));
+ acts.append(button('Cancelar',()=>d.close(),'sec'));d.append(acts);d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+}
+async function mudarOcupado(codigo,ocupado,minutos,depois){
+ const {data,error}=await db.rpc('ci360_corretor_ocupado',{p_empresa:T,p_codigo:codigo,p_ocupado:ocupado,p_minutos:minutos});
+ if(error){aviso('Não foi alterado: '+error.message);return}
+ const n=data?.movidos||0;aviso(ocupado?'Marcado como ocupado.'+(n?' '+n+' cliente(s) passaram para outro corretor.':''):'Livre para receber clientes.'+(n?' '+n+' cliente(s) que esperavam foram distribuídos.':''));depois();
+}
+async function minhaDisponibilidade(host){
+ const {data}=await db.rpc('ci360_rodizio_painel',{p_empresa:T});if(!host.isConnected||!data?.meu)return;
+ const eu=(data.corretores||[]).find(c=>c.codigo===data.meu);if(!eu||!eu.recebe)return;
+ const de=()=>minhaDisponibilidade(host),l=e('div','','actions');l.style.cssText='margin:0 0 10px;align-items:center';l.append(e('span','Você no rodízio: '),tdTagSpan(situacaoCorretor(eu),!eu.motivo),
+  eu.motivo==='ocupado'?button('Estou livre',()=>mudarOcupado(null,false,null,de),'ok'):button('Estou ocupado',()=>perguntarOcupado('',m=>mudarOcupado(null,true,m,de)),'sec'));
+ host.replaceChildren(l);
+}
+const tdTagSpan=(t,ok)=>{const x=e('span',t,'tag');x.style.cssText=ok?'background:#e3f5ea;color:#17653b':'background:#fff0d6;color:#8a5200';return x};
+async function rodizioEquipe(antes){
+ const p=e('section','','panel');antes.after(p);p.append(e('h3','Quem está livre agora em '+EMPRESA),e('p','A Iris atende e filtra primeiro. Quando o cliente precisa de uma pessoa, vai para um corretor livre desta empresa. Se ele estiver ocupado, vai para outro.','muted'));
+ const host=e('div');p.append(host);
+ const carregar=async()=>{
+  const {data,error}=await db.rpc('ci360_rodizio_painel',{p_empresa:T});if(!host.isConnected)return;host.replaceChildren();
+  if(error){host.append(e('p','Não foi possível carregar: '+error.message));return}
+  const cs=data.corretores||[],livres=cs.filter(c=>c.recebe&&!c.motivo);
+  if(data.espera)host.append(e('p',data.espera+' cliente(s) esperando um corretor ficar livre.','notice'));
+  if(!livres.length)host.append(e('p','Nenhum corretor livre agora. Os clientes esperam e entram assim que alguém ficar livre.','notice'));
+  else if(livres.length===1)host.append(e('p','Só '+livres[0].nome+' está livre. Para o cliente passar para outro, coloque mais um corretor no rodízio.','notice'));
+  tabelaUsuarios(host,['Corretor','Situação','Recebeu hoje','Atendendo','Esperando ele assumir','Limite por dia','Máximo ao mesmo tempo',''],cs.map(c=>{const a=e('td'),x=e('div','','actions'),st=e('td');st.append(tdTagSpan(situacaoCorretor(c),c.recebe&&!c.motivo));x.style.marginTop='0';
+   if(c.recebe)x.append(c.motivo==='ocupado'?button('Marcar livre',()=>mudarOcupado(c.codigo,false,null,carregar),'ok'):button('Marcar ocupado',()=>perguntarOcupado(c.nome,m=>mudarOcupado(c.codigo,true,m,carregar)),'sec'));
+   if(data.gestor)x.append(button('Limites',()=>limites(c),'sec'));a.append(x);
+   return [c.nome,st,String(c.hoje),String(c.atendendo),String(c.aguardando),c.limite_dia?String(c.limite_dia):'Sem limite',c.max?String(c.max):'Sem limite',a]}));
+ };
+ function limites(c){
+  const d=e('dialog','','kdlg'),f=e('form'),n=v=>{const i=e('input');i.type='number';i.min='1';i.max='200';i.value=v||'';i.placeholder='Sem limite';return i},a=n(c.limite_dia),b=n(c.max);
+  d.append(e('h3','Limites de '+c.nome),f);field(f,'Quantos clientes por dia',a);field(f,'Quantos atendendo ao mesmo tempo',b);f.append(e('p','Quando chega no limite, o próximo cliente vai para outro corretor. Deixe vazio para não ter limite.','muted'));
+  const ok=e('button','Salvar limites'),ac=e('div','','actions');ac.append(ok,button('Cancelar',()=>d.close(),'sec'));f.append(ac);
+  f.onsubmit=async ev=>{ev.preventDefault();ok.disabled=true;const {error}=await db.rpc('ci360_corretor_limites',{p_empresa:T,p_codigo:c.codigo,p_limite_dia:a.value?Number(a.value):null,p_max:b.value?Number(b.value):null});ok.disabled=false;if(error){alert('Não foi salvo: '+error.message);return}d.close();aviso('Limites salvos.');carregar()};
+  d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+ }
+ await carregar();autoAtualizar(p,carregar);
+}
+function campoEmpreendimento(v){
+ const i=e('input'),dl=e('datalist');i.value=v||'';i.maxLength=160;i.placeholder='Comece a digitar';dl.id='lista-emp-'+Math.random().toString(36).slice(2);
+ for(const t of [...new Set((typeof catalog!=='undefined'?catalog:[]).map(x=>x.titulo||x.nome).filter(Boolean))].sort())dl.append(new Option(t,t));i.setAttribute('list',dl.id);document.body.append(dl);return [i,dl];
+}
+async function cadastrarLead(depois){
+ const {data:rod,error:er}=await db.rpc('ci360_rodizio_painel',{p_empresa:T});if(er){aviso('Não foi possível abrir o cadastro: '+er.message);return}
+ const d=e('dialog','','kdlg'),f=e('form'),msg=e('p','','notice');msg.hidden=true;msg.setAttribute('role','alert');d.append(e('h3','Cadastrar lead · '+EMPRESA),f);
+ const nome=e('input'),tel=e('input'),[emp,dl]=campoEmpreendimento(''),ori=select([['','Escolha'],...['Indicação','Telefone','Plantão','WhatsApp','Portal','Evento','Outro'].map(x=>[x,x])]),obs=e('textarea'),aut=e('input'),lab=e('label','','field');
+ nome.required=tel.required=ori.required=true;nome.maxLength=120;tel.inputMode='tel';tel.placeholder='(11) 99999-9999';obs.rows=3;obs.maxLength=1500;obs.placeholder='Opcional';
+ field(f,'Nome',nome);field(f,'WhatsApp com DDD',tel);field(f,'Empreendimento de interesse',emp);field(f,'De onde veio',ori);
+ let quem=null;if(rod.gestor){quem=select([['rodizio','Rodízio: o próximo corretor livre'],['iris','Ninguém ainda: a Iris atende primeiro'],...(rod.corretores||[]).map(c=>[c.codigo,c.nome+(c.motivo?' ('+OCUPADO_TXT[c.motivo].toLowerCase()+')':'')])]);field(f,'Quem atende',quem)}
+ field(f,'Anotação',obs);aut.type='checkbox';aut.style.width='auto';lab.style.cssText='display:flex;gap:8px;align-items:center';lab.append(aut,e('span','A pessoa autorizou contato pelo WhatsApp'));
+ const ok=e('button','Cadastrar'),ac=e('div','','actions');ok.classList.add('btn-ok');ac.append(ok,button('Cancelar',()=>d.close(),'sec'));f.append(lab,msg,ac);
+ f.onsubmit=async ev=>{ev.preventDefault();ok.disabled=true;msg.hidden=true;const {data,error}=await db.rpc('ci360_lead_cadastrar',{p_empresa:T,p_nome:nome.value,p_telefone:tel.value,p_empreendimento:emp.value,p_origem:ori.value,p_observacao:obs.value,p_autorizou:aut.checked,p_destino:quem?quem.value:null});ok.disabled=false;
+  if(error){msg.textContent=error.message;msg.hidden=false;return}d.close();depois();
+  if(data.ja_existia){aviso('Este WhatsApp já estava cadastrado. Abri a ficha dele.');fichaCliente(data.id,depois)}
+  else aviso(nome.value.trim()+' foi cadastrado.'+(data.corretor?' Corretor: '+data.corretor+'.':quem?.value==='rodizio'?(aut.checked?' Nenhum corretor livre agora: ficou na espera.':' Ficou sem corretor: ninguém livre agora e a pessoa não autorizou contato.'):' Sem corretor por enquanto.'))};
+ d.onclose=()=>{d.remove();dl.remove()};document.body.append(d);d.showModal();nome.focus();
+}
+async function fichaCliente(id,depois=()=>{}){
+ const d=e('dialog','','kdlg');d.style.width='min(720px,94vw)';d.append(e('p','Abrindo a ficha...'));d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+ const msg=e('p','','notice');msg.setAttribute('role','status');
+ const fazer=async(fn,args,texto)=>{const {data,error}=await db.rpc(fn,{p_empresa:T,p_lead:id,...args});await carregar();msg.textContent=error?'Não foi feito: '+error.message:(typeof texto==='function'?texto(data):texto);msg.hidden=false;if(!error)depois();return !error};
+ async function carregar(){
+  const {data:r,error}=await db.rpc('ci360_lead_ficha',{p_empresa:T,p_lead:id});d.replaceChildren();
+  if(error||!r){d.append(e('p','Não foi possível abrir: '+(error?.message||'cliente não encontrado')),button('Fechar',()=>d.close(),'sec'));return}
+  msg.hidden=true;const encerrado=['Ganho','Perdido','Descartado','Concluído'].includes(r.status);
+  d.append(e('h3',r.nome||'Cliente'),msg);
+  const g=e('div','','grid'),linha=(l,v)=>{if(v){const x=e('p');x.style.margin='0';x.append(e('b',l+': '),document.createTextNode(v));g.append(x)}};
+  linha('WhatsApp',r.telefone?foneTela(r.telefone):'Não informado');linha('Empreendimento',r.empreendimento);linha('Origem',r.origem);linha('Chegou em',quando(r.criado_em));linha('Última conversa',r.ultima?quando(r.ultima):'');linha('Valor',r.valor?Number(r.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'');linha('Retorno',r.retorno?quando(r.retorno):'');
+  linha('Corretor',r.corretor?r.corretor+(r.motivo?' ('+OCUPADO_TXT[r.motivo].toLowerCase()+')':''):(r.espera?'Esperando um corretor livre':'Nenhum ainda'));
+  linha('Quem atende agora',r.modo==='HUMANO'?(r.atendente||'Corretor')+', desde '+quando(r.assumido_em):'Iris, até alguém assumir');d.append(g);
+  if(r.mensagem){const x=e('p');x.append(e('b','Mensagem: '),document.createTextNode(r.mensagem));d.append(x)}
+  if(!r.consentimento)d.append(e('p','Este cliente não autorizou contato. Fale só se ele procurar a empresa.','notice'));
+  const a=e('div','','actions');
+  if(!encerrado)a.append(r.modo==='HUMANO'?button('Devolver para a Iris',()=>fazer('ci360_lead_assumir',{p_assumir:false},'Devolvido para a Iris.'),'sec'):button('Assumir atendimento',()=>fazer('ci360_lead_assumir',{p_assumir:true},'Você assumiu este cliente.'),'ok'),button(r.corretor?'Passar para outro livre':'Mandar para um corretor livre',()=>fazer('ci360_lead_transferir',{p_destino:null},n=>'Passou para '+n+'.'),'sec'));
+  if(r.telefone){const zap=e('a','Abrir WhatsApp');zap.className='btn-link';zap.href='https://wa.me/'+String(r.telefone).replace(/\D/g,'').replace(/^(?!55)/,'55');zap.target='_blank';zap.rel='noopener';a.append(zap)}
+  d.append(a);
+  const bloco=(t,aberto)=>{const x=e('details'),c=e('div');x.open=!!aberto;x.style.cssText='border-top:1px solid #dce4eb;padding:10px 0;margin-top:10px';const sm=e('summary',t);sm.style.cssText='cursor:pointer;font-weight:700';c.style.paddingTop='10px';x.append(sm,c);d.append(x);return c};
+  const c1=bloco('Etapa e corretor',true),et=select(ETAPAS.map(x=>[x,x]));et.value=r.status;field(c1,'Etapa',et);c1.append(button('Salvar etapa',async()=>{const {error}=await db.rpc('ci360_funil_mover',{p_empresa:T,p_lead:id,p_status:et.value});await carregar();msg.textContent=error?'Não foi salvo: '+error.message:'Etapa salva.';msg.hidden=false;if(!error)depois()}));
+  if(r.gestor&&(r.corretores||[]).length&&!encerrado){const co=select([['','Escolha o corretor'],...r.corretores.filter(x=>x.codigo!==r.corretor_codigo).map(x=>[x.codigo,x.nome+(x.motivo?' ('+OCUPADO_TXT[x.motivo].toLowerCase()+')':'')])]);const w=e('div');w.style.marginTop='12px';c1.append(w);field(w,'Trocar corretor',co);w.append(button('Trocar',()=>{if(co.value)fazer('ci360_lead_transferir',{p_destino:co.value},n=>'Agora está com '+n+'.')},'sec'))}
+  const c2=bloco('Anotar e marcar retorno',true),tipo=select(['Anotação','WhatsApp','Ligação','Visita','E-mail','Proposta'].map(x=>[x,x])),tx=e('textarea');tx.rows=3;tx.maxLength=1500;tx.placeholder='O que foi conversado';field(c2,'Tipo',tipo);field(c2,'Anotação',tx);c2.append(button('Salvar anotação',()=>fazer('ci360_lead_anotar',{p_tipo:tipo.value,p_texto:tx.value},'Anotação salva.')));
+  const dt=e('input');dt.type='datetime-local';if(r.retorno){const z=new Date(r.retorno);dt.value=new Date(z-z.getTimezoneOffset()*60000).toISOString().slice(0,16)}const w2=e('div'),ar=e('div','','actions');w2.style.marginTop='12px';c2.append(w2);field(w2,'Falar de novo em',dt);ar.append(button('Marcar retorno',()=>{if(dt.value)fazer('ci360_lead_retorno',{p_quando:new Date(dt.value).toISOString()},'Retorno marcado.')},'sec'));if(r.retorno)ar.append(button('Tirar retorno',()=>fazer('ci360_lead_retorno',{p_quando:null},'Retorno retirado.'),'sec'));w2.append(ar);
+  const c3=bloco('Corrigir cadastro'),f=e('form'),n=e('input'),t=e('input'),[em,dl]=campoEmpreendimento(r.empreendimento),v=e('input'),par=e('input'),lb=e('label','','field');n.value=r.nome||'';n.required=true;n.maxLength=120;t.value=r.telefone?foneTela(r.telefone):'';t.inputMode='tel';v.type='number';v.min='0';v.step='0.01';v.value=r.valor||'';c3.append(dl);
+  field(f,'Nome',n);field(f,'WhatsApp com DDD',t);field(f,'Empreendimento',em);field(f,'Valor do interesse (R$)',v);if(r.consentimento){par.type='checkbox';par.style.width='auto';lb.style.cssText='display:flex;gap:8px;align-items:center';lb.append(par,e('span','O cliente pediu para não receber mais contato'));f.append(lb)}
+  f.append(e('button','Salvar cadastro'));f.onsubmit=ev=>{ev.preventDefault();fazer('ci360_lead_editar',{p_nome:n.value,p_telefone:t.value,p_empreendimento:em.value,p_valor:v.value?Number(v.value):null,p_parar_contato:par.checked},'Cadastro salvo.')};c3.append(f);
+  const c4=bloco('Histórico ('+(r.historico||[]).length+')');if(!(r.historico||[]).length)c4.append(e('p','Nada registrado ainda.','muted'));for(const h of r.historico||[]){const x=e('p');x.style.margin='0 0 8px';x.append(e('b',h.tipo+': '),document.createTextNode(h.texto),e('br'),e('small',quando(h.em)+(h.quem?' · '+h.quem:' · automático'),'muted'));c4.append(x)}
+  const fim=e('div','','actions');fim.append(button('Fechar',()=>d.close(),'sec'));d.append(fim);
+ }
+ await carregar();
 }
 
 // ===== V222: Contas DEMO para quem tem a permissão extra =====
