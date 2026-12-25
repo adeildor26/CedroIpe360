@@ -1268,7 +1268,7 @@ async function funil(){
   const antes=r.status;r.status=etapa;desenhar();
   const {error}=await db.rpc('ci360_funil_mover',{p_empresa:T,p_lead:id,p_status:etapa});
   if(error){r.status=antes;desenhar();aviso('Não foi possível mover: '+error.message)}
-  else aviso(r.nome+' → '+etapa);
+  else{aviso(r.nome+' → '+etapa);if(['Visita agendada','Proposta enviada','Ganho','Perdido'].includes(etapa)){aviso(r.nome+' → '+etapa+'. Preencha os dados na ficha para entrar no relatório.');fichaCliente(id,()=>carregar(true))}}
  }
  function desenhar(){
   board.replaceChildren();
@@ -1312,6 +1312,62 @@ async function funil(){
  function detalhe(r){fichaCliente(r.id,()=>carregar(true))}
  busca.oninput=desenhar;origem.onchange=desenhar;
  await carregar();autoAtualizar(p,()=>carregar(true));
+}
+
+// ===== V233: visita, proposta e venda do cliente =====
+const reais=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const diaBR=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
+const VISITA_TXT={agendado:'Marcada',concluido:'Realizada',cancelado:'Cancelada','cancelado: não compareceu':'Não compareceu'};
+const NEGOCIO_TXT={aberta:'Em aberto',ganha:'Vendido',perdida:'Não fechou'};
+const paraLocal=t=>{const z=new Date(t);return new Date(z-z.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+async function processoDaFicha(host,id,feito){
+ const {data:r,error}=await db.rpc('ci360_lead_processo',{p_empresa:T,p_lead:id});if(!host.isConnected)return;host.replaceChildren();
+ const x=e('details'),sm=e('summary','Visita, proposta e venda');x.open=true;x.style.cssText='border-top:1px solid #dce4eb;padding:10px 0;margin-top:10px';sm.style.cssText='cursor:pointer;font-weight:700;margin-bottom:10px';x.append(sm);host.append(x);
+ if(error){x.append(e('p','Não foi possível abrir: '+error.message));return}
+ const er=e('p','','notice');er.hidden=true;er.setAttribute('role','alert');
+ const fazer=async(fn,args,t,bt)=>{if(bt)bt.disabled=true;const q=await db.rpc(fn,{p_empresa:T,p_lead:id,...args});if(bt)bt.disabled=false;if(q.error){er.textContent='Não foi salvo: '+q.error.message;er.hidden=false;er.scrollIntoView({block:'nearest'});return}feito(t)};
+ const caixa=t=>{const c=e('div');c.style.cssText='border:1px solid #dce4eb;border-radius:10px;padding:12px;margin:0 0 10px';c.append(e('b',t));x.append(c);return c},num=(v)=>{const i=e('input');i.type='number';i.min='1';i.step='0.01';i.inputMode='decimal';i.value=v??'';i.required=true;return i};
+ const imovel=v=>{const i=select([['','Não informar'],...r.imoveis.map(m=>[m.id,m.t])]);i.value=v||'';return i};
+ const aberta=r.negocios.find(n=>n.status==='aberta'),fechado=r.negocios.find(n=>n.status==='ganha'),encerrado=['Ganho','Perdido','Descartado','Concluído'].includes(r.status),marcada=r.visitas.find(v=>v.status==='agendado');
+ x.append(er);const area1=e('div');
+ const abrirForm=f=>{area1.replaceChildren(f);f.querySelector('input,select,textarea')?.focus()};
+ // visita
+ const c1=caixa('Visita');if(!r.visitas.length)c1.append(e('p','Nenhuma visita marcada.','muted'));
+ for(const v of r.visitas){const l=e('p',quando(v.inicio)+(v.local?' · '+v.local:'')+' · '+(VISITA_TXT[v.status]||v.status));l.style.margin='8px 0 4px';c1.append(l);if(v.obs)c1.append(e('small',v.obs,'muted'));
+  if(v.status==='agendado'){const a=e('div','','actions');a.style.marginTop='4px';a.append(button('Realizada',()=>fazer('ci360_visita_baixa',{p_id:v.id,p_resultado:'concluido'},'Visita realizada.'),'ok'),button('Não compareceu',()=>fazer('ci360_visita_baixa',{p_id:v.id,p_resultado:'cancelado: não compareceu'},'Registrado: não compareceu.'),'sec'),button('Remarcar',()=>formVisita(v),'sec'),button('Cancelar visita',()=>{if(confirm('Cancelar esta visita?'))fazer('ci360_visita_baixa',{p_id:v.id,p_resultado:'cancelado'},'Visita cancelada.')},'sec'));c1.append(a)}}
+ function formVisita(v){const f=e('form','','panel'),d=e('input'),lo=e('input'),ob=e('input');d.type='datetime-local';d.required=true;if(v)d.value=paraLocal(v.inicio);lo.value=v?.local||'';lo.maxLength=300;lo.placeholder='Ex.: stand de vendas';ob.value=v?.obs||'';ob.maxLength=1000;ob.placeholder='Opcional';
+  f.append(e('h4',v?'Remarcar visita':'Marcar visita'));field(f,'Dia e hora',d);field(f,'Local',lo);field(f,'Observação',ob);const ok=e('button','Salvar visita'),a=e('div','','actions');a.append(ok,button('Fechar',()=>area1.replaceChildren(),'sec'));f.append(a);f.onsubmit=ev=>{ev.preventDefault();fazer('ci360_visita_salvar',{p_id:v?.id||null,p_inicio:new Date(d.value).toISOString(),p_local:lo.value,p_obs:ob.value},'Visita marcada para '+quando(new Date(d.value).toISOString())+'.',ok)};abrirForm(f)}
+ // proposta e venda
+ const c2=caixa('Proposta e venda');if(!r.negocios.length)c2.append(e('p','Nenhuma proposta registrada.','muted'));
+ for(const n of r.negocios){const l=e('p',NEGOCIO_TXT[n.status]+': '+(n.status==='ganha'?reais(n.fechado)+' em '+quando(n.encerrada_em).split(',')[0]:n.status==='perdida'?(n.motivo||'sem motivo'):reais(n.proposto)+(n.previsao?' · fechar até '+diaBR(n.previsao):'')));l.style.margin='8px 0 2px';c2.append(l);if(n.imovel||n.obs)c2.append(e('small',[n.imovel,n.obs].filter(Boolean).join(' · '),'muted'))}
+ function formProposta(){const f=e('form','','panel'),im=imovel(aberta?.imovel_id),v=num(aberta?.proposto),d=e('input'),ob=e('input');d.type='date';d.value=aberta?.previsao||'';ob.value=aberta?.obs||'';ob.maxLength=500;ob.placeholder='Opcional';f.append(e('h4',aberta?'Alterar proposta':'Registrar proposta'));field(f,'Imóvel',im);field(f,'Valor da proposta (R$)',v);field(f,'Previsão de fechar',d);field(f,'Próximo passo',ob);
+  const ok=e('button','Salvar proposta'),a=e('div','','actions');a.append(ok,button('Fechar',()=>area1.replaceChildren(),'sec'));f.append(a);f.onsubmit=ev=>{ev.preventDefault();fazer('ci360_proposta_salvar',{p_imovel:im.value||null,p_valor:Number(v.value),p_previsao:d.value||null,p_obs:ob.value},'Proposta de '+reais(v.value)+' salva.',ok)};abrirForm(f)}
+ function formVenda(){const f=e('form','','panel'),im=imovel(aberta?.imovel_id),v=num(aberta?.proposto),d=e('input');d.type='date';d.required=true;d.value=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});d.max=d.value;f.append(e('h4','Registrar venda'));field(f,'Imóvel vendido',im);field(f,'Valor da venda (R$)',v);field(f,'Data da venda',d);
+  const ok=e('button','Confirmar venda'),a=e('div','','actions');ok.classList.add('btn-ok');a.append(ok,button('Fechar',()=>area1.replaceChildren(),'sec'));f.append(a);f.onsubmit=ev=>{ev.preventDefault();fazer('ci360_negocio_encerrar',{p_vendeu:true,p_imovel:im.value||null,p_valor:Number(v.value),p_data:d.value,p_motivo:null},'Venda de '+reais(v.value)+' registrada.',ok)};abrirForm(f)}
+ function formPerda(){const f=e('form','','panel'),m=select([['','Escolha o motivo'],...['Crédito negado','Achou caro','Comprou outro imóvel','Desistiu da compra','Não respondeu mais','Localização','Outro'].map(z=>[z,z])]),o=e('input');m.required=true;o.maxLength=200;o.placeholder='Opcional';f.append(e('h4','Não fechou'));field(f,'Motivo',m);field(f,'Detalhe',o);
+  const ok=e('button','Salvar'),a=e('div','','actions');a.append(ok,button('Fechar',()=>area1.replaceChildren(),'sec'));f.append(a);f.onsubmit=ev=>{ev.preventDefault();fazer('ci360_negocio_encerrar',{p_vendeu:false,p_imovel:null,p_valor:null,p_data:null,p_motivo:m.value+(o.value.trim()?': '+o.value.trim():'')},'Registrado: não fechou.',ok)};abrirForm(f)}
+ const a=e('div','','actions');
+ if(!encerrado){if(!marcada)a.append(button('Marcar visita',()=>formVisita(null)));a.append(button(aberta?'Alterar proposta':'Registrar proposta',formProposta))}
+ if(!fechado&&!['Perdido','Descartado'].includes(r.status))a.append(button('Registrar venda',formVenda,'ok'));
+ if(!encerrado||(r.status==='Perdido'&&!r.negocios.some(n=>n.status==='perdida')))a.append(button('Não fechou',formPerda,'sec'));
+ if(r.gestor&&!aberta&&r.negocios.some(n=>n.status!=='aberta')&&['Ganho','Perdido'].includes(r.status))a.append(button('Desfazer fechamento',()=>{if(confirm('Desfazer este fechamento? A negociação volta a ficar aberta.'))fazer('ci360_negocio_reabrir',{},'Fechamento desfeito.')},'sec'));
+ x.append(a,area1);
+}
+async function visitasTela(){
+ const p=panel('Visitas de '+EMPRESA),bar=e('div','','actions'),f=select([['prox','Próximas'],['atras','Passaram e faltam baixa'],['feitas','Realizadas'],['todas','Todas']]),host=e('div');f.style.width='auto';f.setAttribute('aria-label','Quais visitas');p.append(e('p','Marque uma visita na ficha do cliente, no Funil.','muted'),bar,host);bar.append(f);let rows=[],antes='';host.append(e('p','Carregando...'));
+ const des=()=>{const h=Date.now(),passou=v=>new Date(v.inicio)<h,q={prox:v=>v.status==='agendado'&&!passou(v),atras:v=>v.status==='agendado'&&passou(v),feitas:v=>v.status==='concluido',todas:()=>true},vis=rows.filter(q[f.value]);if(['feitas','todas'].includes(f.value))vis.reverse();$('indicadores').replaceChildren();metric('Próximas',rows.filter(q.prox).length);metric('Faltam baixa',rows.filter(q.atras).length);metric('Realizadas',rows.filter(q.feitas).length);host.replaceChildren();
+  if(!vis.length){host.append(e('p','Nenhuma visita aqui.'));return}
+  tabelaUsuarios(host,['Quando','Cliente','WhatsApp','Local','Responsável','Situação',''],vis.map(v=>{const a=e('td');a.append(button('Abrir ficha',()=>fichaCliente(v.lead_id,()=>car(true)),'sec'));return [quando(v.inicio),v.nome,v.telefone?foneTela(v.telefone):'',v.lugar||v.empreendimento||'',v.responsavel||'',v.status==='agendado'&&passou(v)?'Falta baixa':VISITA_TXT[v.status]||v.status,a]}))};
+ const car=async quieto=>{const {data,error}=await db.rpc('ci360_visitas_listar',{p_empresa:T});if(!host.isConnected)return;if(error){if(!quieto)host.replaceChildren(e('p','Não foi possível carregar: '+error.message));return}const j=JSON.stringify(data);if(quieto===true&&j===antes)return;antes=j;rows=data||[];des()};
+ f.onchange=des;await car();autoAtualizar(p,()=>car(true));
+}
+async function negociosTela(){
+ const vendas=tab==='Fechamentos',p=panel((vendas?'Fechamentos':'Propostas em aberto')+' de '+EMPRESA),host=e('div');p.append(e('p',vendas?'Vendas e negociações que não fecharam.':'Registre a proposta na ficha do cliente, no Funil.','muted'),host);host.append(e('p','Carregando...'));let antes='';
+ const car=async quieto=>{const {data,error}=await db.rpc('ci360_negocios_listar',{p_empresa:T});if(!host.isConnected)return;if(error){if(!quieto)host.replaceChildren(e('p','Não foi possível carregar: '+error.message));return}const j=JSON.stringify(data);if(quieto===true&&j===antes)return;antes=j;const rows=data||[],ab=rows.filter(n=>n.status==='aberta'),ga=rows.filter(n=>n.status==='ganha'),soma=(l,k)=>l.reduce((t,n)=>t+Number(n[k]||0),0),vis=vendas?rows.filter(n=>n.status!=='aberta'):ab;
+  $('indicadores').replaceChildren();metric('Propostas abertas',ab.length);metric('Valor em proposta',reais(soma(ab,'proposto')));metric('Vendas',ga.length);metric('Total vendido',reais(soma(ga,'fechado')));host.replaceChildren();
+  if(!vis.length){host.append(e('p',vendas?'Nenhum fechamento registrado ainda.':'Nenhuma proposta em aberto.'));return}
+  tabelaUsuarios(host,['Cliente','Imóvel','Corretor',vendas?'Resultado':'Valor',vendas?'Valor ou motivo':'Previsão','Data',''],vis.map(n=>{const a=e('td');a.append(button('Abrir ficha',()=>fichaCliente(n.lead_id,()=>car(true)),'sec'));return [n.nome,n.imovel||'',n.corretor||'',vendas?NEGOCIO_TXT[n.status]:reais(n.proposto),vendas?(n.status==='ganha'?reais(n.fechado):n.motivo||''):diaBR(n.previsao),quando(n.encerrada_em||n.criado_em).split(',')[0],a]}))};
+ await car();autoAtualizar(p,()=>car(true));
 }
 
 // ===== V232: histórico das conversas do cliente =====
@@ -1437,7 +1493,7 @@ async function fichaCliente(id,depois=()=>{}){
   if(!encerrado)a.append(r.modo==='HUMANO'?button('Devolver para a Iris',()=>fazer('ci360_lead_assumir',{p_assumir:false},'Devolvido para a Iris.'),'sec'):button('Assumir atendimento',()=>fazer('ci360_lead_assumir',{p_assumir:true},'Você assumiu este cliente.'),'ok'),button(r.corretor?'Passar para outro livre':'Mandar para um corretor livre',()=>fazer('ci360_lead_transferir',{p_destino:null},n=>'Passou para '+n+'.'),'sec'));
   if(r.telefone){const zap=e('a','Abrir WhatsApp');zap.className='btn-link';zap.href='https://wa.me/'+String(r.telefone).replace(/\D/g,'').replace(/^(?!55)/,'55');zap.target='_blank';zap.rel='noopener';a.append(zap)}
   d.append(a);
-  const cv=e('div');d.append(cv);conversaDaFicha(cv,id);
+  const cv=e('div');d.append(cv);conversaDaFicha(cv,id);const pv=e('div');d.append(pv);processoDaFicha(pv,id,async t=>{await carregar();msg.textContent=t;msg.hidden=false;depois()});
   const bloco=(t,aberto)=>{const x=e('details'),c=e('div');x.open=!!aberto;x.style.cssText='border-top:1px solid #dce4eb;padding:10px 0;margin-top:10px';const sm=e('summary',t);sm.style.cssText='cursor:pointer;font-weight:700';c.style.paddingTop='10px';x.append(sm,c);d.append(x);return c};
   const c1=bloco('Etapa e corretor',true),et=select(ETAPAS.map(x=>[x,x]));et.value=r.status;field(c1,'Etapa',et);c1.append(button('Salvar etapa',async()=>{const {error}=await db.rpc('ci360_funil_mover',{p_empresa:T,p_lead:id,p_status:et.value});await carregar();msg.textContent=error?'Não foi salvo: '+error.message:'Etapa salva.';msg.hidden=false;if(!error)depois()}));
   if(r.gestor&&(r.corretores||[]).length&&!encerrado){const co=select([['','Escolha o corretor'],...r.corretores.filter(x=>x.codigo!==r.corretor_codigo).map(x=>[x.codigo,x.nome+(x.motivo?' ('+OCUPADO_TXT[x.motivo].toLowerCase()+')':'')])]);const w=e('div');w.style.marginTop='12px';c1.append(w);field(w,'Trocar corretor',co);w.append(button('Trocar',()=>{if(co.value)fazer('ci360_lead_transferir',{p_destino:co.value},n=>'Agora está com '+n+'.')},'sec'))}
@@ -2542,6 +2598,8 @@ function render(){
  if(area==='equipes'&&tab==='Contas DEMO'&&PODE_DEMO){contasDemoTela();return}
  if(area==='executivo'&&tab===REL_DEMO_TAB){relatorioDemoTela();return}
  if(area==='ia'&&(tab==='Conversas'||tab==='WhatsApp')){conversasTela();return}
+ if(area==='agenda'&&(tab==='Visitas'||tab==='Compromissos')){visitasTela();return}
+ if(area==='negociacoes'&&['Propostas','Negociações','Fechamentos'].includes(tab)){negociosTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
