@@ -3059,6 +3059,44 @@ function rotuloTela(a,t){
 function nomeMenu([a,t]){return areas[a][1]+' › '+rotuloTela(a,t)}
 
 function controlesMenuCedro(nav){
+    // CI360_MENU_CENTRAL_IA_V4
+    queueMicrotask(()=>{
+        const podeVer=()=>authorized && CARGO==='administrador' && (
+            T===PLATAFORMA_ID || ADMIN_PLATAFORMA ||
+            String(EMPRESA).normalize('NFD')
+            .replace(/[\u0300-\u036f]/g,'')
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g,'')==='cedroipeimoveis'
+        );
+
+        const atual=document.getElementById('ci360CentralIaMenu');
+
+        if(!podeVer()){
+            if(atual)atual.remove();
+            return;
+        }
+
+        if(atual)return;
+
+        const host=document.getElementById('cedroNavegacao');
+        const linha=host?.querySelector('#menuFav')?.parentElement;
+        if(!linha)return;
+
+        const b=document.createElement('button');
+        b.type='button';
+        b.id='ci360CentralIaMenu';
+        b.textContent='Central IA';
+        b.style.gridColumn='1 / -1';
+
+        b.onclick=()=>{
+            if(podeVer()){
+                window.open('https://cedroipe360-central-ia-previa.thrivingwood64.chatgpt.site/','_blank','noopener,noreferrer');
+            }
+        };
+
+        linha.append(b);
+    });
+
  const busca=$('buscaMenu'),side=$('sidebar');
  if($('cedroNavegacao'))return;
  const wrap=e('div');wrap.id='cedroNavegacao';
@@ -3677,24 +3715,7 @@ function lic009Menu(id,t){
  const bar=e('div','','actions');bar.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:5px';
  bar.append(button('Abrir todos',()=>nav.querySelectorAll('details').forEach(d=>d.open=true),'sec'),button('Recolher',()=>nav.querySelectorAll('details').forEach(d=>d.open=false),'sec'));nav.append(bar);
  if(matches('Painel executivo resumo geral'))sub(nav,mods.executivo,'Resumo','Painel Executivo');
-    // CI360_MENU_CENTRAL_IA_V3
-    const ci360PodeVer=()=>authorized && CARGO==='administrador' && (T===PLATAFORMA_ID ||
-        ADMIN_PLATAFORMA ||
-        String(EMPRESA).normalize('NFD')
-        .replace(/[\u0300-\u036f]/g,'')
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g,'')==='cedroipeimoveis'
-    );
 
-    if(ci360PodeVer()){
-        const ci360Menu=button('Central IA',()=>{
-            if(ci360PodeVer()){
-                window.open('https://cedroipe360-central-ia-previa.thrivingwood64.chatgpt.site/','_blank','noopener,noreferrer');
-            }
-        });
-        ci360Menu.id='ci360CentralIaMenu';
-        nav.append(ci360Menu);
-    }
 
  details(nav,'exec','Relatórios Gerenciais',d=>mods.executivo.tabs.forEach(x=>{if(matches('Relatórios Gerenciais '+x))sub(d,mods.executivo,x)}),id==='executivo');
  for(const [name,items] of groups)details(nav,'g:'+name,name,d=>{
