@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 10
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ACCOUNT_ID: f621217f2c53ea597c76e84c8beb439f
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,8 +28,8 @@ jobs:
       - name: Conferir chave do Cloudflare
         shell: bash
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo '::error::Falta cadastrar CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID em Settings > Secrets and variables > Actions'; exit 1
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo '::error::Falta cadastrar CLOUDFLARE_API_TOKEN em Settings > Secrets and variables > Actions'; exit 1
           fi
       - name: Validar e separar o site
         shell: bash
