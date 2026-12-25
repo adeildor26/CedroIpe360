@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head><meta charset="utf-8"><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="Encontre apartamentos novos e na planta. Atendimento direto pelo WhatsApp." name="description"/><title>Plano&GO | Apartamentos e Empreendimentos</title><link href="styles.css" rel="stylesheet"/><link href="redesign.css" rel="stylesheet"/><link href="crm.css" rel="stylesheet"/><link href="purpose.css" rel="stylesheet"/><link href="natureza.css" rel="stylesheet"/><link href="launches.css" rel="stylesheet"/><link href="navigation-v13.css" rel="stylesheet"/><link href="v18-1.css" rel="stylesheet"/><script>
+/* Recebe links de recuperação enviados pelo Supabase para a Site URL.
+   Encaminha os tokens temporários apenas dentro do próprio domínio,
+   sem armazená-los nem enviá-los a serviços externos. */
+(function () {
+  var h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  var q = new URLSearchParams(location.search);
+  if (h.get('type') === 'recovery' || q.get('type') === 'recovery') {
+    location.replace('recuperar-senha.html' + location.search + location.hash);
+  }
+})();
+</script><link href="v31-public.css?v=34" rel="stylesheet"/><link href="v35-ajustes.css?v=35" rel="stylesheet"/><style>.ci-category-gallery{margin-top:1rem}.ci-category-gallery details{padding:.7rem;border:1px solid #ddd;border-radius:8px;margin:.5rem 0}.ci-category-gallery summary{cursor:pointer;font-weight:700}.ci-category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px}.ci-category-grid img,.ci-category-grid video{width:100%;height:100px;object-fit:contain}.ci-category-grid button{border:0;background:transparent;cursor:pointer}</style>
+<!-- HF-054-BEGIN -->
+<style id="hf054-consolidado">
+
+#catalogPager button[data-step], #slidePrev, #slideNext,
+.ci36-page .ci36-prev, .ci36-page .ci36-next,
+.ci36-page .header nav a[href*="index.html"] {
+ background:#087a50 !important; color:#fff !important;
+ border:1px solid #087a50 !important; font-weight:700;
+ opacity:1 !important; box-shadow:0 2px 8px #0003;
+}
+.ci36-page .ci36-prev,.ci36-page .ci36-next {width:44px;height:44px;}
+.ci36-page .header nav a[href*="index.html"] {display:inline-block;padding:8px 12px;border-radius:8px;}
+#catalogPager button[data-step]:not(:disabled):hover,#slidePrev:hover,#slideNext:hover,.ci36-page .ci36-prev:hover,.ci36-page .ci36-next:hover {background:#065c3d !important;}
+#catalogPager button[data-step]:disabled {background:#dcece4 !important;color:#245d48 !important;border-color:#afcfc0 !important;cursor:not-allowed;box-shadow:none;}
+#catalogPager button:focus-visible,#slidePrev:focus-visible,#slideNext:focus-visible,.ci36-page .ci36-prev:focus-visible,.ci36-page .ci36-next:focus-visible {outline:3px solid #d4ac58;outline-offset:3px;}
+.launch-content p,.ci36-info article:first-child p,.ci-detail-copy p {color:#146348 !important;}
+.featured-copy p {color:#146348 !important;}
+
+.compact-hero .quick-search{padding:12px;min-width:0}
+.compact-hero .quick-search .purpose-switch{gap:5px}
+.compact-hero .quick-search .purpose-switch button{padding:0 12px;min-height:40px;font-size:13px;white-space:nowrap}
+.compact-hero .quick-search .search-line{gap:6px;min-width:0;align-items:stretch}
+.compact-hero .quick-search .search-line input,.compact-hero .quick-search .search-line select{min-height:40px;padding:8px 9px;font-size:13px;min-width:0}
+.compact-hero .quick-search .search-line button{min-height:40px;padding:0 11px;font-size:13px;white-space:nowrap}
+@media(min-width:1050px){
+.compact-hero .hero-flex{grid-template-columns:minmax(0,1.19fr) minmax(0,.81fr);gap:24px}
+.compact-hero .hero-words{min-width:0}
+.compact-hero .quick-search{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px;align-items:center}
+.compact-hero .quick-search>label{grid-column:1/-1;margin:0}
+.compact-hero .quick-search .purpose-switch{margin:0;align-items:stretch}
+.compact-hero .quick-search .search-line{flex-wrap:nowrap;width:100%}
+.compact-hero .quick-search .search-line input{flex:1 1 0;min-width:0;width:0}
+.compact-hero .quick-search .search-line select{flex:0 0 83px;width:83px}
+.compact-hero .quick-search .search-line button{flex:0 0 auto}
+}
+@media(max-width:640px){
+.compact-hero .quick-search .search-line{flex-wrap:wrap}
+.compact-hero .quick-search .search-line input{flex:1 1 100%;width:100%}
+.compact-hero .quick-search .search-line select,.compact-hero .quick-search .search-line button{flex:1 1 40%;min-width:0}
+}
+
+/* HF-054: compact navigation, no separate desktop strip */
+.cedro-page-bar.v31-top-nav{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:4px!important;width:max-content!important;max-width:calc(100% - 16px)!important;padding:3px!important;border-radius:8px!important;box-shadow:none!important;z-index:79!important;}
+.cedro-page-bar.v31-top-nav button,.cedro-page-bar.v31-top-nav a{background:#087a50!important;color:#fff!important;border:1px solid #087a50!important;border-radius:6px!important;padding:5px 9px!important;font-size:11px!important;line-height:1.4!important;min-height:28px!important;white-space:nowrap!important;}
+.cedro-page-bar.v31-top-nav button:disabled{background:#dcece4!important;color:#245d48!important;opacity:1!important;cursor:not-allowed!important;}
+.cedro-page-bar.v31-top-nav .cedro-current{display:none!important;}
+@media(min-width:1050px){
+.cedro-page-bar.v31-top-nav{position:absolute!important;top:auto!important;bottom:auto!important;left:auto!important;right:max(12px,calc((100% - 1160px)/2))!important;transform:none!important;margin:4px 0 0!important;}
+}
+@media(max-width:1049px){.cedro-page-bar.v31-top-nav{position:relative!important;inset:auto!important;transform:none!important;margin:4px 8px 4px auto!important;}}
+@media(min-width:1050px){.compact-hero .quick-search .purpose-switch button,.compact-hero .quick-search .search-line button{font-size:12px!important;padding:0 8px!important}.compact-hero .quick-search .search-line select{flex-basis:78px;width:78px}.compact-hero .quick-search .search-line{display:flex;}}
+
+
+/* Servicos: somente area nova, sem alterar o catalogo. */
+#ci54-servicos{max-width:1160px;margin:32px auto;padding:20px 16px;scroll-margin-top:110px;color:#102747;box-sizing:border-box}
+#ci54-servicos h2{font-size:clamp(22px,3vw,30px);margin:0 0 8px;color:#102747}
+#ci54-servicos p{color:#146348;line-height:1.5}
+#ci54-servicos .ci54-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+#ci54-servicos article{border:1px solid #cdded5;border-radius:12px;padding:14px;background:#fff;display:flex;flex-direction:column;align-items:flex-start}
+#ci54-servicos h3{font-size:16px;margin:0;color:#102747}
+#ci54-servicos article p{font-size:13px;flex:1;margin:8px 0 12px}
+#ci54-servicos button{background:#087a50;color:#fff;border:1px solid #087a50;border-radius:8px;padding:9px 12px;cursor:pointer;font-weight:700;width:auto;min-height:40px}
+#ci54-servicos button:focus-visible,#ci54-servicos input:focus-visible,#ci54-servicos select:focus-visible{outline:3px solid #b49a60;outline-offset:2px}
+#ci54-servicos form{margin-top:16px;background:#f3f8f5;border:1px solid #cdded5;border-radius:12px;padding:16px;scroll-margin-top:110px}
+#ci54-servicos form[hidden]{display:none!important}
+#ci54-servicos .ci54-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+#ci54-servicos label{display:grid;gap:5px;font-size:13px;font-weight:600}
+#ci54-servicos input,#ci54-servicos select{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid #b8c9bf;border-radius:7px;background:white;color:#102747;font:inherit}
+.ci54-navlink{display:inline-flex!important;align-items:center;white-space:nowrap;font-size:13px;text-decoration:none;color:inherit;font-weight:700;padding:5px 8px;border-radius:6px}
+.ci54-navlink:focus-visible{outline:2px solid #b49a60}
+</style>
+<!-- HF-054-END -->
+<link id="hf062-vitrine-css" rel="stylesheet" href="hf-062-vitrine-ajuste.css?v=062">
+<link rel="stylesheet" href="ci360-visual-v2.css?v=8">
+<link rel="stylesheet" href="ci360-visual-v46r1.css"><!-- CI360-V49-START -->
+<style id="ci360-mobile-v49">
+
+#ci49-admin-mobile {
+    display:none!important;
+}
+
+@media(max-width:900px){
+
+    header.compact-header {
+        position:relative!important;
+        inset:auto!important;
+        height:auto!important;
+        max-height:none!important;
+        overflow:visible!important;
+        padding:0!important;
+    }
+
+    header.compact-header .head-inner {
+        display:grid!important;
+        grid-template-columns:minmax(0,1fr) auto!important;
+        align-items:center!important;
+        width:100%!important;
+        max-width:100%!important;
+        height:auto!important;
+        gap:8px!important;
+        padding:10px 12px!important;
+        box-sizing:border-box!important;
+        overflow:visible!important;
+    }
+
+    header.compact-header .brand {
+        grid-column:1!important;
+        grid-row:1!important;
+        min-width:0!important;
+        position:relative!important;
+        inset:auto!important;
+        transform:none!important;
+    }
+
+    #ci49-admin-mobile {
+        display:flex!important;
+        grid-column:2!important;
+        grid-row:1!important;
+        position:relative!important;
+        inset:auto!important;
+        align-items:center!important;
+        justify-content:center!important;
+        min-height:44px!important;
+        padding:8px 12px!important;
+        background:#10263d!important;
+        color:#e7c47d!important;
+        font-size:12px!important;
+        font-weight:800!important;
+        white-space:nowrap!important;
+        text-decoration:none!important;
+        border:1px solid #d4ae64!important;
+        border-radius:8px!important;
+        z-index:2!important;
+    }
+
+    header.compact-header .head-links {
+        display:flex!important;
+        grid-column:1/-1!important;
+        grid-row:2!important;
+        position:relative!important;
+        inset:auto!important;
+        transform:none!important;
+        flex-wrap:wrap!important;
+        justify-content:center!important;
+        width:100%!important;
+        height:auto!important;
+        gap:5px!important;
+        padding:4px 0!important;
+        overflow:visible!important;
+    }
+
+    header.compact-header .head-links a {
+        position:relative!important;
+        inset:auto!important;
+        font-size:12px!important;
+        padding:8px!important;
+        white-space:normal!important;
+    }
+
+    header.compact-header .head-links a[href*="acesso"] {
+        display:none!important;
+    }
+
+    header.compact-header .head-contacts {
+        display:grid!important;
+        grid-template-columns:repeat(2,minmax(0,1fr))!important;
+        grid-column:1/-1!important;
+        grid-row:3!important;
+        position:relative!important;
+        inset:auto!important;
+        transform:none!important;
+        width:100%!important;
+        max-width:100%!important;
+        height:auto!important;
+        margin:0!important;
+        gap:6px!important;
+        padding:0!important;
+        overflow:visible!important;
+    }
+
+    header.compact-header .head-contacts .head-phone {
+        display:flex!important;
+        position:relative!important;
+        inset:auto!important;
+        transform:none!important;
+        align-items:center!important;
+        justify-content:center!important;
+        width:100%!important;
+        max-width:100%!important;
+        min-width:0!important;
+        min-height:44px!important;
+        height:auto!important;
+        margin:0!important;
+        padding:8px 5px!important;
+        background:#087d58!important;
+        color:white!important;
+        text-align:center!important;
+        font-size:0!important;
+        line-height:1.3!important;
+        white-space:normal!important;
+        border-radius:7px!important;
+        box-sizing:border-box!important;
+    }
+
+    #navZap::after {
+        content:"WhatsApp Comercial";
+        font-size:12px!important;
+        color:white!important;
+    }
+
+    #navZapTecnico::after {
+        content:"WhatsApp Tecnico";
+        font-size:12px!important;
+        color:white!important;
+    }
+
+    .head-contacts .wa-mark {
+        font-size:14px!important;
+        margin-right:5px!important;
+    }
+}
+
+</style>
+<!-- CI360-V49-END --><style id="vitrine-ampla">
+body{--vitrine:min(94vw,1780px)}
+body main:has(>#destaque){max-width:none!important;width:100%!important}
+body #destaque.launches.wrap,body header.compact-header .wrap.head-inner{width:var(--vitrine)!important;max-width:none!important;margin-inline:auto!important;box-sizing:border-box}
+body #destaque #homeReel .reel-visual{height:clamp(240px,23vw,420px)!important;max-height:none!important}
+body #destaque #launchesGrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:clamp(14px,1.2vw,24px)!important;align-items:stretch!important}
+#destaque #launchesGrid article.launch-card{display:flex!important;flex-direction:column!important;height:auto!important;max-height:none!important;overflow:hidden!important;border:1px solid #dce4ec!important;border-radius:18px!important;background:white;box-shadow:0 4px 16px #1029410a!important}
+#destaque #launchesGrid .launch-card a.launch-image{display:block!important;position:relative!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:16/10!important;overflow:hidden!important;flex:none!important;padding:0!important;margin:0!important;border-radius:0!important}
+#destaque #launchesGrid .launch-card a.launch-image img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;transition:transform .35s ease}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){#destaque #launchesGrid a.launch-image:hover img{transform:scale(1.045)}}
+#destaque #launchesGrid .launch-content{display:flex!important;flex-direction:column!important;padding:clamp(14px,1vw,20px)!important;flex:1!important;min-width:0!important;height:auto!important;max-height:none!important}
+#destaque #launchesGrid .launch-content .launch-place{font-size:12px!important;line-height:1.4!important;color:#536679!important}
+#destaque #launchesGrid .launch-content h3{font-size:clamp(19px,1.25vw,24px)!important;line-height:1.2!important;margin:6px 0!important}
+#destaque #launchesGrid .launch-content strong.ci46price{font-size:clamp(20px,1.4vw,27px)!important;color:#006b4b!important;letter-spacing:-.035em!important;line-height:1.2!important;margin-bottom:8px!important;white-space:normal!important}
+#destaque #launchesGrid .launch-content>p:not(.launch-place){font-size:14px!important;line-height:1.45!important;max-height:none!important}
+#destaque #launchesGrid .launch-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:auto!important;padding-top:8px!important}
+#destaque #launchesGrid .launch-actions>:first-child{grid-column:1/-1}
+#destaque #launchesGrid .launch-actions :is(a,button){display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;font:700 13px/1.2 system-ui!important;padding:8px 4px!important;min-height:42px!important;height:auto!important;width:100%!important;min-width:0!important;white-space:normal!important;border-radius:9px!important;box-sizing:border-box!important}
+@media(max-width:1299px){body #destaque #launchesGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:960px){body #destaque #launchesGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:650px){body #destaque #launchesGrid{grid-template-columns:1fr!important;gap:20px!important}body #destaque #homeReel .reel-visual{height:230px!important}body #destaque.launches.wrap{padding-inline:0!important}}
+body #destaque #launchesGrid .launch-card .launch-actions button.launch-secondary{background:#00643f!important;color:white!important;border:1px solid #00643f!important}
+@media(min-width:901px){
+body header.compact-header{height:auto!important;min-height:80px!important;max-height:none!important}
+body header.compact-header .wrap.head-inner{display:grid!important;grid-template-columns:minmax(180px,1fr) minmax(0,2fr) 250px!important;gap:16px!important;height:auto!important;min-height:80px!important;max-height:none!important;padding-block:7px!important;align-items:center!important}
+body header.compact-header .head-inner .head-links{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:center!important;gap:6px 15px!important;min-width:0!important}
+body header.compact-header .head-inner .head-links a{white-space:nowrap!important;height:auto!important;line-height:1.3!important;padding:4px 0!important}
+body header.compact-header .head-inner .head-contacts{width:250px!important;max-width:100%!important;display:grid!important;grid-template-columns:1fr!important;gap:5px!important}
+body header.compact-header .head-inner .head-contacts a{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+body header.compact-header .head-inner .brand{min-width:0!important;white-space:normal!important}
+}</style>
+<style data-tema="whatsapp">
+header.compact-header .head-contacts .head-phone,
+header.compact-header .head-contacts #navZap,
+header.compact-header .head-contacts #navZapTecnico,
+a.nav-cta[href*="wa.me/"],
+button[data-lead],
+a.btn[href*="wa.me/"],
+a.btn[href*="api.whatsapp.com/send"],
+.ci36-actions a[href*="wa.me/"],
+.launch-actions a[href*="wa.me/"],
+.launch-actions button[data-lead],
+.launch-actions button.launch-secondary,
+#destaque #launchesGrid .launch-actions button.launch-secondary,
+#floatZap, #mobileZap {
+  background:#087d45!important;
+  border-color:#087d45!important;
+  color:#ffffff!important;
+}
+header.compact-header .head-contacts .head-phone:hover,
+a.nav-cta[href*="wa.me/"]:hover,
+button[data-lead]:hover,
+a.btn[href*="wa.me/"]:hover,
+.launch-actions button.launch-secondary:hover,
+.ci36-actions a[href*="wa.me/"]:hover {
+  background:#065c34!important;
+  border-color:#065c34!important;
+  color:#ffffff!important;
+}
+#hf056-servicos-footer a { background:#003BE6!important; color:#ffffff!important; border:1px solid rgba(255,255,255,.35)!important; }
+#hf056-servicos-footer a:hover { background:#002699!important; }
+header.header .logo small { color:rgba(255,255,255,.88)!important; }
+@media(max-width:760px){#navZap::after{content:"Amanda"!important;font-size:12px!important;color:#fff!important}#navZapTecnico::after{content:"David"!important;font-size:12px!important;color:#fff!important}}
+</style></head><body>
+<header class="compact-header"><div class="wrap head-inner"><a class="brand" href="index.html"><span class="brand-symbol">C<span>73</span></span><span><strong>Plano&GO</strong><small>Negócios, serviços e soluções imobiliárias</small></span></a><a id="ci49-admin-mobile" href="/acesso">ADM / CRM</a><nav aria-label="Navegação" class="head-links"><a href="#destaque">Destaques</a><a href="#imoveis">Apartamentos</a><a href="#atendimento">Atendimento</a><a href="acesso.html" style="font-weight:800;color:#b27a24">Área CRM / ADM</a></nav><div class="head-contacts"><a class="head-phone" href="https://wa.me/5511988795037" id="navZap" rel="noopener" target="_blank"><span class="wa-mark" aria-hidden="true">◉</span> Falar com Amanda • Gerência Comercial | (11) 98879-5037</a><a class="head-phone head-phone-tech" href="https://wa.me/5511931445919" id="navZapTecnico" rel="noopener" target="_blank"><span class="wa-mark" aria-hidden="true">◉</span> Falar com David Galante • Diretoria | (11) 93144-5919</a></div></div></header>
+<main><section class="launches wrap" id="destaque"><div class="launches-head"><div><span class="section-kicker">EMPREENDIMENTOS NA PLANTA</span><h2 id="launchesTitle">Opções de imóveis para você</h2><p><strong id="launchesSummary">Consultando catálogo atualizado…</strong><p id="catalogStatus" role="status">Consultando catálogo online...</p> Selecione um projeto para ver fotos, descrição, localização e condições.</p></div><a href="#imoveis">Buscar imóveis ↓</a></div><div aria-label="Apresentação automática de empreendimentos" class="home-reel" id="homeReel"><div class="reel-visual"><img alt="Foto de empreendimento em destaque" id="reelPhoto" src="assets/capa-indisponivel.svg"/><div class="reel-overlay"><span id="reelCounter">01 / 07</span><strong id="reelTitle">Conheça apartamentos na Zona Leste</strong><p id="reelSubtitle">Fotos e perspectivas dos empreendimentos</p><button type="button" id="reelOpen" data-detail="">Ver empreendimento →</button></div><button aria-label="Foto anterior" class="reel-arrow left" id="reelPrev" type="button">‹</button><button aria-label="Próxima foto" class="reel-arrow right" id="reelNext" type="button">›</button><div aria-label="Selecionar foto" class="reel-dots" id="reelDots"></div><div aria-hidden="true" class="reel-track"><span id="reelProgress"></span></div></div></div><nav aria-label="Páginas de empreendimentos" class="ci-pager" id="catalogPager"></nav><div aria-live="polite" class="launches-grid" id="launchesGrid"></div><p class="launch-disclaimer">Consulte nossa equipe para confirmar autorização de divulgação, disponibilidade e condições comerciais.</p></section><section class="compact-hero"><div class="wrap hero-flex"><div class="hero-words"><span class="pill">APARTAMENTOS NOVOS E NA PLANTA</span><h1>Seu próximo lar está <em>mais perto.</em></h1><p>Veja empreendimentos, compare plantas e fale direto com nosso atendimento.</p><div class="quick-search"><label for="busca">Onde você quer morar?</label><div aria-label="Finalidade" class="purpose-switch" role="group"><button class="purpose-active" data-purpose="comprar" type="button">Comprar</button><button data-purpose="alugar" type="button">Alugar</button></div><div class="search-line"><input autocomplete="off" id="busca" placeholder="Digite bairro, cidade ou empreendimento"/><select aria-label="Dormitórios" id="quartos"><option value="">Quartos</option></select><button id="buscar">Buscar imóveis</button></div></div><div class="trust"><span>✓ Fotos e plantas</span><span>✓ Atendimento direto</span><span>✓ Consulta sem compromisso</span></div></div><div class="hero-visual" role="group" aria-label="Empreendimento em destaque"><img alt="Imagem de empreendimento" src="assets/capa-indisponivel.svg"/><div class="hero-photo-label"><span>EMPREENDIMENTOS</span><strong>Catálogo CedroIpê</strong><small>Consulte as opções disponíveis</small></div></div></div></section>
+<section class="wrap catalog" id="imoveis"><div class="title-row"><div><span class="section-kicker">IMÓVEIS DISPONÍVEIS PARA CONSULTA</span><h2>Encontre seu apartamento</h2></div><span class="catalog-count" id="contador"></span></div><div class="ci-filter-panel" aria-label="Filtros do catálogo"><div class="ci-filter-heading"><strong>Encontre sua opção</strong><span>Filtros preenchidos com os dados disponíveis no catálogo</span></div><div class="ci-filter-boxes" id="ciFilterBoxes"></div><button id="limpar" class="ci-filter-clear" type="button">Limpar filtros</button></div><h3 class="v181-section-title" hidden="" id="vitrinePlantaTitulo">Lançamentos e imóveis na planta</h3><div aria-label="Selecionar empreendimento" class="v181-project-buttons" hidden="" id="botoesProjetos"></div><div class="v181-project-strip" hidden="" id="vitrinePlanta"></div><h3 class="v181-section-title" hidden="" id="vitrineProntosTitulo">Prontos para morar · Venda e aluguel</h3><div class="property-grid" hidden="" id="vitrineProntos"></div><div class="ci-view-switch" role="group" aria-label="Modo de visualização dos imóveis"><span>Visualização:</span><button type="button" class="is-active" data-ci-view="cards" aria-pressed="true">Cards</button><button type="button" data-ci-view="list" aria-pressed="false">Lista</button></div><h3 class="v181-section-title">Todos os imóveis encontrados</h3><div class="property-grid" id="grid"></div><div class="empty" hidden="" id="vazio">Nenhum imóvel encontrado. Limpe os filtros ou fale pelo WhatsApp.</div></section>
+<section class="wrap help-banner" id="atendimento"><div><span class="section-kicker">ATENDIMENTO DIRETO</span><h2>Quer saber valores e disponibilidade?</h2><p>Converse sobre localização, plantas, financiamento e visitas. Retornaremos o mais breve possível.</p></div><a class="help-action" id="ctaZap" rel="noopener" target="_blank">Conversar no WhatsApp ↗</a></section>
+</main><!-- HF-054-SERVICOS-BEGIN -->
+<section id="ci54-servicos" aria-labelledby="ci54-titulo">
+<h2 id="ci54-titulo">Serviços e soluções imobiliárias</h2>
+<p>Atendimento comercial e técnico. Consulte a disponibilidade de cada serviço e as condições de atendimento.</p>
+<div class="ci54-grid"><article><h3>Negócios imobiliários</h3><p>Compra, venda, locação, lançamentos, imóveis novos e usados.</p><button type="button" data-ci54-servico="Negócios imobiliários" data-ci54-rota="comercial">Solicitar atendimento</button></article>
+<article><h3>Documentação e regularização</h3><p>Orientação sobre certidões, escrituras, matrículas e registros.</p><button type="button" data-ci54-servico="Documentação e regularização" data-ci54-rota="tecnico">Solicitar atendimento</button></article>
+<article><h3>Contratos imobiliários</h3><p>Orientação documental e encaminhamento para análise profissional quando necessário.</p><button type="button" data-ci54-servico="Contratos imobiliários" data-ci54-rota="tecnico">Solicitar atendimento</button></article>
+<article><h3>Financiamento imobiliário</h3><p>Simulação, FGTS, subsídios e orientação sobre análise de crédito.</p><button type="button" data-ci54-servico="Financiamento imobiliário" data-ci54-rota="comercial">Solicitar atendimento</button></article>
+<article><h3>Avaliação imobiliária</h3><p>Solicitação de avaliação e análise de mercado, conforme habilitação profissional.</p><button type="button" data-ci54-servico="Avaliação imobiliária" data-ci54-rota="tecnico">Solicitar atendimento</button></article>
+<article><h3>Administração de imóveis</h3><p>Consulta sobre gestão de locação, contratos e acompanhamento financeiro.</p><button type="button" data-ci54-servico="Administração de imóveis" data-ci54-rota="comercial">Solicitar atendimento</button></article>
+<article><h3>Consultoria e investimentos</h3><p>Orientação sobre oportunidades e planejamento patrimonial.</p><button type="button" data-ci54-servico="Consultoria e investimentos" data-ci54-rota="comercial">Solicitar atendimento</button></article>
+<article><h3>Captação de imóveis</h3><p>Atendimento a proprietários e corretores interessados em anunciar imóveis.</p><button type="button" data-ci54-servico="Captação de imóveis" data-ci54-rota="comercial">Solicitar atendimento</button></article></div>
+<form id="ci54-form" hidden>
+<h3 id="ci54-selecao">Solicitar atendimento</h3>
+<div class="ci54-fields">
+<label>Objetivo<select name="objetivo" required><option value="">Selecione</option><option>Contratar ou iniciar atendimento</option><option>Receber orientação</option><option>Planejar uma negociação</option></select></label>
+<label>Prazo desejado<select name="prazo" required><option value="">Selecione</option><option>Imediato</option><option>Até 30 dias</option><option>Nos próximos meses</option><option>A definir</option></select></label>
+<label>Bairro ou cidade (opcional)<input name="regiao" maxlength="100" autocomplete="off"></label>
+</div>
+<p>Não informe CPF, documentos, senhas ou dados bancários neste formulário. O cadastro de contato será solicitado na próxima etapa.</p>
+<button type="submit">Continuar com atendimento humano</button>
+<p id="ci54-feedback" role="status"></p>
+</form></section>
+<script id="ci54-script">
+(()=>{
+ const init=()=>{
+ const section=document.getElementById('ci54-servicos');if(!section||section.dataset.ready)return;section.dataset.ready='1';
+ const form=document.getElementById('ci54-form'), feedback=document.getElementById('ci54-feedback');let service='',route='';
+ const header=document.querySelector('header');const nav=header?.querySelector('nav:not(.cedro-page-bar)');
+ if(nav&&!nav.querySelector('.ci54-navlink')){const a=document.createElement('a');a.className='ci54-navlink';a.href='#ci54-servicos';a.textContent='Serviços e documentação';nav.append(a);}
+ section.querySelectorAll('[data-ci54-servico]').forEach(b=>b.addEventListener('click',()=>{service=b.dataset.ci54Servico;route=b.dataset.ci54Rota;document.getElementById('ci54-selecao').textContent=service;feedback.textContent='';form.hidden=false;form.scrollIntoView({block:'nearest',behavior:'smooth'});form.elements.objetivo.focus({preventScroll:true});}));
+ form.addEventListener('submit',e=>{e.preventDefault();if(!service||!form.reportValidity())return;const cfg=window.CONFIG||{};const number=String(route==='tecnico'?cfg.whatsappTecnico:(cfg.whatsappAdeildo||cfg.whatsapp||'')).replace(/\D/g,'');if(!/^55\d{10,11}$/.test(number)){feedback.textContent='Contato indisponível. Utilize o atendimento oficial do site.';return;}
+ const data=new FormData(form);const interest='Serviço: '+service+' | Objetivo: '+data.get('objetivo')+' | Prazo: '+data.get('prazo');const message=interest+' | Região: '+(data.get('regiao')||'A definir');const url='https://wa.me/'+number+'?text='+encodeURIComponent('Olá! Gostaria de atendimento humano. '+message);
+ if(!document.getElementById('leadModal')||!document.getElementById('crmLeadForm')){feedback.textContent='Cadastro temporariamente indisponível. Utilize os contatos oficiais do site.';return;}
+ document.dispatchEvent(new CustomEvent('cedro:lead',{detail:{url,interest}}));
+ });
+ };if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+<!-- HF-054-SERVICOS-END -->
+<footer class="compact-footer"><div class="wrap footer-line"><div><strong>Plano&GO</strong><div id="creciFooter" style="font-size:13px;font-weight:700;margin:4px 0 6px;opacity:.92">CRECI-SP TESTE-000000 (atualizar no cadastro)</div><p>Amanda • Gerência Comercial: <a href="https://wa.me/5511988795037"><span class="wa-mark" aria-hidden="true">◉</span> (11) 98879-5037 · atendimento humano</a><br/>David Galante • Diretoria: <a href="https://wa.me/5511931445919"><span class="wa-mark" aria-hidden="true">◉</span> (11) 93144-5919 · atendimento humano</a></p></div><div><a href="privacidade.html">Privacidade</a> · <a href="acesso.html">Acesso ADM / CRM</a></div></div><div class="wrap legal">Valores, unidades e condições sujeitos à confirmação. Atendimento oficial Plano&GO.</div></footer>
+
+<script src="config.js?v=MATRIZ-20261222093901"></script><script src="cliente-ci360.js?v=MATRIZ-20261222093901"></script><script src="identidade-ci360.js?v=MATRIZ-20261222093901"></script><script src="campanhas.js"></script><script src="data.js"></script><script src="site.js?v=MATRIZ-20261222093901" type="module"></script><div class="ci-detail-modal" id="ciDetailModal" hidden><div class="ci-detail-shade" data-close-detail></div><section class="ci-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="ciDetailTitle"><button type="button" class="ci-detail-close" data-close-detail aria-label="Fechar">×</button><div id="ciDetailContent"></div></section></div><div class="lead-modal" hidden="" id="leadModal"><div class="lead-shade" data-close-lead=""></div><section aria-labelledby="leadTitle" aria-modal="true" class="lead-dialog" role="dialog"><button aria-label="Fechar" class="lead-close" data-close-lead="" type="button">×</button><span class="section-kicker">ATENDIMENTO PERSONALIZADO</span><h2 id="leadTitle">Fale sobre seu novo apartamento</h2><p>Cadastro opcional para contato comercial. A origem da campanha é registrada quando você envia seus dados; você também pode continuar sem cadastro.</p><form id="crmLeadForm"><label>Seu nome<input autocomplete="name" maxlength="120" minlength="2" name="nome" placeholder="Nome completo" required=""/></label><label><span class="form-phone-label"><span class="wa-mark" aria-hidden="true">◉</span> Seu WhatsApp</span><input autocomplete="tel" inputmode="tel" maxlength="20" name="telefone" placeholder="(11) 99999-9999" required=""/></label><label>Imóvel de interesse<input maxlength="140" name="empreendimento" placeholder="Apartamento ou região"/></label><label class="lead-check"><input name="consentimento" required="" type="checkbox"/> Autorizo o uso destes dados para contato sobre imóveis, conforme a <a href="privacidade.html">Política de Privacidade</a>.</label><div id="leadFeedback" role="status"></div><button class="lead-submit" type="submit">Salvar interesse e abrir WhatsApp →</button></form><p class="lead-foot">Se preferir, <a id="leadSkip" rel="noopener" target="_blank">continuar sem cadastro</a>. Nesse caso, não teremos seu telefone salvo.</p></section></div><script defer="" src="leads.js?v=MATRIZ-20261222093901"></script><script defer="True" src="navigation-v13.js?v=35"></script>
+<script defer="" src="simulador-v35.js?v=56"></script><script defer src="calculadora.js?v=60"></script><!-- HF-056-SERVICOS-FOOTER-BEGIN -->
+<section id="hf056-servicos-footer" aria-labelledby="hf056-servicos-title">
+  <style>
+    #hf056-servicos-footer{box-sizing:border-box;width:min(1160px,calc(100% - 32px));margin:28px auto 18px;padding:18px 20px;border:1px solid #d7e2dc;border-radius:14px;background:#102747;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    #hf056-servicos-footer h2{margin:0 0 5px;font-size:clamp(18px,2.2vw,23px);color:#fff}
+    #hf056-servicos-footer p{margin:0;color:#e4ebf0;font-size:14px;line-height:1.5}
+    #hf056-servicos-footer a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 16px;border-radius:8px;background:#087a50;color:#fff!important;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+    #hf056-servicos-footer a:hover{background:#065c3d}
+    #hf056-servicos-footer a:focus-visible{outline:3px solid #d4ac58;outline-offset:3px}
+    @media(max-width:600px){#hf056-servicos-footer{width:calc(100% - 24px);padding:16px;align-items:stretch}#hf056-servicos-footer a{width:100%;box-sizing:border-box}}
+  </style>
+  <div><h2 id="hf056-servicos-title">Conheça nossos serviços</h2><p>Documentação, contratos, financiamento e outras soluções imobiliárias.</p></div>
+  <a href="servicos.html">CONHEÇA NOSSOS SERVIÇOS&nbsp; →</a>
+</section>
+<!-- HF-056-SERVICOS-FOOTER-END -->
+<script defer src="hf-062-vitrine-ajuste.js?v=062"></script>
+<link rel="stylesheet" href="ci360-update.css?v=1"><script defer src="ci360-update.js?v=1"></script><style id="iris-destaque">body #ci360-iris-btn{top:clamp(112px,19vh,210px)!important;bottom:auto!important;right:max(14px,50vw - 620px - 14em)!important;font-size:clamp(14px,1vw,16px)!important;padding:5px 14px 5px 5px!important;gap:8px!important;border:2px solid white!important;box-shadow:0 6px 22px #49132b40!important}body #ci360-iris-btn img{width:42px!important;height:42px!important}body:has(#ci360-iris.on) #ci360-iris-btn{display:none!important}body #ci360-iris.on{--i:clamp(13.5px,.95vw,15px);display:flex!important;flex-direction:column!important;overflow:hidden!important;top:auto!important;bottom:16px!important;right:16px!important;left:auto!important;font-size:var(--i)!important;line-height:1.38!important;width:min(460px,94vw)!important;height:min(680px,92dvh)!important;max-height:92dvh!important;border-radius:14px!important}body #ci360-iris.on header{flex:none!important;padding:8px 12px!important;gap:8px!important}body #ci360-iris.on header img{width:36px!important;height:36px!important}body #ci360-iris.on header b{font-size:15px!important;min-width:0}body #ci360-iris.on header small{font-size:12px!important}body #ci360-iris.on header button{font-size:20px!important;padding:2px 8px!important}body #ci360-iris.on .msgs{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;padding:10px 12px!important;gap:6px!important}body #ci360-iris.on .m{font-size:var(--i)!important;line-height:1.38!important;padding:8px 10px!important}body #ci360-iris.on .linha img{width:26px!important;height:26px!important}body #ci360-iris.on :is(.chips,.wa,form){flex:none!important;gap:5px!important;padding:6px 10px!important}body #ci360-iris.on :is(.chips,.wa,form) :is(button,a,input){font-size:13px!important;padding:7px 10px!important;min-width:0}body #ci360-iris.on .lgpd{flex:none!important;font-size:11px!important;line-height:1.25!important;padding:2px 10px 6px!important}@media(max-width:900px){body #ci360-iris-btn{top:clamp(96px,18vh,144px)!important;right:8px!important;font-size:14px!important;padding:3px 10px 3px 3px!important}body #ci360-iris-btn img{width:38px!important;height:38px!important}}@media(max-width:600px),(max-height:580px){body #ci360-iris.on{--i:14px;inset:8px!important;width:auto!important;height:calc(100dvh - 16px)!important;max-height:calc(100dvh - 16px)!important;border-radius:12px!important;overflow:hidden!important}}</style>
+<script defer src="iris-loader.js?v=MATRIZ-20261222093901"></script><script defer src="iris-extras.js?v=MATRIZ-20261222093901"></script>
+<script id="iris-regiao">
+/* V157: a Iris agora carrega depois (iris-loader); espera o chat existir antes de montar os 3 cenários */
+((cb)=>{let n=0;const t=()=>document.querySelector('#ci360-iris .chips')&&document.querySelector('#ci360-iris-btn')?cb():(++n<80&&setTimeout(t,250));document.readyState==='loading'?document.addEventListener('DOMContentLoaded',t,{once:true}):t()})(()=>{
+const box=document.querySelector('#ci360-iris'), trigger=document.querySelector('#ci360-iris-btn');
+if(!box||!trigger)return;
+const header=document.querySelector('body>header'),contact=header?.querySelector('.head-contacts')||[...(header?.querySelectorAll('a')||[])].pop();
+if(header&&contact){
+ const row=document.createElement('div');header.after(row);
+ row.style.cssText='position:sticky;z-index:2147482999;display:flex;justify-content:flex-end;align-items:center;box-sizing:border-box;width:100%;pointer-events:none;padding:8px 0';
+ const style=document.createElement('style');style.textContent='body div #ci360-iris-btn{position:relative!important;inset:auto!important;pointer-events:auto!important;max-width:95vw!important;white-space:nowrap!important}body div #ci360-iris-btn img{width:2.7em!important;height:2.7em!important}';document.head.append(style);
+ row.append(trigger);
+ function align(){
+ const h=header.getBoundingClientRect(),c=contact.getBoundingClientRect(),fixed=['fixed','sticky'].includes(getComputedStyle(header).position);
+ row.style.top=(fixed?Math.max(0,c.bottom,h.bottom):0)+'px';
+ row.style.paddingRight=Math.max(10,Math.min(document.documentElement.clientWidth-trigger.offsetWidth-10,document.documentElement.clientWidth-c.right))+'px';
+ row.style.minHeight=(trigger.offsetHeight||64)+16+'px';
+ }
+ align();window.addEventListener('resize',align);new ResizeObserver(align).observe(header);
+}
+const q=s=>box.querySelector(s), log=q('.msgs'), form=q('form'), field=q('input'), chips=q('.chips'), sim=chips.lastElementChild;
+const list=()=>window.cedroImoveis||[], norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+let chosen,asking=false,region='',started=false;
+function node(parent,tag,text){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function say(text,who='ia'){const e=node(log,'div',text);e.className='m '+who;log.scrollTop=log.scrollHeight;return e}
+function action(parent,label,fn){const b=node(parent,'button',label);b.type='button';b.dataset.irisSkip='1';b.style.cssText='font:inherit;font-size:.88em;border:1px solid #7a1f3d;border-radius:.8em;padding:.45em .6em;margin:.15em;background:white;color:#711838;cursor:pointer;white-space:normal;text-align:left';b.onclick=fn;return b}
+const change=action(chips,'Mudar região',()=>ask());
+function mode(on){asking=on;chips.style.display=on?'none':'';field.placeholder=on?'Digite o bairro ou a cidade':'Escreva sua dúvida...'}
+function ask(first=false){
+ chosen=null;region='';mode(true);
+ const prompt='Em qual região, bairro ou cidade você quer morar? Vou procurar empreendimentos nessa área.';
+ if(first&&q('.m.ia'))q('.m.ia').textContent='Oi! Sou a Iris 😊 '+prompt;else say(prompt);
+ const places=[...new Set(list().map(i=>i.bairro).filter(Boolean))].sort();
+ if(places.length){const pick=node(log,'select','');pick.style.cssText='width:100%;font:inherit;padding:.55em;border:1px solid #aaa;border-radius:.6em;flex:none';pick.setAttribute('aria-label','Bairros da vitrine');pick.add(new Option('Escolha um bairro',''));places.forEach(p=>pick.add(new Option(p,p)));pick.onchange=()=>{if(pick.value)find(pick.value)}}
+ log.scrollTop=log.scrollHeight
+}
+function choose(i){chosen=i;region=i.bairro||i.cidade||region;mode(false);say(i.titulo+' · '+[i.bairro,i.cidade].filter(Boolean).join(', ')+'. Quer saber mais ou comparar três cenários de financiamento aqui mesmo? No simulador, você pode informar a entrada, o FGTS e a renda familiar.')}
+function find(text){
+ say(text,'eu');field.value='';const t=' '+norm(text)+' ';
+ const east=/\b(itaquera?|zona leste)\b/.test(t);
+ const rank=i=>{
+ const bairro=norm(i.bairro),city=norm(i.cidade);
+ if(city&&!/^(sao paulo|sp|sao paulo sp)$/.test(city))return 0;
+ if(/\bitaquera\b/.test(norm([bairro,i.titulo,i.endereco].join(' '))))return 2;
+ return /\bzona leste\b/.test(norm([i.regiao,i.zona,bairro].join(' ')))||/^(cidade antonio estevao de carvalho|cidade a e carvalho|artur alvim|parque artur alvim|jardim nossa senhora do carmo|jose bonifacio|cidade lider|parque do carmo|vila matilde|penha|penha de franca|vila re|carrão|carrao|vila carrao|tatuape|mooca|belem|agua rasa|vila prudente|sao mateus|sao miguel paulista|guaianases|lajeado|ermelino matarazzo|itaim paulista|sapopemba|vila formosa|aricanduva|cangaiba|ponte rasa|cidade tiradentes|sao rafael|sao lucas|bras|vila curuca|jardim helena|vila jacui|parque sao lucas)$/.test(bairro)?1:0
+ };
+ if(east){
+ const options=list().filter(i=>rank(i)).sort((a,b)=>rank(b)-rank(a));
+ if(!options.length){say('Não encontrei opções na Zona Leste agora. Quer tentar outro bairro?');return}
+ say('Itaquera fica na Zona Leste de São Paulo. Estas são as opções da região. Qual você quer conhecer?');
+ const group=node(log,'div','');group.style.flex='none';
+ options.forEach(i=>action(group,[i.titulo,i.bairro,Number(i.preco)>0?Number(i.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''].filter(Boolean).join(' · '),()=>choose(i)));
+ log.scrollTop+=group.getBoundingClientRect().top-log.getBoundingClientRect().top-100;return
+ }
+ const matches=list().map(i=>[i,Math.max(...[i.bairro,i.cidade,i.zona,i.regiao].map(p=>{const n=norm(p);return n.length>1&&t.includes(' '+n+' ')?n.length:0}))]);
+ const score=Math.max(0,...matches.map(x=>x[1]));
+ if(!score){say('Para eu procurar no lugar certo, informe um bairro ou uma cidade da vitrine. Se for uma zona, qual bairro você prefere?');return}
+ const found=matches.filter(x=>x[1]===score).map(x=>x[0]);
+ if(found.length===1){choose(found[0]);return}
+ say('Encontrei estas opções. Qual você quer conhecer?');
+ const group=node(log,'div','');group.style.flex='none';
+ found.forEach(i=>action(group,i.titulo+' · '+(i.bairro||i.cidade)+(Number(i.preco)>0?' · '+Number(i.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''),()=>choose(i)));
+ log.scrollTop=log.scrollHeight
+}
+window.addEventListener('cedro:imoveis',()=>{if(asking&&!log.querySelector('select'))ask(true)});
+trigger.addEventListener('click',()=>{if(!started&&box.classList.contains('on')){started=true;ask(true)}});
+document.addEventListener('click',e=>{
+ const el=e.target.closest('a,button');if(!el||el===trigger||box.contains(el)||el.closest('form,dialog')||el.hasAttribute('data-sim'))return;
+ const card=el.closest('article,.property,.ci-detail-copy,[data-imovel]');
+ const id=card?.querySelector('[data-sim]')?.dataset.sim||new URLSearchParams(location.search).get('id');
+ const item=list().find(i=>String(i.id)===id);
+ const before=log.childElementCount;
+ queueMicrotask(()=>{if(box.classList.contains('on')&&log.childElementCount>before){started=true;if(item){chosen=item;region=item.bairro||item.cidade;mode(false)}else if(!chosen&&!asking)ask(before===0)}})
+},true);
+function simulate(){
+ if(!chosen){ask();return}
+ const b=node(document.body,'button','');b.type='button';b.dataset.sim=chosen.id;b.hidden=true;b.dataset.irisSkip='1';b.click();b.remove();
+ const d=document.querySelector('dialog.ci-simulator[open]');if(!d){say('A calculadora ainda está carregando. Tente novamente em instantes.');return}
+}
+document.addEventListener('click',ev=>{if(!ev.target.closest('[data-sim]'))return;setTimeout(()=>{const d=document.querySelector('dialog.ci-simulator[open]');if(!d)return;
+ const calc=d.querySelector('.ci-calc');if(!calc)return;calc.open=true;d.querySelector('.iris-tabs')?.remove();
+ const bar=document.createElement('div');bar.className='iris-tabs';calc.before(bar);node(bar,'p','Quanto você tem para entrada? Vai usar FGTS? Qual é sua renda familiar mensal? Ajuste os campos abaixo para comparar três cenários.');
+ let income=calc.querySelector('.iris-renda');
+ if(!income){const label=document.createElement('label');label.textContent='Renda familiar mensal (R$)';income=node(label,'input','');income.className='iris-renda';income.inputMode='decimal';calc.querySelector('[name=entrada]').parentElement.after(label)}
+ const fields=[...calc.querySelectorAll('input')],idx=n=>fields.findIndex(f=>f.name===n),entry=idx('entrada'),inc=fields.indexOf(income),val=idx('valor');
+ const number=s=>Number(String(s||'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'))||0;
+ const fmt=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2}),money=v=>'R$ '+fmt(v);
+ function faixa(p){
+   if(p<=250000)return null;
+   if(p<=350000)return [10,15,20];
+   if(p<=500000)return [15,20,30];
+   if(p<=750000)return [20,30,40];
+   if(p<=1000000)return [25,35,45];
+   return [30,40,50]
+ }
+ const read=()=>({values:fields.map(f=>f.value),system:calc.querySelector('[data-sis][aria-pressed=true]')?.dataset.sis||'SAC'});
+ const slots=[read(),read(),read()];let active=0;
+ const note=node(bar,'p','');note.style.cssText='font-size:14px;line-height:1.45;color:#23433c;margin:8px 0';
+ const group=node(bar,'div','');group.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:6px';
+ const tabs=slots.map((s,k)=>action(group,'Cenário '+(k+1),()=>{active=k;restore()}));
+ const hint=node(bar,'p','');hint.style.cssText=note.style.cssText;hint.setAttribute('aria-live','polite');
+ function compute(s,k){
+   const v=s.values,p=number(v[val]),rates=faixa(p);
+   const initial=rates?Math.round(p*rates[k])/100:[1500,5000,10000][k];
+   if(!s.manual)v[entry]=p>0?fmt(initial):'';
+   const r=p>0?window.ci360Calculadora.calcular({valor:p,entrada:number(v[entry]),fgts:number(v[idx('fgts')]),subsidio:number(v[idx('subsidio')]),anos:Math.min(35,Math.max(1,number(v[idx('anos')])||30)),taxaAno:number(v[idx('taxa')]),sistema:s.system}):null;
+   s.first=r?.primeira||0;s.reference=s.first/.3;
+   if(!s.personal)v[inc]=p>0?fmt(rates?s.reference:[2000,4000,6000][k]):'';
+   const b=tabs[k];b.replaceChildren();node(b,'strong','Cenário '+(k+1)+(s.manual?' · editado':rates?' · '+rates[k]+'%':''));
+   if(r){
+    node(b,'div','Entrada '+money(number(v[entry])));
+    node(b,'div',(rates&&!s.personal?'Renda estimada ':'Renda ')+money(number(v[inc])));
+    node(b,'div','1ª parcela '+money(s.first));
+   }else node(b,'div','Informe o valor do imóvel');
+   b.style.cssText='font:14px/1.5 system-ui;cursor:pointer;text-align:left;border:1px solid #7a1f3d;border-radius:12px;padding:10px;white-space:normal;min-width:0;background:'+(k===active?'#7a1f3d;color:white':'white;color:#651833');
+   b.setAttribute('aria-pressed',String(k===active))
+ }
+ function paint(){
+   slots.forEach(compute);
+   const s=slots[active],p=number(s.values[val]),r=number(s.values[inc]);
+   income.parentElement.firstChild.textContent=faixa(p)&&!s.personal?'Renda estimada mensal (R$)':'Renda familiar mensal (R$)';
+   income.placeholder='Informe sua renda';
+   note.textContent=p<=0?'Digite o preço do imóvel para comparar as entradas.':faixa(p)?'A renda estimada considera a primeira parcela como 30% da renda mensal. Você pode substituir a estimativa pela sua renda.':'Entradas e rendas são exemplos editáveis. Compare a primeira parcela com 30% da renda familiar.';
+   hint.textContent=p>0&&r>0?'30% da renda do cenário '+(active+1)+': '+money(r*.3)+' por mês.'+(s.first>r*.3+.01?' A primeira parcela supera essa referência.':''):'';
+ }
+ function refresh(){calc.dispatchEvent(new Event('input',{bubbles:true}))}
+ function restore(){
+   paint();fields.forEach((f,j)=>f.value=slots[active].values[j]);
+   const b=[...calc.querySelectorAll('[data-sis]')].find(b=>b.dataset.sis===slots[active].system);
+   if(b&&b.getAttribute('aria-pressed')!=='true')b.click();refresh()
+ }
+ function update(e){
+   const s=slots[active];Object.assign(s,read());
+   if(e.target===fields[val])slots.forEach(x=>x.values[val]=fields[val].value);
+   if(e.target===fields[entry])s.manual=true;
+   if(e.target===income)s.personal=true;
+   paint();if(e.target!==fields[entry])fields[entry].value=s.values[entry];if(e.target!==income)income.value=s.values[inc]
+ }
+ function method(e){if(e.target.closest('[data-sis]')){slots[active].system=e.target.closest('[data-sis]').dataset.sis;paint();income.value=slots[active].values[inc]}}
+ const reset=action(bar,'Restaurar sugestões deste cenário',()=>{slots[active].manual=false;slots[active].personal=false;restore()});
+ calc.addEventListener('input',update,true);calc.addEventListener('click',method);
+ d.addEventListener('close',()=>{calc.removeEventListener('input',update,true);calc.removeEventListener('click',method);bar.remove()},{once:true});
+ restore();bar.scrollIntoView({block:'nearest'})
+ },50)
+});
+sim.textContent='Simular 3 cenários';
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b===change)return;e.stopImmediatePropagation();if(b===sim)simulate();else{field.value=b.textContent;form.requestSubmit()}},true);
+form.addEventListener('submit',e=>{
+ const text=field.value.trim();if(!text)return;
+ if(!(typeof LP!=='undefined'&&LP)&&!(chosen&&norm(text).includes(norm(chosen.titulo)))&&/\b(itaquera?|zona leste)\b/.test(norm(text))&&!asking){ /* V142 */mode(true);chosen=null;region=''}
+ if(asking||/simul|financiar|calcular parcela/i.test(text)){e.preventDefault();e.stopImmediatePropagation();field.value='';if(asking){find(text);if(chosen&&/simul|financiar|calcular parcela/i.test(text))simulate()}else simulate();return}
+ if(chosen)field.value=text+' ('+chosen.titulo+' — '+(region||chosen.cidade||'')+')'
+},true)
+});
+</script>
+<script defer src="/iris-geral-v190.js?v=35d672705103"></script>
+</body></html>
+
+

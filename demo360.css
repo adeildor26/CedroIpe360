@@ -1,0 +1,32 @@
+#demo360-start{
+background:#16845b;color:white;border:0;
+padding:10px 18px;border-radius:8px;
+margin-left:12px;font-weight:700;cursor:pointer
+}
+#demo360-box{
+position:fixed;right:24px;bottom:24px;
+width:min(430px,calc(100vw - 48px));
+background:white;color:#16283e;
+border:2px solid #16845b;border-radius:14px;
+padding:22px;z-index:2147483647;
+box-shadow:0 8px 40px #10263d55
+}
+#demo360-box h2{margin:8px 0 12px}
+#demo360-box p{line-height:1.6}
+#demo360-box button{
+margin:4px;padding:9px 14px;
+background:#16845b;color:white;
+border:0;border-radius:6px;cursor:pointer
+}
+#demo360-box button:disabled{opacity:.4}
+.demo360-focus{
+outline:4px solid #16845b!important;
+outline-offset:5px!important
+}
+#demo360-progress{
+height:8px;background:#e4eaf0;
+border-radius:8px;overflow:hidden
+}
+#demo360-progress i{
+display:block;height:100%;background:#16845b
+}

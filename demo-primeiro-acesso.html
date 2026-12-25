@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CedroIpê 360 | Senha DEMO</title>
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;background:#eef2f5;color:#172d42;min-height:100vh;display:grid;place-items:center;padding:20px}main{width:min(100%,520px);background:white;border-radius:14px;padding:30px;box-shadow:0 10px 35px #14243a20}h1{font-size:24px;color:#08254a;margin:0 0 8px}h2{font-size:17px;margin:0 0 22px;color:#526274}label{display:block;font-weight:600;margin:17px 0 7px}select,input{width:100%;padding:12px;border:1px solid #a9b5c2;border-radius:7px;font-size:16px}button,.button{display:block;width:100%;text-align:center;background:#062452;color:white;border:0;border-radius:8px;padding:14px;font-size:16px;font-weight:600;margin-top:20px;text-decoration:none;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}a{color:#113d73}p{line-height:1.45}#status{margin:16px 0;overflow-wrap:anywhere}#status[data-error="true"]{color:#9e2828}small{display:block;color:#59697a;margin-top:12px}#back{display:block;text-align:center;margin-top:20px}[hidden]{display:none!important}
+</style>
+</head><body><main>
+<h1>CEDROIPÊ 360</h1><h2>Definir senha da conta DEMO</h2>
+<p id="status" role="status" aria-live="polite">Verificando a sessão administrativa...</p>
+<form id="form" hidden autocomplete="off">
+<label for="conta">Conta DEMO aguardando primeiro acesso</label>
+<select id="conta" required></select>
+<label for="senha">Nova senha</label>
+<input id="senha" type="password" autocomplete="new-password" minlength="10" maxlength="72" required>
+<label for="repete">Repita a nova senha</label>
+<input id="repete" type="password" autocomplete="new-password" minlength="10" maxlength="72" required>
+<small>Use pelo menos 10 caracteres. Nenhum e-mail será necessário.</small>
+<button id="gravar" type="submit">Definir senha DEMO</button>
+</form>
+<a id="entrar" class="button" href="/central-v48?v=LIC008_MAIN_20261217" hidden>Entrar como administrador</a>
+<a id="demo" class="button" href="/central-v48?demo=1" hidden>Abrir demonstração</a>
+<a id="back" href="/central-v48?v=LIC008_MAIN_20261217">Voltar à central</a>
+</main>
+<script type="module">
+import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
+const $=id=>document.getElementById(id);
+function status(text,erro=false){$("status").textContent=text;$("status").dataset.error=String(erro)}
+const cfg=window.CONFIG;
+const db=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
+async function carregar(){
+ const {data:u,error:e}=await db.auth.getUser();
+ if(e||!u.user){status("Entre primeiro com sua conta administrativa da matriz.",true);$("entrar").hidden=false;return}
+ const {data,error}=await db.rpc("ci360_lic008_contas",{p_acao:"listar",p_email:null,p_nome:null,p_dias:7});
+ if(error||!Array.isArray(data)){status("Esta opção é exclusiva da administração da matriz.",true);return}
+ const rows=data.filter(x=>x.status==="Aguardando primeiro acesso");
+ if(!rows.length){status("Nenhuma conta DEMO aguarda o primeiro acesso.");return}
+ for(const row of rows){const opt=document.createElement("option");opt.value=row.email;opt.textContent=row.nome+" — "+row.email;$("conta").appendChild(opt)}
+ const email=new URLSearchParams(location.search).get("email");if(email&&rows.some(x=>x.email===email))$("conta").value=email;
+ status("Selecione a conta e escolha sua senha. O prazo da demonstração começa somente no primeiro login.");$("form").hidden=false;
+}
+$("form").addEventListener("submit",async ev=>{
+ ev.preventDefault();const password=$("senha").value;
+ if(password!==$("repete").value||password.length<10||new TextEncoder().encode(password).length>72){status("As senhas devem ser iguais e ter pelo menos 10 caracteres, até 72 bytes.",true);return}
+ $("gravar").disabled=true;status("Salvando a senha no Supabase Auth...");
+ try{
+ const {data:{session}}=await db.auth.getSession();
+ if(!session)throw new Error("Sessão administrativa expirada. Entre novamente.");
+ const res=await fetch(cfg.supabaseUrl+"/functions/v1/ci360-lic008-senha-demo",{method:"POST",headers:{"Content-Type":"application/json",apikey:cfg.supabaseAnonKey,Authorization:"Bearer "+session.access_token},body:JSON.stringify({email:$("conta").value,password})});
+ const data=await res.json();
+ if(!res.ok||!data.ok)throw new Error(data.erro||"O Supabase recusou a operação.");
+ $("form").reset();$("form").hidden=true;$("demo").hidden=false;
+ status("Senha definida com sucesso. Use o e-mail da conta e a senha escolhida na demonstração.");
+ }catch(err){status(err.message||"Não foi possível salvar.",true)}finally{$("senha").value="";$("repete").value="";$("gravar").disabled=false}
+});
+carregar().catch(()=>status("Não foi possível validar a sessão. Volte à central.",true));
+</script></body></html>

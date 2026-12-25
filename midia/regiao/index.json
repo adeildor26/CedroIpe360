@@ -1,0 +1,776 @@
+{
+ "arena-kazzas-itaquera-3": [
+  {
+   "arq": "ia-mapa.jpg",
+   "categoria": "06-Mapa",
+   "ia": true
+  },
+  {
+   "arq": "ia-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Metrô Corinthians-Itaquera",
+   "dist": "em frente (2 min a pé)",
+   "ia": true
+  },
+  {
+   "arq": "ia-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "ia": true,
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "em frente"
+  },
+  {
+   "arq": "ia-parque.jpg",
+   "categoria": "08-Ponto-parque",
+   "ia": true,
+   "nome": "Parque do Carmo",
+   "dist": "a 4,9 km"
+  },
+  {
+   "arq": "ia-mapa2.jpg",
+   "categoria": "06-Mapa2",
+   "ia": true
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ia-familia.jpg",
+   "categoria": "09-Familia",
+   "ia": true
+  }
+ ],
+ "kazzas-vila-das-merces": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Sacomã",
+   "dist": "a 2,8 km"
+  }
+ ],
+ "kazzas-santo-amaro": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Metrô Adolfo Pinheiro",
+   "dist": "a 230 m (2 min)"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "BoaVista Shopping",
+   "dist": "a 450 m"
+  }
+ ],
+ "kazzas-vila-carrao": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Metrô Penha (Linha Vermelha)",
+   "dist": "a 1,5 km"
+  },
+  {
+   "arq": "ponto-parque.jpg",
+   "categoria": "08-Ponto-parque",
+   "nome": "Parque CERET",
+   "dist": "a 2,7 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Anália Franco",
+   "dist": "a 3 km"
+  }
+ ],
+ "alves-pinheiros": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Clínicas do Metrô",
+   "dist": "a 650 m"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Iguatemi",
+   "dist": "a 2,9 km"
+  }
+ ],
+ "arena-kazzas-itaquera-4": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Metrô Corinthians-Itaquera",
+   "dist": "a poucos passos"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "a poucos passos"
+  },
+  {
+   "arq": "ponto-parque.jpg",
+   "categoria": "08-Ponto-parque",
+   "nome": "Parque do Carmo",
+   "dist": "a 6 km"
+  }
+ ],
+ "inter-kazzas-interlagos": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Autódromo (CPTM)",
+   "dist": "a 5,2 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Interlagos",
+   "dist": "a 1 km"
+  }
+ ],
+ "arvo-teixeira-da-silva": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Brigadeiro do Metrô",
+   "dist": "a 600 m"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Pátio Paulista",
+   "dist": "a 1,3 km"
+  },
+  {
+   "arq": "ponto-parque.jpg",
+   "categoria": "08-Ponto-parque",
+   "nome": "Parque Ibirapuera",
+   "dist": "a 2,1 km"
+  }
+ ],
+ "uniko-vila-olimpia": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação CPTM Vila Olímpia",
+   "dist": "a 1,3 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Vila Olímpia",
+   "dist": "a 900 m"
+  },
+  {
+   "arq": "ponto-parque.jpg",
+   "categoria": "08-Ponto-parque",
+   "nome": "Parque do Povo",
+   "dist": "a 1,7 km"
+  }
+ ],
+ "clube-kazzas-tiquatira": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Penha",
+   "dist": "a 4 km"
+  },
+  {
+   "arq": "ponto-parque.jpg",
+   "categoria": "08-Ponto-parque",
+   "nome": "Parque Linear Tiquatira",
+   "dist": "a 1 km"
+  }
+ ],
+ "eliseu-de-almeida": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação São Paulo – Morumbi",
+   "dist": "a cerca de 450 m"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Butantã",
+   "dist": "a cerca de 250 m"
+  }
+ ],
+ "gabriela-mistral": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Penha",
+   "dist": "a cerca de 2,3 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Center Penha",
+   "dist": "a cerca de 1,2 km"
+  }
+ ],
+ "gran-kazzas-botanic": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Plaza Sul",
+   "dist": "a 5,8 km"
+  }
+ ],
+ "gran-kazzas-sacoma-club": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Sacomã",
+   "dist": "a 4 km"
+  }
+ ],
+ "jardim-das-origens": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Jardim Colonial",
+   "dist": "a cerca de 2,1 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Negreiros",
+   "dist": "a cerca de 1,2 km"
+  }
+ ],
+ "mais-vila-andrade": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Vila das Belezas",
+   "dist": "a cerca de 950 m"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Town Morumbi",
+   "dist": "a cerca de 350 m"
+  }
+ ],
+ "mapp-barra-funda": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Palmeiras-Barra Funda (metrô e CPTM)",
+   "dist": "a cerca de 500 m"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Bourbon Shopping (Pompeia)",
+   "dist": "a cerca de 1,2 km"
+  }
+ ],
+ "meu-plano-interlagos": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Autódromo",
+   "dist": "a cerca de 2,7 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Interlar",
+   "dist": "a cerca de 1,6 km"
+  }
+ ],
+ "meu-plano-itaquera": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Dom Bosco",
+   "dist": "a cerca de 2,6 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "a cerca de 4,0 km"
+  }
+ ],
+ "meu-plano-josebonifacio": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação José Bonifácio",
+   "dist": "a cerca de 700 m"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "a cerca de 4,6 km"
+  }
+ ],
+ "meu-plano-parque-do-carmo": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Dom Bosco",
+   "dist": "a cerca de 2,8 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "a cerca de 3,5 km"
+  }
+ ],
+ "meu-plano-sao-miguel": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação José Bonifácio",
+   "dist": "a cerca de 2,6 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "a cerca de 4,0 km"
+  }
+ ],
+ "mista-by-plano-plano": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação São Judas",
+   "dist": "a cerca de 200 m"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Ki Center",
+   "dist": "a cerca de 1,6 km"
+  }
+ ],
+ "mundopark": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Autódromo",
+   "dist": "a cerca de 1,7 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Interlar",
+   "dist": "a cerca de 2,2 km"
+  }
+ ],
+ "oriz-by-plano-plano": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Moema",
+   "dist": "a cerca de 1,5 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Ibirapuera",
+   "dist": "a cerca de 650 m"
+  }
+ ],
+ "plano-altomorumbi": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Vila das Belezas",
+   "dist": "a cerca de 1,1 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Jardim Sul",
+   "dist": "a cerca de 300 m"
+  }
+ ],
+ "plano-bosque-do-carmo": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Corinthians-Itaquera",
+   "dist": "a cerca de 2,5 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "a cerca de 2,7 km"
+  }
+ ],
+ "plano-caminhos-jacana": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Tucuruvi",
+   "dist": "a cerca de 3,3 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "RodoShopping",
+   "dist": "a cerca de 2,3 km"
+  }
+ ],
+ "plano-guaianases": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Guaianases",
+   "dist": "a cerca de 1,5 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "a cerca de 7,0 km"
+  }
+ ],
+ "plano-mais-itaquera-2": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Dom Bosco",
+   "dist": "a cerca de 1,0 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "a cerca de 2,0 km"
+  }
+ ],
+ "plano-mais-penha": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Penha",
+   "dist": "a cerca de 1,0 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Center Penha",
+   "dist": "a cerca de 1,0 km"
+  }
+ ],
+ "plano-sao-miguel": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação São Miguel Paulista",
+   "dist": "a cerca de 2,3 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "a cerca de 4,0 km"
+  }
+ ],
+ "plano-vila-re": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Artur Alvim",
+   "dist": "a cerca de 850 m"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Metrô Itaquera",
+   "dist": "a cerca de 2,1 km"
+  }
+ ],
+ "plano-vista-do-carmo": [
+  {
+   "arq": "mapa.jpg",
+   "categoria": "06-Mapa"
+  },
+  {
+   "arq": "perto.jpg",
+   "categoria": "07-Perto"
+  },
+  {
+   "arq": "ponto-metro.jpg",
+   "categoria": "08-Ponto-metro",
+   "nome": "Estação Jardim Colonial",
+   "dist": "a cerca de 3,8 km"
+  },
+  {
+   "arq": "ponto-shopping.jpg",
+   "categoria": "08-Ponto-shopping",
+   "nome": "Shopping Negreiros",
+   "dist": "a cerca de 1,9 km"
+  }
+ ]
+}
