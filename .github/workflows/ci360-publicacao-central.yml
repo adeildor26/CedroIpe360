@@ -64,7 +64,7 @@ jobs:
                   git('apply', '--index', '-', cwd=p, data=patch)
               elif git('apply', '--reverse', '--check', '-', cwd=p, data=patch, check=False).returncode != 0:
                   git('apply', '--3way', '--index', '-', cwd=p, data=patch)
-          git('fetch', 'origin', '+refs/heads/main:refs/remotes/origin/main', '+refs/heads/madami:refs/remotes/origin/madami', '+refs/heads/eduardo:refs/remotes/origin/eduardo')
+          git('fetch', 'origin', '+refs/heads/main:refs/remotes/origin/main', '+refs/heads/madami:refs/remotes/origin/madami', '+refs/heads/eduardo:refs/remotes/origin/eduardo', '+refs/heads/planoego:refs/remotes/origin/planoego')
           target = out('rev-parse', 'origin/main').decode().strip()
           git('merge-base', '--is-ancestor', baseline, target)
           tag_re = re.compile(rb'<script\b[^>]*\bsrc=["\x27]/?(iris-geral-v[0-9]+\.js)(?:\?[^"\x27]*)?["\x27][^>]*>\s*</script>', re.I)
@@ -83,8 +83,9 @@ jobs:
           patch_init = out('diff', '--binary', sim_commit+'^', sim_commit, '--', 'simulador-v35.js')
           assert patch_init, 'Patch aprovado ausente'
           refs = []
+          falha_pg = None
           with tempfile.TemporaryDirectory() as d:
-              for branch in ['madami', 'eduardo']:
+              for branch in ['madami', 'eduardo', 'planoego']:
                   p = pathlib.Path(d)/branch
                   git('worktree', 'add', '--detach', str(p), 'origin/'+branch)
                   before = out('rev-parse', 'HEAD', cwd=p).decode().strip()
@@ -138,6 +139,11 @@ jobs:
                           git('commit','-m','CI360: sincronizar matriz '+target[:12],cwd=p)
                       sha = out('rev-parse','HEAD',cwd=p).decode().strip()
                       refs.append(sha+':refs/heads/'+branch)
+                  except Exception as erro:
+                      # Plano&GO tem codigo proprio: se nao encaixar, os outros clientes publicam e o aviso fica no fim
+                      if branch != 'planoego':
+                          raise
+                      falha_pg = erro
                   finally:
                       git('worktree','remove','--force',str(p))
               if os.environ['PUBLICAR'].lower() == 'true':
@@ -145,5 +151,6 @@ jobs:
                   print('Branches enviadas; Cloudflare deve confirmar producao.')
               else:
                   print('Somente homologacao; nenhuma branch publicada.')
-          print('Plano&GO: pacote de origem e deploy direto ainda precisam ser integrados; nao copiar pacote de outro cliente.')
+          if falha_pg:
+              raise SystemExit('Plano&GO nao sincronizou: '+repr(falha_pg))
           PY
