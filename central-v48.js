@@ -1314,6 +1314,46 @@ async function funil(){
  await carregar();autoAtualizar(p,()=>carregar(true));
 }
 
+// ===== V232: histórico das conversas do cliente =====
+const QUEM_FALA={cliente:'Cliente',iris:'Iris',campanha:'Campanha',automatico:'Resposta automática'};
+function desenharConversa(host,linhas,altura){
+ const box=e('div');box.style.cssText='display:flex;flex-direction:column;gap:8px;background:#eef3f7;border-radius:10px;padding:12px;overflow-y:auto;max-height:'+altura;box.tabIndex=0;box.setAttribute('role','log');box.setAttribute('aria-label','Mensagens da conversa');let dia='';
+ for(const m of linhas){
+  const dt=new Date(m.em),dd=dt.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});if(dd!==dia){dia=dd;const x=e('small',dd);x.style.cssText='align-self:center;background:#fff;border-radius:20px;padding:3px 12px;color:#5b7083';box.append(x)}
+  const b=e('div'),meu=m.de!=='cliente',t=e('div',m.texto),q=e('small',QUEM_FALA[m.de]+' · '+m.canal+' · '+dt.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}));
+  b.style.cssText='max-width:82%;padding:8px 12px;border-radius:10px;align-self:'+(meu?'flex-end;background:#dcf3e6':'flex-start;background:#fff');t.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';q.style.color='#5b7083';b.append(t,q);box.append(b);
+ }
+ host.append(box);requestAnimationFrame(()=>{box.scrollTop=box.scrollHeight});
+}
+async function conversaDaFicha(host,id){
+ const {data,error}=await db.rpc('ci360_conversa_ver',{p_empresa:T,p_lead:id});if(!host.isConnected)return;
+ const x=e('details'),sm=e('summary','Conversa ('+(data?.total||0)+' mensagens)');x.style.cssText='border-top:1px solid #dce4eb;padding:10px 0;margin-top:10px';sm.style.cssText='cursor:pointer;font-weight:700;margin-bottom:10px';x.open=!!data?.total;x.append(sm);host.append(x);
+ if(error)x.append(e('p','Não foi possível abrir a conversa: '+error.message));else if(!data.total)x.append(e('p','Nenhuma conversa guardada com este cliente.','muted'));else desenharConversa(x,data.linhas,'320px');
+}
+async function conversasTela(){
+ const p=panel('Conversas de '+EMPRESA);p.append(e('p','O que os clientes falaram com a Iris no WhatsApp, no chat do site e nas redes. O que o corretor escreve pelo celular não aparece aqui.','muted'));
+ const bar=e('div','','actions'),busca=e('input'),host=e('div');busca.placeholder='Buscar nome ou telefone';busca.style.maxWidth='300px';bar.append(busca);p.append(bar,host);host.append(e('p','Carregando conversas...'));let rows=null,antes='';
+ const desenhar=()=>{
+  const t=busca.value.toLowerCase().trim(),vis=rows.filter(r=>!t||[r.nome,r.telefone].join(' ').toLowerCase().includes(t));host.replaceChildren();
+  $('indicadores').replaceChildren();metric('Clientes com conversa',rows.length);metric('Conversaram nos últimos 7 dias',rows.filter(r=>Date.now()-new Date(r.em)<7*864e5).length);metric('Com corretor atendendo',rows.filter(r=>r.modo==='HUMANO').length);
+  if(!vis.length){host.append(e('p',t?'Ninguém encontrado com essa busca.':'Nenhuma conversa guardada ainda.'));return}
+  tabelaUsuarios(host,['Cliente','WhatsApp','Última mensagem','Quando','Mensagens','Quem atende',''],vis.map(r=>{const a=e('td'),x=e('div','','actions');x.style.marginTop='0';x.append(button('Ver conversa',()=>abrir(r),'ok'),button('Abrir ficha',()=>fichaCliente(r.id,()=>carregar(true)),'sec'));a.append(x);
+   return [r.nome,r.telefone?foneTela(r.telefone):'',QUEM_FALA[r.de]+': '+r.texto,quando(r.em)+' · '+r.canal,String(r.total),r.modo==='HUMANO'?(r.corretor||'Corretor'):'Iris',a]}));
+ };
+ async function abrir(r){
+  const d=e('dialog','','kdlg'),c=e('div');d.style.width='min(720px,94vw)';d.append(e('h3','Conversa com '+r.nome),c);c.append(e('p','Abrindo...'));const ac=e('div','','actions');ac.append(button('Abrir ficha',()=>{d.close();fichaCliente(r.id,()=>carregar(true))}),button('Fechar',()=>d.close(),'sec'));d.append(ac);d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+  const {data,error}=await db.rpc('ci360_conversa_ver',{p_empresa:T,p_lead:r.id});c.replaceChildren();if(error){c.append(e('p','Não foi possível abrir: '+error.message));return}
+  if(data.total>data.linhas.length)c.append(e('p','Mostrando as últimas '+data.linhas.length+' de '+data.total+' mensagens.','muted'));desenharConversa(c,data.linhas,'60vh');
+ }
+ async function carregar(quieto){
+  const {data,error}=await db.rpc('ci360_conversas_listar',{p_empresa:T});if(!host.isConnected)return;
+  if(error){if(!quieto)host.replaceChildren(e('p','Não foi possível carregar: '+error.message));return}
+  const j=JSON.stringify(data||[]);if(quieto===true&&j===antes)return;antes=j;rows=data||[];desenhar();
+ }
+ busca.oninput=()=>{if(rows)desenhar()};
+ await carregar();autoAtualizar(p,()=>carregar(true));
+}
+
 // ===== V229: cadastro, ficha do cliente e corretor ocupado (sempre dentro da empresa aberta) =====
 const OCUPADO_TXT={ocupado:'Ocupado','limite do dia':'Chegou no limite do dia','atendimentos cheios':'Atendimentos cheios'};
 const situacaoCorretor=c=>!c.recebe?'Fora do rodízio':c.motivo?OCUPADO_TXT[c.motivo]+(c.motivo==='ocupado'&&c.ocupado_ate?' até '+quando(c.ocupado_ate):''):'Livre';
@@ -1397,6 +1437,7 @@ async function fichaCliente(id,depois=()=>{}){
   if(!encerrado)a.append(r.modo==='HUMANO'?button('Devolver para a Iris',()=>fazer('ci360_lead_assumir',{p_assumir:false},'Devolvido para a Iris.'),'sec'):button('Assumir atendimento',()=>fazer('ci360_lead_assumir',{p_assumir:true},'Você assumiu este cliente.'),'ok'),button(r.corretor?'Passar para outro livre':'Mandar para um corretor livre',()=>fazer('ci360_lead_transferir',{p_destino:null},n=>'Passou para '+n+'.'),'sec'));
   if(r.telefone){const zap=e('a','Abrir WhatsApp');zap.className='btn-link';zap.href='https://wa.me/'+String(r.telefone).replace(/\D/g,'').replace(/^(?!55)/,'55');zap.target='_blank';zap.rel='noopener';a.append(zap)}
   d.append(a);
+  const cv=e('div');d.append(cv);conversaDaFicha(cv,id);
   const bloco=(t,aberto)=>{const x=e('details'),c=e('div');x.open=!!aberto;x.style.cssText='border-top:1px solid #dce4eb;padding:10px 0;margin-top:10px';const sm=e('summary',t);sm.style.cssText='cursor:pointer;font-weight:700';c.style.paddingTop='10px';x.append(sm,c);d.append(x);return c};
   const c1=bloco('Etapa e corretor',true),et=select(ETAPAS.map(x=>[x,x]));et.value=r.status;field(c1,'Etapa',et);c1.append(button('Salvar etapa',async()=>{const {error}=await db.rpc('ci360_funil_mover',{p_empresa:T,p_lead:id,p_status:et.value});await carregar();msg.textContent=error?'Não foi salvo: '+error.message:'Etapa salva.';msg.hidden=false;if(!error)depois()}));
   if(r.gestor&&(r.corretores||[]).length&&!encerrado){const co=select([['','Escolha o corretor'],...r.corretores.filter(x=>x.codigo!==r.corretor_codigo).map(x=>[x.codigo,x.nome+(x.motivo?' ('+OCUPADO_TXT[x.motivo].toLowerCase()+')':'')])]);const w=e('div');w.style.marginTop='12px';c1.append(w);field(w,'Trocar corretor',co);w.append(button('Trocar',()=>{if(co.value)fazer('ci360_lead_transferir',{p_destino:co.value},n=>'Agora está com '+n+'.')},'sec'))}
@@ -2500,6 +2541,7 @@ function render(){
  if(area==='administracao'&&tab==='Permissões'){permissoesEmpresa();return}
  if(area==='equipes'&&tab==='Contas DEMO'&&PODE_DEMO){contasDemoTela();return}
  if(area==='executivo'&&tab===REL_DEMO_TAB){relatorioDemoTela();return}
+ if(area==='ia'&&(tab==='Conversas'||tab==='WhatsApp')){conversasTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
