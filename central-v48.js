@@ -1283,10 +1283,15 @@ function cadastroPorData(){
  db.from('imoveis').select('id,titulo,construtora,bairro,cidade,endereco,tipo,status,preco,quartos,area_min,area_max,dormitorios_opcoes,descricao,publicado,criado_em').eq('imobiliaria_id',T).limit(1000).then(({data,error})=>{
   if(error||!data||T!==empresa||!p.isConnected)return;
   const porId=new Map(data.map(i=>[String(i.id),i]));
-  for(const i of itens)i.criado_em=porId.get(String(i.id))?.criado_em;
+  for(const i of itens)i.criado_em=porId.get(String(i.id))?.criado_em||i.criado_em;
   const tem=new Set(itens.map(i=>String(i.id)));
   for(const i of data)if(!i.publicado&&!tem.has(String(i.id))&&(CARGO!=='corretor'||MEUS_IMOVEIS?.has(String(i.id))))itens.push({...i,_pub:false});
   draw();
+ });
+ // V220: site que usa o catálogo de outra empresa também mostra a data
+ db.rpc('ci360_imoveis_datas',{p_ids:catalog.map(i=>i.id).filter(Boolean)}).then(({data})=>{
+  if(!data?.length||T!==empresa||!p.isConnected)return;
+  const d=new Map(data.map(i=>[String(i.id),i.criado_em]));for(const i of itens)i.criado_em=i.criado_em||d.get(String(i.id));draw();
  });
  const lista=button('Lista',()=>{mode='lista';draw()});
  const galeria=button('Galeria',()=>{mode='galeria';draw()});
@@ -1323,7 +1328,7 @@ function cadastroPorData(){
    if(mode==='galeria'&&!card.querySelector('img')){const v=e('div','Sem foto','muted');v.style.cssText='display:grid;place-items:center;height:150px;background:#eef3f7;border-radius:8px';card.append(v)}
    card.append(e('h3',i.titulo||i.nome||'Empreendimento'));
    const info=e('p','','muted');
-   info.append(e('span',i.criado_em?'Cadastrado em '+quando(i.criado_em):'Data do cadastro não disponível'));
+   info.append(e('span',i.criado_em?'Cadastrado em '+quando(i.criado_em):''));
    if(i.criado_em&&dia(i)>Date.now()-7*864e5)info.append(' ',e('span','Novo','tag'));
    if(!i._pub)info.append(' ',e('span','Não publicado','tag tag-alerta'));
    card.append(info);
