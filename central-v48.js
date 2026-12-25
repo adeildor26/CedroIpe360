@@ -3677,8 +3677,8 @@ function lic009Menu(id,t){
  const bar=e('div','','actions');bar.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:5px';
  bar.append(button('Abrir todos',()=>nav.querySelectorAll('details').forEach(d=>d.open=true),'sec'),button('Recolher',()=>nav.querySelectorAll('details').forEach(d=>d.open=false),'sec'));nav.append(bar);
  if(matches('Painel executivo resumo geral'))sub(nav,mods.executivo,'Resumo','Painel Executivo');
-    // CI360_MENU_CENTRAL_IA_V2
-    const ci360PodeVer=()=>authorized && revAdmin() && (
+    // CI360_MENU_CENTRAL_IA_V3
+    const ci360PodeVer=()=>authorized && CARGO==='administrador' && (T===PLATAFORMA_ID ||
         ADMIN_PLATAFORMA ||
         String(EMPRESA).normalize('NFD')
         .replace(/[\u0300-\u036f]/g,'')
