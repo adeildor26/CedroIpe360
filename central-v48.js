@@ -1258,6 +1258,102 @@ async function funil(){
  await carregar();autoAtualizar(p,()=>carregar(true));
 }
 
+// ===== V222: Contas DEMO para quem tem a permissão extra =====
+let PODE_DEMO=false;
+async function contasDemoTela(){
+ if(!(authorized&&PODE_DEMO))return aviso('Você não tem permissão para Contas DEMO.');
+ const atual=++seq;
+ for(const id of ['submenus','indicadores','conteudo','aviso'])$(id).replaceChildren();
+ $('titulo').textContent='Contas DEMO';$('breadcrumb').textContent=areas[area][1]+' / Contas DEMO';
+ $('descricao').textContent='Vincule usuários já cadastrados no Supabase Auth.';
+ for(const t of revTabs(area))revLink($('submenus'),area,t);
+ const p=panel('Cadastrar conta DEMO');
+ const form=e('form'),grid=e('div','','grid');
+ const nome=e('input');nome.required=true;nome.maxLength=100;nome.placeholder='Nome do interessado';
+ const email=e('input');email.type='email';email.required=true;email.placeholder='E-mail cadastrado no Auth';
+ const dias=e('input');dias.type='number';dias.min='1';dias.max='365';dias.value='7';dias.required=true;
+ field(grid,'Nome do usuário',nome);field(grid,'E-mail existente',email);field(grid,'Validade (dias)',dias);
+ const submit=e('button','Vincular conta DEMO','btn-ok');submit.type='submit';
+ const msg=e('p','','muted');msg.setAttribute('role','status');
+ form.append(grid,submit,msg);p.append(form,e('p','A senha existente é mantida. O prazo começa no primeiro acesso demonstrativo.','muted'));
+ const lista=panel('Licenças demonstrativas');const busca=e('input');busca.placeholder='Pesquisar nome ou e-mail';busca.setAttribute('aria-label','Pesquisar contas DEMO');
+ const filtro=select([['','Todos os status'],['Aguardando primeiro acesso','Aguardando acesso'],['Ativa','Ativa'],['Vencida','Vencida'],['Bloqueada','Bloqueada']]);
+ filtro.setAttribute('aria-label','Status da licença');
+ const filtros=e('div','','grid');filtros.append(busca,filtro);const tabela=e('div');lista.append(filtros,tabela);
+ let rows=[];
+ const vivo=()=>authorized&&PODE_DEMO&&seq===atual&&p.isConnected;
+ function desenhar(){
+  if(!vivo())return;
+  tabela.replaceChildren();$('indicadores').replaceChildren();
+  metric('Contas DEMO',rows.length);metric('Ativas',rows.filter(x=>x.status==='Ativa').length);
+  metric('Aguardando acesso',rows.filter(x=>x.status==='Aguardando primeiro acesso').length);
+  metric('Vencidas / bloqueadas',rows.filter(x=>['Vencida','Bloqueada'].includes(x.status)).length);
+  const q=busca.value.toLocaleLowerCase('pt-BR');
+  revTabela(tabela,['Nome','E-mail','Tipo','Dias','Primeiro acesso','Vencimento','Status','Ações'],rows.filter(x=>(!filtro.value||x.status===filtro.value)&&[x.nome,x.email].join(' ').toLocaleLowerCase('pt-BR').includes(q)).map(x=>{
+   const a=e('div','','actions');
+   const prazo=e('input');prazo.type='number';prazo.min='1';prazo.max='365';prazo.value=String(x.validade_dias||7);prazo.style.width='80px';prazo.setAttribute('aria-label','Dias para renovar '+x.email);
+   a.append(prazo,button('Renovar',()=>{if(prazo.reportValidity())acao('renovar',x.email,null,Number(prazo.value))},'sec'));
+   if(x.status!=='Bloqueada')a.append(button('Bloquear',()=>acao('bloquear',x.email),'perigo'));
+   a.append(button('Copiar link',async()=>{try{await navigator.clipboard.writeText('https://cedroipeimoveis.pages.dev/central-v48?demo=1');msg.textContent='Link de acesso copiado.'}catch{msg.textContent='https://cedroipeimoveis.pages.dev/central-v48?demo=1'}},'sec'));
+   return [x.nome,x.email,'DEMO',x.validade_dias,lic008Fmt(x.primeiro_acesso_em),lic008Fmt(x.vencimento_em),x.status,a];
+  }));
+ }
+ async function acao(a,mail,n=null,d=7){
+  if(lic008Busy||!vivo())return;lic008Busy=true;submit.disabled=true;msg.textContent='Salvando...';
+  try{rows=await lic008Rpc(a,mail,n,d);if(vivo()){msg.textContent='Alteração confirmada no banco.';desenhar();if(a==='vincular')form.reset()}}
+  catch(err){if(vivo())msg.textContent=err.message}
+  finally{lic008Busy=false;submit.disabled=false}
+ }
+ form.onsubmit=ev=>{ev.preventDefault();if(form.reportValidity())acao('vincular',email.value,nome.value.trim(),Number(dias.value))};
+ busca.oninput=desenhar;filtro.onchange=desenhar;
+ try{rows=await lic008Rpc('listar');desenhar()}catch(err){if(vivo())msg.textContent=err.message}
+}
+
+// ===== V221: Usuários e permissões da empresa =====
+const CARGO_CLIENTES={administrador:'Todos os clientes da empresa',diretoria:'Todos os clientes da empresa',superintendencia:'Os próprios e os da equipe abaixo dele',gerente:'Os próprios e os da equipe abaixo dele',corretor:'Somente os próprios clientes'};
+const CARGO_PODE={administrador:'Tudo, inclusive usuários e campanhas de WhatsApp',diretoria:'Tudo, inclusive campanhas de WhatsApp',superintendencia:'Acompanhar a equipe e atender clientes',gerente:'Acompanhar a equipe e atender clientes',corretor:'Atender os próprios clientes'};
+const areasDoCargo=c=>Object.keys(areas).filter(id=>(['administrador','diretoria'].includes(c)||(CARGO_AREAS[c]||[]).includes(id))&&(!AREA_MOD[id]||(AREA_MOD[id]!=='plataforma'&&MODS.has(AREA_MOD[id]))));
+async function usuariosDados(host){
+ const empresa=T,tela=[area,tab,T].join('|');host.append(e('p','Carregando usuários...'));
+ const {data,error}=await db.rpc('ci360_admin_usuarios_listar',{p_empresa:empresa});
+ if([area,tab,T].join('|')!==tela||!host.isConnected)return null;
+ host.replaceChildren();
+ if(error||!data){host.append(e('p','Não foi possível carregar os usuários: '+(error?.message||'sem permissão.')));return null}
+ return {usuarios:data.usuarios||[],convites:data.convites||[]};
+}
+function tabelaUsuarios(host,cols,linhas){const sc=e('div','','scroll'),t=e('table'),h=t.createTHead().insertRow(),b=t.createTBody();for(const c of cols)h.append(e('th',c));for(const l of linhas){const tr=b.insertRow();for(const c of l){if(c instanceof Node&&c.tagName==='TD')tr.append(c);else tr.append(e('td',c||'—'))}}sc.append(t);host.append(sc)}
+async function usuariosEmpresa(){
+ const p=panel('Usuários de '+EMPRESA);p.append(e('p','Pessoas com login nesta empresa. O que cada uma acessa está na aba Permissões.','muted'));
+ const host=e('div');p.append(host);const d=await usuariosDados(host);if(!d)return;
+ $('indicadores').replaceChildren();metric('Usuários ativos',d.usuarios.filter(x=>x.ativo).length);metric('Nunca entraram',d.usuarios.filter(x=>x.ativo&&!x.ultimo_acesso_em).length);metric('Convites pendentes',d.convites.length);
+ const editor=e('div');host.append(editor);
+ function editar(u){
+  const f=e('form','','panel'),c=e('input'),w=e('input'),ok=e('button','Salvar cadastro');c.maxLength=60;c.placeholder='Opcional';c.value=u.creci||'';w.inputMode='tel';w.placeholder='(11) 99999-9999';w.value=u.whatsapp?foneTela(u.whatsapp):'';
+  f.append(e('h4','Editar cadastro de '+(u.nome||u.email)));field(f,'CRECI',c);field(f,'WhatsApp com DDD',w);const ac=e('div','','actions');ac.append(ok,button('Cancelar',()=>editor.replaceChildren(),'sec'));f.append(ac);
+  f.onsubmit=async ev=>{ev.preventDefault();ok.disabled=true;const {error}=await db.rpc('ci360_admin_usuario_creci_salvar',{p_empresa:T,p_usuario_id:u.id,p_creci:c.value.trim()||null,p_whatsapp:w.value.trim()||null});ok.disabled=false;if(error){aviso('Não foi salvo: '+error.message);return}open('administracao','Usuários');aviso('Cadastro de '+(u.nome||u.email)+' atualizado.')};
+  editor.replaceChildren(f);c.focus();
+ }
+ if(!d.usuarios.length)host.append(e('p','Nenhum usuário nesta empresa.'));
+ else tabelaUsuarios(host,['Nome','E-mail','Cargo','WhatsApp','CRECI','Situação','Último acesso',''],d.usuarios.map(u=>{const a=e('td');a.append(button('Editar',()=>editar(u),'sec'));return [u.nome,u.email,NOME_CARGO[u.cargo]||u.cargo,u.whatsapp?foneTela(u.whatsapp):'',u.creci,tdTag(u.ativo?'Ativo':'Inativo',u.ativo),u.ultimo_acesso_em?quando(u.ultimo_acesso_em):'Nunca entrou',a]}));
+ if(d.convites.length){const c=panel('Convites que ainda não foram usados');tabelaUsuarios(c,['Nome','E-mail','Cargo','WhatsApp','Enviado em'],d.convites.map(x=>[x.nome,x.email,NOME_CARGO[x.cargo]||x.cargo,x.telefone?foneTela(x.telefone):'',x.criado_em?quando(x.criado_em):'']))}
+}
+async function permissoesEmpresa(){
+ const nomeArea=id=>areas[id][1];
+ const p=panel('O que cada pessoa acessa em '+EMPRESA);p.append(e('p','O acesso depende do cargo e dos módulos contratados pela empresa. ','muted'));
+ const host=e('div');p.append(host);const d=await usuariosDados(host);
+ if(d){
+  const mostra=ADMIN_PLATAFORMA;let extras=new Set();
+  if(mostra){const x=await db.rpc('ci360_permissoes_extra_listar');if(!host.isConnected)return;extras=new Set((x.data||[]).filter(i=>i.permissao==='contas_demo').map(i=>i.usuario_auth_id))}
+  const demo=u=>{const c=e('td');if(u.cargo==='administrador'){c.textContent='Sim (administrador)';return c}const tem=extras.has(u.usuario_auth_id);c.append(e('span',tem?'Liberado':'Não','tag'+(tem?' tag-ok':'')),' ',button(tem?'Retirar':'Liberar',async()=>{
+    if(!confirm((tem?'Retirar de ':'Liberar para ')+u.nome+' o cadastro de Contas DEMO?'))return;
+    const {error}=await db.rpc('ci360_permissao_demo_definir',{p_usuario:u.usuario_auth_id,p_liberar:!tem});if(error){aviso('Não foi alterado: '+error.message);return}
+    open('administracao','Permissões');aviso('Contas DEMO: '+(tem?'acesso retirado de ':'acesso liberado para ')+u.nome+'.')},'sec'));return c};
+  tabelaUsuarios(host,['Pessoa','Cargo','Clientes que vê','O que pode fazer',...(mostra?['Contas DEMO']:[]),'Menus liberados'],d.usuarios.filter(u=>u.ativo).map(u=>[u.nome,NOME_CARGO[u.cargo]||u.cargo,CARGO_CLIENTES[u.cargo]||'Cargo sem regra definida',CARGO_PODE[u.cargo]||'A definir',...(mostra?[demo(u)]:[]),areasDoCargo(u.cargo).map(nomeArea).join(', ')]));
+ }
+ const q=panel('Regras por cargo');
+ tabelaUsuarios(q,['Cargo','Clientes que vê','O que pode fazer','Menus liberados'],Object.keys(NOME_CARGO).map(c=>[NOME_CARGO[c],CARGO_CLIENTES[c],CARGO_PODE[c],areasDoCargo(c).map(nomeArea).join(', ')]));
+}
+
 // ===== V219: Cadastro de imóveis por data e galeria (tela de imóveis) =====
 function cadastroPorData(){
  const p=panel('Cadastro de imóveis');
@@ -1897,6 +1993,9 @@ function render(){
  if((area==='integracoes'&&tab==='Redes sociais')||(area==='redes'&&['Conexões','Facebook','Instagram'].includes(tab))){redesSociais();return}if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
  if(area==='studio'&&tab==='Criar vídeos'){fabrica();return}
  if(revAdmin()&&area==='administracao'&&tab==='Sites públicos'){sitesPublicos();return}
+ if(area==='administracao'&&tab==='Usuários'){usuariosEmpresa();return}
+ if(area==='administracao'&&tab==='Permissões'){permissoesEmpresa();return}
+ if(area==='equipes'&&tab==='Contas DEMO'&&PODE_DEMO){contasDemoTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
@@ -2223,6 +2322,9 @@ async function entrar(){
  if(ADMIN_PLATAFORMA&&!revTabs('equipes').includes('Responsabilidade'))areas.equipes[2]=areas.equipes[2].replace('Corretores','Corretores|Responsabilidade');
  const mm=await db.rpc('ci360_meus_modulos',{p_empresa:T});
  MODS=new Set(mm.data||[]);
+ // V222: permissão extra só para Contas DEMO (o banco confere de novo a cada ação)
+ PODE_DEMO=ADMIN_PLATAFORMA;
+ if(T===PLATAFORMA_ID&&!ADMIN_PLATAFORMA){const px=await db.rpc('ci360_minhas_permissoes_extra');PODE_DEMO=(px.data||[]).includes('contas_demo');if(PODE_DEMO&&!revTabs('equipes').includes('Contas DEMO'))areas.equipes[2]+='|Contas DEMO'}
  if(T===PLATAFORMA_ID&&CARGO==='gerente'&&MODS.has('digital_presence')&&!areas.midia){
  const a=['midia','Campanhas pagas','Tráfego pago|Aprovações'];areas.midia=a;AREA_MOD.midia='digital_presence';CARGO_AREAS.gerente.push('midia');groups.find(g=>g[0]==='Marketing e Divulgação')[1].push(a)
  }
