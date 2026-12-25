@@ -1325,6 +1325,8 @@ async function funil(){
 }
 
 // ===== V222: Contas DEMO para quem tem a permissão extra =====
+// V227: os botões Exportar do painel gerencial não funcionavam porque esta função não existia
+function exportCSV(linhas,nome){const c=v=>{let t=String(v??'');if(/^[=+@\t]/.test(t)||/^-(?![\d.,]+$)/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};const u=URL.createObjectURL(new Blob(['\ufeff'+linhas.map(l=>l.map(c).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=nome||'CI360.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 let PODE_DEMO=false;
 async function contasDemoTela(){
  if(!(authorized&&PODE_DEMO))return aviso('Você não tem permissão para Contas DEMO.');
