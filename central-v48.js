@@ -1385,23 +1385,58 @@ async function usuariosDados(host){
  if([area,tab,T].join('|')!==tela||!host.isConnected)return null;
  host.replaceChildren();
  if(error||!data){host.append(e('p','Não foi possível carregar os usuários: '+(error?.message||'sem permissão.')));return null}
- return {usuarios:data.usuarios||[],convites:data.convites||[]};
+ return {usuarios:data.usuarios||[],convites:data.convites||[],creci_empresa:data.creci_empresa,pode_editar_empresa:data.pode_editar_empresa};
 }
 function tabelaUsuarios(host,cols,linhas){const sc=e('div','','scroll'),t=e('table'),h=t.createTHead().insertRow(),b=t.createTBody();for(const c of cols)h.append(e('th',c));for(const l of linhas){const tr=b.insertRow();for(const c of l){if(c instanceof Node&&c.tagName==='TD')tr.append(c);else tr.append(e('td',c||'—'))}}sc.append(t);host.append(sc)}
+// V223: liberar pessoa nova, trocar cargo, desativar e cancelar convite direto na tela
+const podeLiberar=()=>['administrador','diretoria'].includes(CARGO);
+const mensagemConvite=x=>'Olá, '+String(x.nome||'').split(' ')[0]+'! Seu acesso ao sistema da '+EMPRESA+' foi liberado.\n\n1. Entre em '+location.origin+'/central-v48\n2. Clique em "Primeiro acesso: criar minha senha"\n3. Use o e-mail '+x.email+' e o WhatsApp '+foneTela(x.telefone)+'\n4. Crie a sua senha e clique em Entrar';
+async function copiarTexto(t){try{await navigator.clipboard.writeText(t);aviso('Mensagem copiada. Cole no WhatsApp da pessoa.')}catch{prompt('Copie a mensagem:',t)}}
 async function usuariosEmpresa(){
  const p=panel('Usuários de '+EMPRESA);p.append(e('p','Pessoas com login nesta empresa. O que cada uma acessa está na aba Permissões.','muted'));
  const host=e('div');p.append(host);const d=await usuariosDados(host);if(!d)return;
  $('indicadores').replaceChildren();metric('Usuários ativos',d.usuarios.filter(x=>x.ativo).length);metric('Nunca entraram',d.usuarios.filter(x=>x.ativo&&!x.ultimo_acesso_em).length);metric('Convites pendentes',d.convites.length);
- const editor=e('div');host.append(editor);
+ const editor=e('div'),cargos=Object.entries(NOME_CARGO).filter(([c])=>CARGO==='administrador'||!['administrador','diretoria'].includes(c));
+ const campo=(f,l,v='',ph='')=>{const i=e('input');i.value=v;i.placeholder=ph;field(f,l,i);return i};
+ const voltar=t=>{open('administracao','Usuários');aviso(t)};
+ function nova(){
+  const f=e('form','','panel');f.append(e('h4','Liberar acesso para uma pessoa'));
+  const n=campo(f,'Nome completo'),m=campo(f,'E-mail','','nome@exemplo.com'),w=campo(f,'WhatsApp com DDD','','(11) 99999-9999'),c=select([['','Escolha o cargo'],...cargos]),dica=e('p','','muted');n.required=m.required=w.required=c.required=true;m.type='email';w.inputMode='tel';field(f,'Cargo',c);f.append(dica);
+  c.onchange=()=>{dica.textContent=c.value?'Clientes: '+CARGO_CLIENTES[c.value]+'. Pode: '+CARGO_PODE[c.value]+'.':''};
+  const k=campo(f,'CRECI (opcional)'),ok=e('button','Liberar acesso'),ac=e('div','','actions');ac.append(ok,button('Cancelar',()=>editor.replaceChildren(),'sec'));f.append(ac);
+  f.onsubmit=async ev=>{ev.preventDefault();
+   if(['administrador','diretoria'].includes(c.value)&&!confirm(n.value.trim()+' vai ter acesso a tudo em '+EMPRESA+'. Confirma?'))return;
+   ok.disabled=true;const x={nome:n.value.trim(),email:m.value.trim().toLowerCase(),telefone:w.value};
+   const {data,error}=await db.rpc('ci360_usuario_liberar',{p_empresa:T,p_nome:x.nome,p_email:x.email,p_telefone:x.telefone,p_cargo:c.value,p_creci:k.value.trim()||null});ok.disabled=false;
+   if(error){aviso('Não foi liberado: '+error.message);return}
+   voltar(data?.ja_tem_login?x.nome+' foi liberado. A pessoa já tem login e entra com a senha que já usa.':x.nome+' foi liberado. Agora clique em Copiar mensagem, na lista de convites, e mande para a pessoa.')};
+  editor.replaceChildren(f);n.focus();
+ }
+ if(podeLiberar())host.append(button('+ Liberar pessoa',nova,'ok'));
+ host.append(editor);
  function editar(u){
-  const f=e('form','','panel'),c=e('input'),w=e('input'),ok=e('button','Salvar cadastro');c.maxLength=60;c.placeholder='Opcional';c.value=u.creci||'';w.inputMode='tel';w.placeholder='(11) 99999-9999';w.value=u.whatsapp?foneTela(u.whatsapp):'';
-  f.append(e('h4','Editar cadastro de '+(u.nome||u.email)));field(f,'CRECI',c);field(f,'WhatsApp com DDD',w);const ac=e('div','','actions');ac.append(ok,button('Cancelar',()=>editor.replaceChildren(),'sec'));f.append(ac);
-  f.onsubmit=async ev=>{ev.preventDefault();ok.disabled=true;const {error}=await db.rpc('ci360_admin_usuario_creci_salvar',{p_empresa:T,p_usuario_id:u.id,p_creci:c.value.trim()||null,p_whatsapp:w.value.trim()||null});ok.disabled=false;if(error){aviso('Não foi salvo: '+error.message);return}open('administracao','Usuários');aviso('Cadastro de '+(u.nome||u.email)+' atualizado.')};
-  editor.replaceChildren(f);c.focus();
+  const f=e('form','','panel');f.append(e('h4','Editar '+(u.nome||u.email)));
+  const c=campo(f,'CRECI',u.creci||'','Opcional'),w=campo(f,'WhatsApp com DDD',u.whatsapp?foneTela(u.whatsapp):'','(11) 99999-9999');c.maxLength=60;w.inputMode='tel';
+  const mexe=podeLiberar()&&u.usuario_auth_id!==user.id&&(CARGO==='administrador'||!['administrador','diretoria'].includes(u.cargo));let g=null;if(mexe){g=select(cargos);g.value=u.cargo;field(f,'Cargo',g)}
+  const ok=e('button','Salvar'),ac=e('div','','actions');ac.append(ok,button('Cancelar',()=>editor.replaceChildren(),'sec'));f.append(ac);
+  f.onsubmit=async ev=>{ev.preventDefault();
+   if(g&&g.value!==u.cargo&&!confirm('Mudar '+u.nome+' de '+(NOME_CARGO[u.cargo]||u.cargo)+' para '+NOME_CARGO[g.value]+'?'))return;
+   ok.disabled=true;let r=await db.rpc('ci360_admin_usuario_creci_salvar',{p_empresa:T,p_usuario_id:u.id,p_creci:c.value.trim()||null,p_whatsapp:w.value.trim()||null});
+   if(!r.error&&g&&g.value!==u.cargo)r=await db.rpc('ci360_usuario_acesso_alterar',{p_empresa:T,p_usuario_id:u.id,p_cargo:g.value,p_ativo:u.ativo});
+   ok.disabled=false;if(r.error){aviso('Não foi salvo: '+r.error.message);return}voltar('Cadastro de '+(u.nome||u.email)+' atualizado.')};
+  editor.replaceChildren(f);f.scrollIntoView({block:'nearest'});c.focus();
+ }
+ async function situacao(u,ativo){
+  if(!confirm(ativo?'Devolver o acesso de '+u.nome+'?':'Desativar '+u.nome+'? A pessoa deixa de ver os dados desta empresa.'))return;
+  const {error}=await db.rpc('ci360_usuario_acesso_alterar',{p_empresa:T,p_usuario_id:u.id,p_cargo:u.cargo,p_ativo:ativo});if(error){aviso('Não foi alterado: '+error.message);return}voltar(u.nome+(ativo?' foi reativado.':' foi desativado.'));
  }
  if(!d.usuarios.length)host.append(e('p','Nenhum usuário nesta empresa.'));
- else tabelaUsuarios(host,['Nome','E-mail','Cargo','WhatsApp','CRECI','Situação','Último acesso',''],d.usuarios.map(u=>{const a=e('td');a.append(button('Editar',()=>editar(u),'sec'));return [u.nome,u.email,NOME_CARGO[u.cargo]||u.cargo,u.whatsapp?foneTela(u.whatsapp):'',u.creci,tdTag(u.ativo?'Ativo':'Inativo',u.ativo),u.ultimo_acesso_em?quando(u.ultimo_acesso_em):'Nunca entrou',a]}));
- if(d.convites.length){const c=panel('Convites que ainda não foram usados');tabelaUsuarios(c,['Nome','E-mail','Cargo','WhatsApp','Enviado em'],d.convites.map(x=>[x.nome,x.email,NOME_CARGO[x.cargo]||x.cargo,x.telefone?foneTela(x.telefone):'',x.criado_em?quando(x.criado_em):'']))}
+ else tabelaUsuarios(host,['Nome','E-mail','Cargo','WhatsApp','CRECI','Situação','Último acesso',''],d.usuarios.map(u=>{const a=e('td'),x=e('div','','actions');x.style.marginTop='0';x.append(button('Editar',()=>editar(u),'sec'));if(podeLiberar()&&u.usuario_auth_id!==user.id)x.append(u.ativo?button('Desativar',()=>situacao(u,false),'perigo'):button('Reativar',()=>situacao(u,true),'ok'));a.append(x);return [u.nome,u.email,NOME_CARGO[u.cargo]||u.cargo,u.whatsapp?foneTela(u.whatsapp):'',u.creci,tdTag(u.ativo?'Ativo':'Inativo',u.ativo),u.ultimo_acesso_em?quando(u.ultimo_acesso_em):'Nunca entrou',a]}));
+ if(d.convites.length){const c=panel('Liberados que ainda não criaram a senha');tabelaUsuarios(c,['Nome','E-mail','Cargo','WhatsApp','Liberado em',''],d.convites.map(x=>{const a=e('td'),b=e('div','','actions');b.style.marginTop='0';b.append(button('Copiar mensagem',()=>copiarTexto(mensagemConvite(x)),'ok'));
+   if(podeLiberar())b.append(button('Cancelar convite',async()=>{if(!confirm('Cancelar o convite de '+(x.nome||x.email)+'?'))return;const {error}=await db.rpc('ci360_usuario_convite_cancelar',{p_empresa:T,p_email:x.email});if(error){aviso('Não foi cancelado: '+error.message);return}voltar('Convite cancelado.')},'perigo'));
+   a.append(b);return [x.nome,x.email,NOME_CARGO[x.cargo]||x.cargo,x.telefone?foneTela(x.telefone):'',x.criado_em?quando(x.criado_em):'',a]}))}
+ if(d.pode_editar_empresa){const q=panel('CRECI da empresa'),f=e('form');q.append(e('p','Aparece no site da empresa.','muted'));const i=campo(f,'CRECI',d.creci_empresa||'','Ex.: CRECI-SP 123456-J');i.maxLength=60;const ok=e('button','Salvar CRECI da empresa');f.append(ok);
+  f.onsubmit=async ev=>{ev.preventDefault();ok.disabled=true;const {error}=await db.rpc('ci360_admin_empresa_creci_salvar',{p_empresa:T,p_creci:i.value.trim()||null});ok.disabled=false;if(error){aviso('Não foi salvo: '+error.message);return}voltar('CRECI da empresa atualizado.')};q.append(f)}
 }
 async function permissoesEmpresa(){
  const nomeArea=id=>areas[id][1];
