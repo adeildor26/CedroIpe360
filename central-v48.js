@@ -1268,7 +1268,7 @@ let relDemoDias=30,relDemoVista='Resumo';
 if(!areas.executivo[2].split('|').includes(REL_DEMO_TAB))areas.executivo[2]+='|'+REL_DEMO_TAB;
 function relatorioDemoTela(){
  const nav=e('div','','actions'),host=e('div'),botoes=new Map();nav.style.cssText='flex-wrap:wrap;margin:0 0 12px';nav.setAttribute('aria-label','Telas do relatório de demonstração');$('conteudo').append(nav,host);
- const ver=v=>{relDemoVista=v;for(const [n,b] of botoes){b.className=n===v?'':'sec';b.setAttribute('aria-pressed',String(n===v))}host.replaceChildren();relatorioDemo(v,ver,host).catch(err=>aviso('Relatório indisponível: '+err.message))};
+ const ver=v=>{relDemoVista=v;for(const [n,b] of botoes){b.className=n===v?'':'secondary';b.style.cssText=n===v?'background:#16334e;color:#fff':'background:#fff;color:#16334e;border:1px solid #c9d6e2';b.setAttribute('aria-pressed',String(n===v))}host.replaceChildren();relatorioDemo(v,ver,host).catch(err=>aviso('Relatório indisponível: '+err.message))};
  for(const v of REL_DEMO_VISTAS){const b=button(v,()=>ver(v),'sec');botoes.set(v,b);nav.append(b)}
  ver(relDemoVista);
 }
