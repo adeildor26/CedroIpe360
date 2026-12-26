@@ -149,8 +149,8 @@ html body #ci360-iris.on #iris188final{
 #ci360-iris #iris188final .grade button{margin:0!important}
 #ci360-iris #iris188final .grade.tres{grid-template-columns:1fr 1fr 1fr!important}
 #ci360-iris #iris188final .grade .todo{grid-column:1/-1}
-#ci360-iris #iris188final .grade.nav{position:sticky;top:0;z-index:2;background:#fff;margin:0 0 6px!important;padding:8px 0;border-bottom:1px solid #eee}
-#ci360-iris #iris188final .grade.nav button{min-height:34px!important;padding:5px 8px!important;font-size:15px!important;border-color:#ddd!important}
+#ci360-iris #iris188final .grade.topo{position:sticky;top:0;z-index:2;background:#fff;margin:0 0 6px!important;padding:8px 0;border-bottom:1px solid #eee}
+#ci360-iris #iris188final .grade.topo button{min-height:34px!important;padding:5px 8px!important;font-size:15px!important;border-color:#ddd!important}
 #ci360-iris #iris188final .produto img{height:128px!important}
 #ci360-iris #iris188final .nome{font-weight:700;margin-top:6px}
 html body #ci360-iris.on:not([data-tela=inicio]):not([data-tela=corretor]):not(.ci-conversa) .wa{display:none!important}
@@ -686,7 +686,7 @@ if(perfil.quartos&&
   if(tela!=="inicio"){
 
    const g=grade();
-   g.classList.add("nav");
+   g.classList.add("topo");
 
    btn("← Voltar",voltar,"",g);
    btn("Menu inicial",inicio,"",g);
