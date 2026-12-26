@@ -43,7 +43,7 @@ const groups=[
  ['Marketing e Divulgação',[
   ['marketing','Marketing e Campanhas','Resumo|Criar campanha|Campanhas|Aprovações|Agenda|Tráfego pago'],
   ['studio','Studio de Vídeos','Criar vídeos|Resumo|Criar roteiro|Biblioteca|Produção|Aprovações|Agenda'],
-  ['redes','Redes Sociais','Publicações|Conexões|Interações|Resumo|Facebook|Instagram|WhatsApp|YouTube|TikTok|Pinterest|Agenda'],
+  ['redes','Redes Sociais','Publicações|TikTok|Conexões|Interações|Resumo|Facebook|Instagram|WhatsApp|YouTube|Pinterest|Agenda'],
   ['conteudo','Inteligência de Conteúdo','Resumo|Orgânico|Cliques|Retenção|Interações|Conversões']
  ]],
  ['Operações Imobiliárias',[
@@ -2377,6 +2377,52 @@ async function publicacoes(){
  holder.append(grid);
  holder.append(nova);
 }
+// ===== V243: canal TikTok (a pessoa posta no app; o sistema entrega vídeo, legenda e controle) =====
+function legendaTikTok(it){
+ const fone=(String(it.legenda||'').match(/wa\.me\/55(\d{2})(\d{4,5})(\d{4})/)||[]).slice(1);
+ let t=String(it.legenda||'').split('\n').filter(l=>!/https?:\/\//.test(l)&&!/comente quero/i.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+ const zap=fone.length?'💬 WhatsApp: ('+fone[0]+') '+fone[1]+'-'+fone[2]:'💬 Me chame no WhatsApp do perfil';
+ const bairro=((t.split('\n')[0]||'').split('—')[1]||'').split(',')[0].trim();
+ const tag=x=>'#'+x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const i=t.search(/\n#/);const corpo=(i>=0?t.slice(0,i):t).trim();
+ const tags=[bairro&&tag(bairro),'#apartamentonaplanta','#casapropria','#saopaulo','#corretordeimoveis'].filter(Boolean).join(' ');
+ return corpo+'\n\n'+zap+'\n\n'+tags;
+}
+const TTK={aba:'fila'};
+async function tiktokTela(){
+ const p=panel('TikTok');const holder=e('div');p.append(holder);holder.append(e('p','Carregando...'));
+ const emp=T;const {data,error}=await db.rpc('ci360_tiktok_listar',{p_empresa:emp});
+ if(emp!==T||area!=='redes'||tab!=='TikTok')return;
+ if(error||!data){holder.replaceChildren(e('p','Não foi possível carregar: '+(error?.message||'sem resposta')));return}
+ holder.replaceChildren();$('indicadores').replaceChildren();
+ const fila=data.fila||[],feitos=data.postados||[];
+ metric('Para postar',fila.length);metric('Postados hoje',data.postados_hoje||0);metric('Postados no total',data.postados_total||0);
+ const cx=e('div','',data.conta?'panel':'notice');cx.style.marginTop='0';
+ const inp=e('input');inp.placeholder='usuário do TikTok, ex.: cedroipeimoveis';inp.value=data.conta||'';inp.style.maxWidth='280px';inp.setAttribute('aria-label','Usuário do TikTok desta empresa');
+ if(data.conta){const a=e('a','@'+data.conta+' ↗');a.href='https://www.tiktok.com/@'+encodeURIComponent(data.conta);a.target='_blank';a.rel='noopener';cx.append(e('b','🎵 Conta desta empresa: '),a,document.createTextNode(' '))}
+ else cx.append(e('b','Passo 1: '),document.createTextNode('crie a conta no aplicativo do TikTok e escreva aqui o usuário. Não coloque senha. '));
+ cx.append(inp,document.createTextNode(' '),button(data.conta?'Trocar usuário':'Salvar conta',async()=>{const r=await db.rpc('ci360_tiktok_conta_salvar',{p_empresa:emp,p_usuario:inp.value});if(r.error){aviso(r.error.message);return}aviso('Conta @'+r.data+' ligada a esta empresa.');render()},data.conta?'sec':'ok'));
+ holder.append(cx);
+ const aj=e('details');aj.append(e('summary','Como postar em 4 passos'));const ol=e('ol');
+ for(const t of ['Abra esta tela no celular, toque em Baixar vídeo e depois em Copiar legenda.','No TikTok, toque em +, escolha o vídeo e cole a legenda.','Em Mais opções, ligue "Divulgar conteúdo" (Sua marca) e, se o vídeo tem a Iris ou imagem feita por computador, "Conteúdo gerado por IA".','Volte aqui, cole o link do vídeo e toque em Já postei.'])ol.append(e('li',t));
+ aj.append(ol,e('p','Poste de 1 a 2 vídeos por dia, sem repetir o mesmo imóvel seguido. Se o imóvel tem unidades HIS ou HMP, inclua o aviso confirmado pela construtora. A postagem automática depende da aprovação do TikTok: antes disso, ele deixa escondido o que um sistema novo publica.','muted'));holder.append(aj);
+ const nav=e('div','','pubnav');for(const [k,l] of [['fila','Para postar ('+fila.length+')'],['feitos','Postados ('+feitos.length+')']]){const b=e('button',l,'pubaba'+(TTK.aba===k?' ativa':''));b.type='button';b.onclick=()=>{TTK.aba=k;render()};nav.append(b)}holder.append(nav);
+ if(TTK.aba==='feitos'){if(!feitos.length){holder.append(e('p','Nenhum vídeo postado no TikTok ainda.','muted'));return}
+  const tb=e('table'),h=e('tr');for(const x of ['Quando','Vídeo','Link'])h.append(e('th',x));tb.append(h);
+  for(const x of feitos){const tr=e('tr'),td=e('td');if(x.link){const a=e('a','Ver no TikTok ↗');a.href=x.link;a.target='_blank';a.rel='noopener';td.append(a)}else td.textContent='—';tr.append(e('td',quando(x.feito_em)),e('td',x.titulo),td);tb.append(tr)}
+  const w=e('div');w.style.overflowX='auto';w.append(tb);holder.append(w);return}
+ if(!fila.length){holder.append(e('p','Nenhum vídeo disponível agora. Os próximos da fábrica aparecem aqui sozinhos.','muted'));return}
+ const grid=e('div','','grid pubs');
+ for(const it of fila){const c=e('article','','panel pub');const url=SUPA_PUB+it.video_path;
+  const v=e('video');v.src=url+'#t=0.5';v.controls=true;v.preload='metadata';v.playsInline=true;c.append(v,e('b',it.titulo));
+  const leg=e('textarea');leg.value=legendaTikTok(it);leg.rows=7;leg.setAttribute('aria-label','Legenda para o TikTok');c.append(leg);
+  const ac=e('div','','actions');const bx=e('a','⬇ Baixar vídeo','btn-link');bx.href=url+'?download='+encodeURIComponent(it.titulo.replace(/[^\p{L}\p{N} _-]/gu,'').trim()+'.mp4');bx.rel='noopener';
+  ac.append(bx,button('Copiar legenda',async()=>{try{await navigator.clipboard.writeText(leg.value)}catch{leg.focus();leg.select();document.execCommand('copy')}aviso('Legenda copiada. Agora é só colar no TikTok.')},'sec'));c.append(ac);
+  const lk=e('input');lk.placeholder='Cole o link do vídeo (opcional)';lk.setAttribute('aria-label','Link do vídeo no TikTok');c.append(lk);
+  const marcar=s=>async()=>{const r=await db.rpc('ci360_tiktok_marcar',{p_empresa:emp,p_publicacao:it.id,p_situacao:s,p_link:s==='postado'?lk.value:null});if(r.error){aviso(r.error.message);return}aviso(s==='postado'?'Registrado como postado no TikTok.':'Tirado da lista do TikTok.');render()};
+  const a2=e('div','','actions');a2.append(button('✔ Já postei',marcar('postado'),'ok'),button('Não usar',marcar('pulado'),'sec'));c.append(a2);grid.append(c)}
+ holder.append(grid);
+}
 const PUBF={aba:'aprovar',dia:'hoje',data:'',formato:'',rede:''};
 // V120: biblioteca de vídeos prontos para reusar (economiza a fábrica)
 async function biblioteca(holder){
@@ -2533,7 +2579,7 @@ function render(){
   $('submenus').append(b);
  }
 
- if((area==='integracoes'&&tab==='Redes sociais')||(area==='redes'&&['Conexões','Facebook','Instagram'].includes(tab))){redesSociais();return}if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
+ if((area==='integracoes'&&tab==='Redes sociais')||(area==='redes'&&['Conexões','Facebook','Instagram'].includes(tab))){redesSociais();return}if(area==='redes'&&tab==='Publicações'){publicacoes();return}if(area==='redes'&&tab==='TikTok'){tiktokTela();return}if(area==='redes'&&tab==='Interações'){comentarios();return}
  if(area==='studio'&&tab==='Criar vídeos'){fabrica();return}
  if(revAdmin()&&area==='administracao'&&tab==='Sites públicos'){sitesPublicos();return}
  menuCentralIA();
@@ -2955,7 +3001,7 @@ const REV_BLOCOS=[
  ['REV006','Imóveis e empreendimentos','imoveis',['Cadastrar imóvel','Catálogo','Importar','Fotos','Plantas','Vídeos'],'Homologar cadastro, mídia, aprovação e publicação.'],
  ['REV007','Simuladores financeiros','ia',['Íris e Ravi'],'Simulador 30/35 anos e 60 parcelas: validar cálculo e WhatsApp.'],
  ['REV008','Marketing orgânico e pago','marketing',['Acompanhamento de resultados','Tráfego pago','Campanhas'],'Meta parcial; Google Ads, CPC/CPL e atribuição: validar.'],
- ['REV009','Redes sociais','redes',['Publicações','Conexões','Interações','Facebook','Instagram'],'Conferir métricas, agendamento e permissões.'],
+ ['REV009','Redes sociais','redes',['Publicações','TikTok','Conexões','Interações','Facebook','Instagram'],'Conferir métricas, agendamento e permissões.'],
  ['REV010','Fábrica de vídeos','studio',['Criar vídeos','Biblioteca','Produção','Aprovações','Agenda'],'Conferir render MP4, acervo e fila.'],
  ['REV011','Financeiro e comissões','financeiro',['Resumo','Comissões','Contas a pagar e receber','Faturas','Repasses'],'Validar receitas, custos, repasses e competência.'],
  ['REV012','Jurídico e contratos','documentos',['Contratos','Registro de contratos','Assinaturas'],'Validar documentos, LGPD e assinatura.'],
