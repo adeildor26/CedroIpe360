@@ -525,8 +525,13 @@ if(perfil.quartos&&
    x.metragem?x.metragem+" m²":""
   ].filter(Boolean).join(" · "),d);
 
+  // V239: um clique só — abre a página do imóvel, que começa pelas fotos
   btn("Ver fotos e plantas",()=>{
-   ir("detalhes",{id:String(x.id)});
+   perfil.id=String(x.id);
+   window.open(
+    "/imovel?id="+encodeURIComponent(x.id),
+    "_blank","noopener"
+   );
   },"",d);
 
   if(perfil.intencao==="Comprar"){
