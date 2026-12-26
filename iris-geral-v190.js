@@ -104,7 +104,24 @@ css.textContent=`
  min-height:48px!important;
 }
 /* V241: janela enxuta — escolha por botoes sem repetir a saudacao; conversa em tela propria */
-html body #ci360-iris.on{height:auto!important;overflow:hidden!important}
+html body #ci360-iris.on{height:auto!important;overflow:hidden!important;bottom:auto!important}
+/* V242: mesmo tamanho e lugar nas 4 empresas (a Plano&GO esticava em tela baixa) */
+@media (min-width:601px){
+ html body #ci360-iris.on{
+  left:auto!important;width:min(432px,calc(100vw - 24px))!important;
+  top:clamp(10px,7dvh,120px)!important;
+  right:max(12px,calc(50vw - 640px))!important;
+ }
+}
+@media (max-width:600px){
+ html body #ci360-iris.on{
+  left:8px!important;right:8px!important;top:8px!important;
+  width:auto!important;max-height:calc(100dvh - 16px)!important;
+ }
+}
+@media (min-width:601px) and (max-height:550px){
+ html body #ci360-iris.on{top:8px!important;max-height:calc(100dvh - 16px)!important}
+}
 @media (min-width:601px) and (min-height:551px){
  html body #ci360-iris.on{max-height:min(820px,86dvh)!important}
  html body #ci360-iris.on.ci-conversa{height:min(680px,86dvh)!important}
