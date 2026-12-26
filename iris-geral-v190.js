@@ -51,15 +51,15 @@ css.textContent=`
  line-height:1.4!important;
  padding:12px!important;
  margin:7px 0!important;
- border:1px solid #791e40!important;
+ border:1px solid var(--ci-cor,#791e40)!important;
  border-radius:9px!important;
  background:white!important;
- color:#791e40!important;
+ color:var(--ci-cor,#791e40)!important;
  cursor:pointer!important;
  white-space:normal!important;
 }
 #iris188final button.principal{
- background:#791e40!important;
+ background:var(--ci-cor,#791e40)!important;
  color:white!important;
 }
 #iris188final button.verde{
@@ -103,17 +103,60 @@ css.textContent=`
  font-size:18px!important;
  min-height:48px!important;
 }
-/* V240: o topo (nome e X) fica sempre a vista; so a lista do meio encolhe e rola */
+/* V241: janela enxuta — escolha por botoes sem repetir a saudacao; conversa em tela propria */
+html body #ci360-iris.on{height:auto!important;overflow:hidden!important}
 @media (min-width:601px) and (min-height:551px){
- html body #ci360-iris.on{height:min(820px,86dvh)!important}
+ html body #ci360-iris.on{max-height:min(820px,86dvh)!important}
+ html body #ci360-iris.on.ci-conversa{height:min(680px,86dvh)!important}
 }
-html body #ci360-iris.on :is(header,#iris-cadastro,.wa,form,.lgpd){flex-shrink:0!important}
-html body #ci360-iris.on .msgs{flex:1 1 65px!important}
+@media (min-width:601px) and (min-height:551px) and (max-height:760px){
+ html body #ci360-iris.on{top:10px!important;max-height:calc(100dvh - 20px)!important}
+ html body #ci360-iris.on.ci-conversa{height:calc(100dvh - 20px)!important}
+}
+@media (max-width:600px),(max-height:550px){
+ html body #ci360-iris.on.ci-conversa,
+ html body #ci360-iris.on.edit-contact{height:calc(100dvh - 16px)!important}
+}
+html body #ci360-iris.on.edit-contact{overflow:auto!important}
+html body #ci360-iris.on :is(header,#iris-cadastro,.wa,form,.lgpd,#iris-volta){flex-shrink:0!important}
+html body #ci360-iris.on header{padding:8px 14px!important;gap:10px!important}
+html body #ci360-iris.on header .ci-iris-wrap{width:46px!important;height:46px!important}
+html body #ci360-iris.on .wa{order:1;padding:6px 12px!important;background:#fff!important}
+html body #ci360-iris.on .wa :is(a,button){font-size:15px!important;padding:8px!important}
+html body #ci360-iris.on form{order:2;padding:8px 12px!important}
+html body #ci360-iris.on .lgpd{order:3;padding:0 14px 8px!important;font-size:12px!important}
+html body #ci360-iris.on:not(.ci-conversa) .msgs{display:none!important}
+html body #ci360-iris.on.ci-conversa .msgs{flex:1 1 120px!important;min-height:120px!important}
+html body #ci360-iris.on.ci-conversa #iris188final{display:none!important}
+html body #ci360-iris.on:not(.ci-conversa) #iris-volta{display:none!important}
+html body #ci360-iris #iris-volta{
+ border:0;border-bottom:1px solid #eee;background:#fff;color:var(--ci-cor,#791e40);
+ font-family:inherit;font-weight:600;font-size:15px;padding:10px 14px;text-align:left;cursor:pointer;
+}
+html body #ci360-iris.on:is([data-tela=inicio],[data-tela=zona],[data-tela=regiao]):not(.ci-conversa):not(.edit-contact) #iris-cadastro{display:none!important}
+#ci360-iris #iris-cadastro .offer:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+#ci360-iris #iris-cadastro .offer .line{margin:0;flex-wrap:nowrap;flex:none}
+#ci360-iris.on #iris-cadastro{padding:6px 14px}
+#ci360-iris #iris-cadastro .offer button{padding:6px 8px;white-space:nowrap}
 html body #ci360-iris.on #iris188final{
  flex:0 1 auto!important;
- min-height:140px!important;
+ min-height:0!important;
  max-height:none!important;
 }
+#ci360-iris #iris188final{font-size:16px!important;padding:0 12px 8px!important}
+#ci360-iris #iris188final button{font-size:16px!important;line-height:1.3!important;min-height:44px!important;padding:9px 10px!important;margin:6px 0!important}
+#ci360-iris #iris188final .grade{margin:6px 0!important}
+#ci360-iris #iris188final .grade button{margin:0!important}
+#ci360-iris #iris188final .grade.tres{grid-template-columns:1fr 1fr 1fr!important}
+#ci360-iris #iris188final .grade .todo{grid-column:1/-1}
+#ci360-iris #iris188final .grade.topo{position:sticky;top:0;z-index:2;background:#fff;margin:0 0 6px!important;padding:8px 0;border-bottom:1px solid #eee}
+#ci360-iris #iris188final .grade.topo button{min-height:34px!important;padding:5px 8px!important;font-size:15px!important;border-color:#ddd!important}
+#ci360-iris #iris188final .produto img{height:128px!important}
+#ci360-iris #iris188final .nome{font-weight:700;margin-top:6px}
+html body #ci360-iris.on:not([data-tela=inicio]):not([data-tela=corretor]):not(.ci-conversa) .wa{display:none!important}
+#ci360-iris #iris188final .pergunta{font-weight:600;padding-top:12px;margin:0 0 6px}
+#ci360-iris #iris188final .produto{padding:10px!important;margin:8px 0!important}
+#ci360-iris #iris188final .preco{font-size:20px!important;margin:3px 0!important}
 `;
 
 document.head.appendChild(css);
@@ -135,6 +178,44 @@ function instalar(){
  const painel=document.createElement("div");
  painel.id="iris188final";
  form.parentNode.insertBefore(painel,form);
+
+ // V241: a cor dos botoes acompanha a cor da empresa (topo da janela)
+ const corTopo=getComputedStyle(box.querySelector("header")||box).backgroundColor;
+ if(corTopo&&corTopo!=="rgba(0, 0, 0, 0)")box.style.setProperty("--ci-cor",corTopo);
+
+ const volta=document.createElement("button");
+ volta.type="button";
+ volta.id="iris-volta";
+ volta.textContent="← Voltar às opções";
+ volta.addEventListener("click",()=>{
+  conversa(false);
+  render();
+ });
+ msgs.parentNode.insertBefore(volta,msgs);
+
+ function conversa(sim){
+  modoLivre=sim;
+  box.classList.toggle("ci-conversa",sim);
+  if(sim)msgs.scrollTop=msgs.scrollHeight;
+ }
+
+ // manda a pergunta direto para a Iris, sem passar pela busca de bairro
+ function perguntar(t){
+  const canal=box.querySelector(".chips button");
+  if(!canal){
+   input.value=t;
+   form.requestSubmit();
+   return;
+  }
+  // fora da pagina por um instante: assim o clique chega so no envio da Iris
+  const antes=canal.textContent,lugar=canal.nextSibling,pai=canal.parentNode;
+  canal.remove();
+  canal.textContent=t;
+  canal.click();
+  canal.textContent=antes;
+  pai.insertBefore(canal,lugar);
+  input.value="";
+ }
 
  let tela="inicio";
  let historico=[];
@@ -492,9 +573,8 @@ if(perfil.quartos&&
 
  function motor(t){
 
-  modoLivre=true;
-  input.value=t;
-  form.requestSubmit();
+  conversa(true);
+  perguntar(t);
  }
 
  function simular(x){
@@ -552,7 +632,7 @@ if(perfil.quartos&&
    d.appendChild(img);
   }
 
-  txt(x.titulo||x.nome||"Imóvel",d);
+  txt(x.titulo||x.nome||"Imóvel",d,"nome");
 
   txt(preco(x),d,"preco");
 
@@ -562,6 +642,10 @@ if(perfil.quartos&&
    x.metragem?x.metragem+" m²":""
   ].filter(Boolean).join(" · "),d);
 
+  const acoes=document.createElement("div");
+  acoes.className="grade";
+  d.appendChild(acoes);
+
   // V239: um clique só — abre a página do imóvel, que começa pelas fotos
   btn("Ver fotos e plantas",()=>{
    perfil.id=String(x.id);
@@ -569,24 +653,24 @@ if(perfil.quartos&&
     "/imovel?id="+encodeURIComponent(x.id),
     "_blank","noopener"
    );
-  },"",d);
+  },"",acoes);
 
   if(perfil.intencao==="Comprar"){
 
    btn("Simular os 3 cenários",()=>{
     simular(x);
-   },"principal",d);
+   },"principal",acoes);
 
   }else{
 
    btn("Consultar condições de locação",()=>{
     ir("locacao",{id:String(x.id)});
-   },"principal",d);
+   },"principal",acoes);
   }
 
   btn("Agendar visita",()=>{
    ir("visita",{id:String(x.id)});
-  },"verde",d);
+  },"verde todo",acoes);
 
   (localPai||painel).appendChild(d);
  }
@@ -594,12 +678,15 @@ if(perfil.quartos&&
  function render(){
 
   painel.replaceChildren();
+  conversa(modoLivre);
+  box.dataset.tela=tela;
 
   input.placeholder="Digite sua pergunta...";
 
   if(tela!=="inicio"){
 
    const g=grade();
+   g.classList.add("topo");
 
    btn("← Voltar",voltar,"",g);
    btn("Menu inicial",inicio,"",g);
@@ -607,10 +694,9 @@ if(perfil.quartos&&
 
   if(tela==="inicio"){
 
-   txt(
-    "Olá! 😊 Você procura comprar "+
-    "ou alugar um imóvel?"
-   );
+   txt("Olá! 😊 Como posso ajudar?",null,"pergunta");
+
+   const g=grade();
 
    btn("Comprar imóvel",()=>{
     ir("zona",{
@@ -621,7 +707,7 @@ quartos:null,
      regiao:"",
      id:""
     });
-   },"principal");
+   },"principal",g);
 
    btn("Alugar imóvel",()=>{
     ir("zona",{
@@ -632,7 +718,7 @@ quartos:null,
      regiao:"",
      id:""
     });
-   });
+   },"principal",g);
 
   }else if(tela==="zona"){
 
@@ -645,6 +731,8 @@ quartos:null,
   "Zona Sul","Centro","Outras regiões"
  ];
 
+ const gz=grade();
+
  ordem.forEach(z=>{
 
   const total=base.filter(x=>zona(x)===z).length;
@@ -654,7 +742,7 @@ quartos:null,
     ir("regiao",{
      zona:z,regiao:"",id:"",quartos:null
     });
-   },"principal");
+   },"principal",gz);
   }
  });
 
@@ -761,6 +849,7 @@ btn("Mudar zona",()=>{
    if(perfil.intencao==="Comprar"){
 
     const g=grade();
+    g.classList.add("tres");
 
     ["Todos","Novos","Usados"].forEach(t=>{
 
@@ -1080,19 +1169,60 @@ quartos:null,
    btn("Solicitar atendimento",corretor,"verde");
   }
 
+  const fim=grade();
+
   if(tela!=="corretor"){
    btn("Falar com corretor",()=>{
     ir("corretor");
-   },"verde");
+   },"verde",fim);
   }
 
   btn("Tirar uma dúvida",()=>{
-   modoLivre=true;
+   conversa(true);
+   if(!msgs.querySelector(".m.eu")){
+    msgs.replaceChildren();
+    const m=document.createElement("div");
+    m.className="m ia";
+    m.textContent="Pode perguntar! Respondo sobre valores, localização, FGTS, financiamento e documentos.";
+    msgs.appendChild(m);
+   }
+   input.placeholder="Escreva sua dúvida...";
    input.focus();
-  });
+  },"",fim);
 
   painel.scrollTop=0;
  }
+
+ // V241: na conversa livre a pergunta vai para a Iris; antes era lida como nome de bairro
+ box.addEventListener("submit",e=>{
+  if(!modoLivre||e.target!==form)return;
+  const t=input.value.trim();
+  if(/itaquera/.test(norm(t))&&/estac|metro|trem/.test(norm(t)))return; // resposta pronta da estacao (iris-extras)
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if(!t)return;
+  const x=perfil.id&&selecionado(),nome=x&&(x.titulo||x.nome);
+  perguntar(nome&&!norm(t).includes(norm(nome))?t+" ("+nome+")":t);
+ },true);
+
+ // respostas e avisos que chegam por outros botoes do site aparecem na tela de conversa
+ new MutationObserver(l=>{
+  if(modoLivre)return;
+  const novo=l.flatMap(x=>[...x.addedNodes]).some(n=>n.nodeType===1&&(
+   n.matches(".m.eu")||
+   /^Sobre o |Vi que você está olhando|Contato salvo/.test(n.textContent.trim())
+  ));
+  if(novo)conversa(true);
+ }).observe(msgs,{childList:true});
+
+ const abrirBtn=document.querySelector("#ci360-iris-btn");
+ if(abrirBtn)abrirBtn.addEventListener("click",()=>setTimeout(()=>{
+  if(!modoLivre)input.blur();
+ },90));
+
+ const oferta=box.querySelector("#iris-cadastro .offer");
+ if(oferta&&oferta.firstChild&&oferta.firstChild.nodeType===3)
+  oferta.firstChild.data="Quer deixar seu contato?";
 
  form.addEventListener("submit",e=>{
 
