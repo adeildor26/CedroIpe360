@@ -134,26 +134,27 @@ html body #ci360-iris #iris-volta{
  font-family:inherit;font-weight:600;font-size:15px;padding:10px 14px;text-align:left;cursor:pointer;
 }
 html body #ci360-iris.on:is([data-tela=inicio],[data-tela=zona],[data-tela=regiao]):not(.ci-conversa):not(.edit-contact) #iris-cadastro{display:none!important}
-#ci360-iris #iris-cadastro .offer:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:15px}
-#ci360-iris #iris-cadastro .offer .line{margin:0;flex-wrap:nowrap}
-#ci360-iris #iris-cadastro .offer button{padding:6px 10px}
+#ci360-iris #iris-cadastro .offer:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+#ci360-iris #iris-cadastro .offer .line{margin:0;flex-wrap:nowrap;flex:none}
+#ci360-iris.on #iris-cadastro{padding:6px 14px}
+#ci360-iris #iris-cadastro .offer button{padding:6px 8px;white-space:nowrap}
 html body #ci360-iris.on #iris188final{
  flex:0 1 auto!important;
  min-height:0!important;
  max-height:none!important;
 }
-#ci360-iris #iris188final{font-size:16px!important;padding:10px 12px!important}
+#ci360-iris #iris188final{font-size:16px!important;padding:0 12px 8px!important}
 #ci360-iris #iris188final button{font-size:16px!important;line-height:1.3!important;min-height:44px!important;padding:9px 10px!important;margin:6px 0!important}
 #ci360-iris #iris188final .grade{margin:6px 0!important}
 #ci360-iris #iris188final .grade button{margin:0!important}
 #ci360-iris #iris188final .grade.tres{grid-template-columns:1fr 1fr 1fr!important}
 #ci360-iris #iris188final .grade .todo{grid-column:1/-1}
-#ci360-iris #iris188final .grade.nav{position:sticky;top:-10px;z-index:2;background:#fff;margin:-10px 0 6px!important;padding:8px 0 6px;border-bottom:1px solid #eee}
+#ci360-iris #iris188final .grade.nav{position:sticky;top:0;z-index:2;background:#fff;margin:0 0 6px!important;padding:8px 0;border-bottom:1px solid #eee}
 #ci360-iris #iris188final .grade.nav button{min-height:34px!important;padding:5px 8px!important;font-size:15px!important;border-color:#ddd!important}
 #ci360-iris #iris188final .produto img{height:128px!important}
 #ci360-iris #iris188final .nome{font-weight:700;margin-top:6px}
 html body #ci360-iris.on:not([data-tela=inicio]):not([data-tela=corretor]):not(.ci-conversa) .wa{display:none!important}
-#ci360-iris #iris188final .pergunta{font-weight:600;margin:2px 0 6px}
+#ci360-iris #iris188final .pergunta{font-weight:600;padding-top:12px;margin:0 0 6px}
 #ci360-iris #iris188final .produto{padding:10px!important;margin:8px 0!important}
 #ci360-iris #iris188final .preco{font-size:20px!important;margin:3px 0!important}
 `;
@@ -206,10 +207,13 @@ function instalar(){
    form.requestSubmit();
    return;
   }
-  const antes=canal.textContent;
+  // fora da pagina por um instante: assim o clique chega so no envio da Iris
+  const antes=canal.textContent,lugar=canal.nextSibling,pai=canal.parentNode;
+  canal.remove();
   canal.textContent=t;
   canal.click();
   canal.textContent=antes;
+  pai.insertBefore(canal,lugar);
   input.value="";
  }
 
@@ -1192,10 +1196,13 @@ quartos:null,
  // V241: na conversa livre a pergunta vai para a Iris; antes era lida como nome de bairro
  box.addEventListener("submit",e=>{
   if(!modoLivre||e.target!==form)return;
+  const t=input.value.trim();
+  if(/itaquera/.test(norm(t))&&/estac|metro|trem/.test(norm(t)))return; // resposta pronta da estacao (iris-extras)
   e.preventDefault();
   e.stopImmediatePropagation();
-  const t=input.value.trim();
-  if(t)perguntar(t);
+  if(!t)return;
+  const x=perfil.id&&selecionado(),nome=x&&(x.titulo||x.nome);
+  perguntar(nome&&!norm(t).includes(norm(nome))?t+" ("+nome+")":t);
  },true);
 
  // respostas e avisos que chegam por outros botoes do site aparecem na tela de conversa
