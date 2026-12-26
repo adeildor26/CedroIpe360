@@ -103,6 +103,17 @@ css.textContent=`
  font-size:18px!important;
  min-height:48px!important;
 }
+/* V240: o topo (nome e X) fica sempre a vista; so a lista do meio encolhe e rola */
+@media (min-width:601px) and (min-height:551px){
+ html body #ci360-iris.on{height:min(820px,86dvh)!important}
+}
+html body #ci360-iris.on :is(header,#iris-cadastro,.wa,form,.lgpd){flex-shrink:0!important}
+html body #ci360-iris.on .msgs{flex:1 1 65px!important}
+html body #ci360-iris.on #iris188final{
+ flex:0 1 auto!important;
+ min-height:140px!important;
+ max-height:none!important;
+}
 `;
 
 document.head.appendChild(css);
@@ -241,8 +252,25 @@ function instalar(){
   ].filter(Boolean).join(" "));
  }
 
+ // V240: nome conhecido do bairro, para o cliente achar o imovel pelo lugar que ele fala
+ const CONHECIDO={
+  "cidade antonio estevao de carvalho":"Itaquera",
+  "parque artur alvim":"Artur Alvim",
+  "vila nova manchester":"Vila Carrão",
+  "vila penteado":"Penha",
+  "vila vermelha":"Sacomã",
+  "vila do castelo":"Interlagos",
+  "caxingui":"Butantã",
+  "indianopolis":"Moema"
+ };
+
+ function bairroConhecido(x){
+  return CONHECIDO[norm(x.bairro)]||x.bairro;
+ }
+
  function local(x){
   return norm([
+   CONHECIDO[norm(x.bairro)],
    x.bairro,x.cidade,x.regiao,
    x.endereco,x.titulo,x.nome
   ].filter(Boolean).join(" "));
@@ -275,7 +303,10 @@ function instalar(){
    "agua rasa","aricanduva",
    "parque do carmo","vila formosa",
    "vila curuca","jose bonifacio",
-   "cidade lider","vila re"
+   "cidade lider","vila re",
+   "cidade antonio estevao de carvalho",
+   "parque artur alvim","vila nova manchester",
+   "vila penteado","belenzinho","vila ema"
   ],
   "Zona Oeste":[
    "butanta","lapa","pinheiros",
@@ -283,7 +314,8 @@ function instalar(){
    "perdizes","pompeia","rio pequeno",
    "raposo tavares","vila sonia",
    "alto de pinheiros","vila madalena",
-   "barra funda","jardim paulista"
+   "barra funda","jardim paulista",
+   "alto da lapa","caxingui","vila dos remedios"
   ],
   "Zona Norte":[
    "santana","tucuruvi","vila maria",
@@ -293,7 +325,8 @@ function instalar(){
    "brasilandia","pirituba","jaragua",
    "perus","mandaqui","tremembe",
    "jardim sao paulo","parada inglesa",
-   "jaçana","jacana"
+   "jaçana","jacana",
+   "bairro do limao","parque sao domingos"
   ],
   "Zona Sul":[
    "santo amaro","campo limpo",
@@ -306,13 +339,17 @@ function instalar(){
    "interlagos","grajau","parelheiros",
    "capao redondo","vila andrade",
    "jardim angela","jardim sao luis",
-   "cambuci","vila das merces"
+   "cambuci","vila das merces",
+   "campo grande","chacara santo antonio",
+   "guarapiranga","indianopolis","panamby",
+   "paraiso","vila do castelo","vila vermelha",
+   "jardim celeste"
   ],
   "Centro":[
    "se","republica","bela vista",
    "liberdade","consolacao",
    "santa cecilia","bom retiro",
-   "bras","pari"
+   "bras","pari","campos eliseos"
   ]
  };
 
@@ -671,7 +708,7 @@ if(tela==="regiao"){
  perfil.zona==="Todas as regiões"||
  zona(x)===perfil.zona
 )
-.map(x=>x.bairro)
+.map(bairroConhecido)
      .filter(Boolean)
    )].sort();
 
@@ -718,7 +755,7 @@ btn("Mudar zona",()=>{
    txt(
     "Veja as oportunidades de "+
     (perfil.intencao==="Comprar"?"compra":"locação")+
-    " em "+perfil.regiao+"."
+    " em "+(perfil.regiao||perfil.zona||"todas as regiões")+"."
    );
 
    if(perfil.intencao==="Comprar"){
