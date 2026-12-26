@@ -5,7 +5,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 // V247 (Google): robots.txt, sitemap.xml, endereço oficial, título e descrição de busca. Nada muda no visual.
 const MARCAS = {
-  'cedroipeimoveis.pages.dev': { nome: 'CedroIpê Imóveis', tel: '+5511998105322', redes: ['https://www.instagram.com/cedroipe/', 'https://www.facebook.com/profile.php?id=61597879689200'] },
+  'cedroipeimoveis.pages.dev': { nome: 'CedroIpê Imóveis', tel: '+5511998105322', google: 'google2ec5e10ffde0787c.html', redes: ['https://www.instagram.com/cedroipe/', 'https://www.facebook.com/profile.php?id=61597879689200'] },
   'madami-kazzas.pages.dev': { nome: 'Madami Corretora de Imóveis' },
   'eduardo-miguel.pages.dev': { nome: 'Eduardo Miguel' },
   'planoego.pages.dev': { nome: 'Plano&GO' }
@@ -43,6 +43,7 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const marca = MARCAS[url.hostname];
   if (marca && (request.method === 'GET' || request.method === 'HEAD')) {
+    if (marca.google && url.pathname === '/' + marca.google) return arquivo('google-site-verification: ' + marca.google, 'text/html');
     if (url.pathname === '/robots.txt') return arquivo('User-agent: *\nAllow: /\n\nSitemap: ' + url.origin + '/sitemap.xml\n', 'text/plain');
     if (url.pathname === '/sitemap.xml') { try { return await mapaDoSite(url); } catch (e) { return new Response('Indisponivel', { status: 503 }); } }
     if (INTERNAS.test(url.pathname)) {
