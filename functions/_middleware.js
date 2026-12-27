@@ -66,8 +66,14 @@ export async function onRequest(context) {
     const i = (await r.json())[0];
     if (!i) return resposta;
     const preco = Number(i.preco) > 0 ? 'A partir de ' + Number(i.preco).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }) : 'Consulte condições';
-    const titulo = `${i.titulo} | ${[i.bairro, i.cidade].filter(Boolean).join(', ')}`;
-    const desc = [preco, i.quartos ? i.quartos + ' dormitório(s)' : null, i.status, 'Fotos, simulação e atendimento pelo WhatsApp.'].filter(Boolean).join(' · ');
+    // V248: nome + tipo + quartos + bairro, do jeito que o cliente pesquisa no Google
+    const dorm = String(i.dormitorios_texto || i.quartos || '').trim();
+    const oque = [i.tipo || 'Imóvel', dorm ? `de ${dorm} ${dorm === '1' ? 'quarto' : 'quartos'}` : ''].filter(Boolean).join(' ');
+    const onde = [i.bairro, i.cidade].filter(Boolean).join(', ');
+    const nomeMarca = (MARCAS[url.hostname] || {}).nome;
+    const titulo = `${i.titulo}: ${oque.toLowerCase()}${onde ? ' em ' + onde : ''}${nomeMarca ? ' | ' + nomeMarca : ''}`;
+    const situacao = /revis|penden/i.test(i.status || '') ? null : i.status;
+    const desc = [`${oque}${onde ? ' em ' + onde : ''}`, preco, situacao, 'Fotos, simulação e atendimento pelo WhatsApp.'].filter(Boolean).join(' · ');
     const img = i.capa_url || (i.imagens || [])[0] || '';
     const tags = [
       `<meta property="og:type" content="website">`,
