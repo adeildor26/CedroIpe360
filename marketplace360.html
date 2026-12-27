@@ -31,6 +31,7 @@ dialog{border:1px solid var(--lin);border-radius:14px;background:var(--sup);colo
 pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:8px;padding:12px;margin:8px 0}
 @media(max-width:860px){.corpo{grid-template-columns:minmax(0,1fr);padding:14px}#bmenu{display:block}nav{display:none;position:static;max-height:none;background:var(--sup);border:1px solid var(--lin);border-radius:12px;padding:6px}nav.on{display:block}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.postos{display:grid;gap:16px}.posto{display:grid;grid-template-columns:216px minmax(0,1fr);gap:20px;align-items:start}.posto img{width:100%;height:auto;border-radius:10px;display:block}.posto pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:10px 0 16px}.posto .ac{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.semarte{aspect-ratio:9/16;display:grid;place-items:center;text-align:center;padding:14px;border:1px dashed var(--lin);border-radius:10px;color:var(--mut)}@media(max-width:620px){.posto{grid-template-columns:1fr}.posto img,.semarte{max-width:240px}}
 </style></head><body>
 <div id="entrada"><div class="cx"><div class="logo" data-logo></div><h1>Central de Comércio Inteligente</h1><p class="sub">Produtos, preços, estoque, pedidos e lucro de todos os canais em um lugar.</p>
 <button class="p" id="bdemo" style="width:100%">Abrir demonstração</button><p class="sub" style="margin-top:6px;font-size:14px">Dados fictícios. Nada é gravado.</p>
@@ -38,4 +39,4 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:8px;pad
 <div id="app" hidden><header><button id="bmenu" aria-expanded="false">Menu</button><div class="logo" data-logo></div><span class="g"></span><select id="empresa" aria-label="Empresa"></select><button id="bguia">Treinamento</button><button id="btema">Tema escuro</button><button id="bsair">Sair</button></header>
 <div id="faixa" class="faixa" hidden></div><div id="faixa2" class="faixa r" hidden></div><div class="corpo"><nav id="menu" aria-label="Departamentos"></nav><main id="tela" tabindex="-1"></main></div></div>
 <dialog id="dlg"></dialog><div id="guia" role="dialog" aria-label="Treinamento" hidden></div><div id="toast" role="status"></div>
-<script type="module" src="marketplace360.js?v=1"></script></body></html>
+<script type="module" src="marketplace360.js?v=2"></script></body></html>
