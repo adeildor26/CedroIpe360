@@ -456,7 +456,7 @@ async function initDetail(items){
  if(!i&&id&&/^[0-9a-f-]{36}$/i.test(id)){for(let t=0;t<2&&!i;t++){try{const r=await fetch('/api/catalogo?id='+encodeURIComponent(id),{cache:'no-store'});const rows=r.ok?await r.json():[];const x=Array.isArray(rows)&&rows.find(y=>String(y.id)===id);if(x)i={...x,id:String(x.id),imagens:(x.midias||[]).filter(m=>!isVideo(m.url)).map(m=>m.url),caracteristicas:Array.isArray(x.caracteristicas)?x.caracteristicas:[],status:(!x.status||/^[a-z_]+$/.test(x.status))?'Consulte disponibilidade':x.status};}catch(e){}if(!i)await new Promise(ok=>setTimeout(ok,800));}if(i)items.push(i);}
  if(!i){el.innerHTML='<h1>Imóvel não encontrado ou catálogo indisponível</h1><a href="index.html#imoveis">Voltar ao catálogo</a>';return;}
  try{await carregarMidias(i)}catch(e){console.error(e)}
- document.title=i.titulo+' | '+marca();
+ {const d=String(i.dormitorios_texto||i.quartos||'').trim(),o=[i.bairro,i.cidade].filter(Boolean).join(', ');document.title=i.titulo+': '+(i.tipo||'Imóvel').toLowerCase()+(d?' de '+d+(d==='1'?' quarto':' quartos'):'')+(o?' em '+o:'')+' | '+marca();}
  const photoEntries=(i.midias||[]).filter(m=>!isVideo(m.url)&&!isPlant(m)&&mediaUrl(m.url)).map(m=>({url:mediaUrl(m.url),categoria:m.categoria||'Fotos'}));
  if(!photoEntries.length)for(const url of (i.imagens||[]).map(mediaUrl).filter(Boolean))photoEntries.push({url,categoria:'Fotos'});
  const photos=[...new Set(photoEntries.map(x=>x.url))];const price=Number(i.preco)>0;const loc=[i.bairro,i.cidade,i.uf].filter(Boolean).join(' · ');
