@@ -31,6 +31,8 @@ const volta = (req, pag) => {
     r.headers.append('Set-Cookie', 'ci360_convite=; path=/api/meta; max-age=0; secure; samesite=lax');
     return r;
   }
+  // MK360: quem conectou pelo Marketplace 360 volta para la
+  if (/(?:^|;\s*)mk360=1/.test(req.headers.get('Cookie') || '')) return new Response(null, { status: 303, headers: { Location: '/marketplace360', 'Set-Cookie': 'mk360=; path=/api/meta; max-age=0; secure; samesite=lax', 'Cache-Control': 'no-store' } });
   return Response.redirect(origem + '/central-v48.html#meta=ok&pagina=' + encodeURIComponent(pag || ''), 302);
 };
 
