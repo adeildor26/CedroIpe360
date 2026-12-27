@@ -3897,4 +3897,16 @@ const lic009BloqueioOriginal=lic008Bloquear;
 lic008Bloquear=function(motivo){$('buscaMenu').hidden=true;$('buscaMenu').value='';$('buscaMenu').oninput=menu;return lic009BloqueioOriginal(motivo)};
 /* FIM LIC009 */
 
+// MK360: atalho para o Marketplace 360 na Central de Sistemas (só para a administração geral, na CedroIpê)
+const mk360MenuAnterior=menu;
+menu=function(){
+ mk360MenuAnterior();
+ if(T!==PLATAFORMA_ID||!authorized||!ADMIN_PLATAFORMA)return;
+ const q=String($('buscaMenu').value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ if(q&&!'central de sistemas marketplace 360 comercio vendas afiliados'.includes(q))return;
+ const d=e('details');d.open=true;d.append(e('summary','Central de Sistemas'));
+ for(const [nome,url] of [['Marketplace 360','/marketplace360'],['Marketplace 360 (demonstração)','/marketplace360?demo']])d.append(button(nome,()=>window.open(url,'_blank','noopener'),'sec'));
+ $('menu').append(d);
+};
+
 init();
