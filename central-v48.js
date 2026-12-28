@@ -2593,7 +2593,7 @@ function render(){
  if(area==='negociacoes'&&['Propostas','Negociações','Fechamentos'].includes(tab)){negociosTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
- if(area==='portais'){const k=[area,tab,T].join('|');$('descricao').textContent='Anúncios e contatos do ZAP, VivaReal, OLX e Chaves na Mão';import('./portais360.js?v=4').then(m=>m.portais({db,T,tab,e,button,panel,metric,open,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir os Portais. Atualize a página.'));return}
+ if(area==='portais'){const k=[area,tab,T].join('|');$('descricao').textContent='Anúncios e contatos do ZAP, VivaReal, OLX e Chaves na Mão';import('./portais360.js?v=5').then(m=>m.portais({db,T,tab,e,button,panel,metric,open,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir os Portais. Atualize a página.'));return}
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
  if(area==='executivo'){
   metric('Leads',counts.leads);
