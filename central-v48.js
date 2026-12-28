@@ -3220,6 +3220,7 @@ function revMenu(){
   'Visão geral':'relatorios rel001 rel002 gerencial demo 20 clientes vendas ranking mapa indicadores'
  };
  const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context+' '+(aliases[t]||'')))revLink(host,id,t,label);};
+ add(nav,'portais','Anúncios','📢 Portais: ZAP, VivaReal, OLX, Chaves na Mão','integração integracao anuncio anunciar portal viva real');
  const quick=[
   ['leads','Funil','Kanban comercial'],
   ['leads','Carteira de leads','Central de Leads'],
