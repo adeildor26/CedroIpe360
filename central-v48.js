@@ -6,7 +6,7 @@ let T=null,EMPRESA='',CARGO='';
 // V104: módulos contratados. Cada área do menu depende de um módulo; 'plataforma' = só a administração da CedroIpê
 const PLATAFORMA_ID='b3e02226-6602-4775-8d7a-6155b2c0f993';
 let MODS=new Set(),ADMIN_PLATAFORMA=false,ADM_PLAT_GERAL=false;
-const AREA_MOD={administracao:'users_permissions',equipes:'users_permissions',juridico:'documents_contracts',saas:'plataforma',
+const AREA_MOD={administracao:'users_permissions',equipes:'users_permissions',juridico:'documents_contracts',saas:'plataforma',portais:'real_estate_operations',
  leads:'leads_pipeline',ia:'ai_assistant',comercial:'leads_pipeline',agenda:'tasks_calendar',negociacoes:'real_estate_operations',
  marketing:'digital_presence',studio:'digital_presence',redes:'digital_presence',conteudo:'reports_dashboard',
  imoveis:'real_estate_operations',parceiros:'real_estate_operations',mercado:'real_estate_operations',posvenda:'crm',
@@ -48,6 +48,7 @@ const groups=[
  ]],
  ['Operações Imobiliárias',[
   ['imoveis','Imóveis e Empreendimentos','Resumo|Catálogo|Importar|Fotos|Plantas|Vídeos'],
+  ['portais','Portais de Imóveis','Anúncios|Ligação'],
   ['parceiros','Construtoras e Parceiros','Construtoras|Importações'],
   ['mercado','Inteligência de Mercado e Regiões','Resumo|Bairros|Regiões|Mobilidade|Preços'],
   ['posvenda','Pós-venda','Resumo|Clientes|Pendências|Relacionamento'],
@@ -2592,6 +2593,7 @@ function render(){
  if(area==='negociacoes'&&['Propostas','Negociações','Fechamentos'].includes(tab)){negociosTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
+ if(area==='portais'){const k=[area,tab,T].join('|');$('descricao').textContent='Anúncios e contatos do ZAP, VivaReal, OLX e Chaves na Mão';import('./portais360.js?v=4').then(m=>m.portais({db,T,tab,e,button,panel,metric,open,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir os Portais. Atualize a página.'));return}
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
  if(area==='executivo'){
   metric('Leads',counts.leads);
