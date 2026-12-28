@@ -3097,6 +3097,7 @@ function revMenu(){
  nav.replaceChildren();
  function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||(cedro?!menuFechados.has(key):active||prev.has(key));host.append(d);}}
  const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context))revLink(host,id,t,label);};
+ add(nav,'portais','Anúncios','📢 Portais: ZAP, VivaReal, OLX, Chaves na Mão','integração integracao anuncio anunciar portal viva real');
  if(cedro){
  const quick=QUICK_DIA();
  quick.push(['administracao','Sites públicos','Sites públicos'],[acessoMidia(),'Aprovações','Aprovar campanhas'],[acessoMidia(),'Tráfego pago','Anúncios pagos'],['equipes','Responsabilidade','Responsáveis por cliente'],['studio',FAB011_TAB,'Agenda de vídeos'],['executivo','Resumo','Painel geral']);
