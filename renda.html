@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qual apartamento cabe na sua renda? | CedroIpê Imóveis</title>
+<meta name="description" content="Responda 3 perguntas e veja os apartamentos em São Paulo que podem caber na renda da sua família. Grátis e sem compromisso.">
+<meta name="theme-color" content="#123f38">
+<link rel="canonical" href="https://cedroipeimoveis.pages.dev/renda">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Qual apartamento cabe na sua renda?">
+<meta property="og:description" content="Responda 3 perguntas e veja as opções em São Paulo. Grátis e sem compromisso.">
+<meta property="og:url" content="https://cedroipeimoveis.pages.dev/renda">
+<meta property="og:image" content="https://cedroipeimoveis.pages.dev/midia/cartoes/b3e02226-6602-4775-8d7a-6155b2c0f993.jpg">
+<style>
+:root{--tinta:#20252c;--suave:#5d6770;--navy:#123f38;--verde:#176b56;--menta:#e8f4ee;--creme:#f8f7f3;--linha:#dfe5e1}
+*{box-sizing:border-box}
+body{margin:0;color:var(--tinta);background:var(--creme);font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:20px 20px 74px}
+.eixo{max-width:620px;margin:0 auto}
+.marca{font-weight:800;font-size:15px;color:#fff;text-decoration:none}
+h1{font-size:clamp(28px,7.4vw,40px);line-height:1.12;letter-spacing:-.8px;margin:26px 0 10px;text-wrap:balance}
+header p{margin:0;color:#cfe3db;max-width:44ch}
+main{margin-top:-46px;padding:0 16px 40px}
+.caixa{background:#fff;border:1px solid var(--linha);border-radius:18px;padding:24px 20px;box-shadow:0 14px 36px rgba(18,63,56,.1)}
+.barra{height:6px;border-radius:9px;background:var(--menta);overflow:hidden;margin-bottom:20px}
+.barra i{display:block;height:100%;width:33%;background:var(--verde);transition:width .25s}
+h2{font-size:22px;line-height:1.25;letter-spacing:-.3px;margin:0 0 14px;text-wrap:balance}
+h2:focus{outline:none}
+.opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;cursor:pointer}
+.op{min-height:56px;padding:12px;border:1.5px solid var(--linha);border-radius:12px;background:#fff;font-weight:650;color:var(--tinta)}
+.op:hover,.op:focus-visible{border-color:var(--verde);background:var(--menta)}
+label{display:block;font-weight:650;margin:14px 0 6px}
+input[type=text],input[type=tel]{width:100%;min-height:54px;padding:12px 14px;border:1.5px solid #b9c5bf;border-radius:12px;font:inherit;font-size:18px;background:#fff;color:var(--tinta)}
+:focus-visible{outline:3px solid #7bc0a8;outline-offset:2px}
+.ajuda{color:var(--suave);font-size:14px;margin:8px 0 0}
+.principal{width:100%;min-height:56px;margin-top:18px;border:0;border-radius:12px;background:var(--verde);color:#fff;font-weight:750;font-size:17px}
+.principal:hover{background:var(--navy)}
+.principal[disabled]{opacity:.6;cursor:default}
+.voltar{border:0;background:none;color:var(--verde);font-weight:650;padding:12px 0;margin-top:6px}
+.resumo{background:var(--menta);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.resumo b{color:var(--navy)}
+.imovel{border-top:1px solid var(--linha);padding:16px 0}
+.imovel h3{margin:0;font-size:18px}
+.imovel p{margin:3px 0;color:var(--suave)}
+.preco{font-size:20px;font-weight:800;color:var(--navy)!important;font-variant-numeric:tabular-nums}
+.quero{margin-top:8px;min-height:46px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--verde);background:#fff;color:var(--verde);font-weight:700}
+.quero:hover{background:var(--menta)}
+.aceite{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:14px;color:var(--suave)}
+.aceite input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--verde)}
+.aceite a{color:var(--verde)}
+.erro{color:#a42b1d;font-weight:650;margin:12px 0 0;min-height:1.4em}
+footer{max-width:620px;margin:20px auto 0;color:var(--suave);font-size:13px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="eixo">
+  <a class="marca" href="/">CedroIpê Imóveis</a>
+  <h1>Qual apartamento cabe na sua renda?</h1>
+  <p>Responda 3 perguntas e veja as opções em São Paulo. É grátis e sem compromisso.</p>
+</div></header>
+<main><div class="eixo">
+  <div class="caixa">
+    <div class="barra" aria-hidden="true"><i id="progresso"></i></div>
+
+    <section id="p1">
+      <h2 tabindex="-1">Em qual região você quer morar?</h2>
+      <div class="opcoes" id="regioes"></div>
+    </section>
+
+    <section id="p2" hidden>
+      <h2 tabindex="-1">Quantas pessoas vão morar com você, contando você?</h2>
+      <div class="opcoes" id="pessoas"></div>
+      <button class="voltar" data-volta="1" type="button">Voltar</button>
+    </section>
+
+    <section id="p3" hidden>
+      <form id="fRenda" novalidate>
+        <h2 tabindex="-1">Quanto a família ganha por mês, somando todos?</h2>
+        <label for="renda">Renda da família por mês</label>
+        <input id="renda" type="text" inputmode="numeric" autocomplete="off" placeholder="R$ 0">
+        <p class="ajuda">Pode ser um valor aproximado. Some salário, trabalho por conta e outras rendas.</p>
+        <p class="erro" id="erroRenda" role="alert"></p>
+        <button class="principal" type="submit">Ver minhas opções</button>
+      </form>
+      <button class="voltar" data-volta="2" type="button">Voltar</button>
+    </section>
+
+    <section id="p4" hidden>
+      <h2 tabindex="-1" id="tituloRes"></h2>
+      <div class="resumo" id="resumo"></div>
+      <div id="lista"></div>
+      <button class="principal" type="button" id="semEscolha">Quero ajuda para escolher</button>
+      <p class="ajuda" id="nota"></p>
+      <button class="voltar" data-volta="3" type="button">Mudar a renda</button>
+    </section>
+
+    <section id="p5" hidden>
+      <form id="fContato" novalidate>
+        <h2 tabindex="-1">Para onde enviamos a sua simulação?</h2>
+        <p class="ajuda" id="escolhido"></p>
+        <label for="nome">Seu nome</label>
+        <input id="nome" type="text" autocomplete="name" maxlength="120">
+        <label for="tel">Seu WhatsApp com DDD</label>
+        <input id="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 90000-0000" maxlength="20">
+        <label class="aceite"><input id="aceite" type="checkbox"><span>Autorizo a CedroIpê Imóveis a guardar estes dados, incluindo a renda informada, e a me chamar no WhatsApp sobre apartamentos. Posso pedir para sair quando quiser. <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a></span></label>
+        <p class="erro" id="erroContato" role="alert"></p>
+        <button class="principal" type="submit" id="enviar">Receber no WhatsApp</button>
+      </form>
+      <button class="voltar" data-volta="4" type="button">Voltar</button>
+    </section>
+
+    <section id="p6" hidden>
+      <h2 tabindex="-1">Pronto! Recebemos o seu pedido.</h2>
+      <p>Toque no botão para abrir a conversa. A mensagem já vai escrita.</p>
+      <a id="abrirZap" class="principal" style="display:grid;place-items:center;text-decoration:none" href="#">Abrir o WhatsApp</a>
+    </section>
+  </div>
+  <footer>
+    <p>O resultado é uma estimativa. Ele não garante a compra nem a aprovação do financiamento, que depende do banco. Valores e disponibilidade sujeitos a confirmação. Unidades HIS e HMP têm regra de renda familiar da Prefeitura de São Paulo.</p>
+    <p>CedroIpê Imóveis · CRECI-SP 317363 (Tavares)</p>
+  </footer>
+</div></main>
+<script src="/config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), cfg = window.CONFIG || {};
+  // Limites da Prefeitura de São Paulo para 2026 (Decreto 64.895/2026). Trocar quando sair o decreto de 2027.
+  const LIMITES = { ano: 2026, faixas: [['HIS-1', 4863, 810.5], ['HIS-2', 9726, 1621], ['HMP', 16210, 2431.5]] };
+  // Tabelas oficiais Kazzas de 02/12 e 15/12/2026. Sem preço = sob consulta.
+  const IMOVEIS = [
+    { nome: 'Kazzas Santo Amaro', regiao: 'Zona Sul', bairro: 'Santo Amaro', un: [['HIS-1', 215000, 250000, '1 dormitório, 24 a 29 m², sem vaga'], ['HIS-2', 285000, 325000, '2 dormitórios, 33 m², sem vaga'], ['R2V', 350000, 350000, '2 dormitórios, 33 m², sem vaga']] },
+    { nome: 'Kazzas Vila das Mercês', regiao: 'Zona Sul', bairro: 'Vila das Mercês', un: [['HIS-2', 256285, 291851, '2 dormitórios, 32 a 34 m², sem vaga'], ['HMP', 302312, 313818, '2 dormitórios, 34 a 38 m², sem vaga'], ['R2V', 345200, 345200, '2 dormitórios, 34 a 38 m², sem vaga']] },
+    { nome: 'Uniko Vila Olímpia', regiao: 'Zona Sul', bairro: 'Vila Olímpia', ate: '2026-12-31', un: [['HIS-1', 276018, 276018, '1 dormitório, 24 a 29 m², sem vaga, poucas unidades'], ['HIS-2', 342471, 374826, '1 dormitório, 24 a 29 m², sem vaga'], ['R2V', 572435, 575700, '1 dormitório, 29 a 30 m², sem vaga']] },
+    { nome: 'Arena Kazzas Itaquera 4', regiao: 'Zona Leste', bairro: 'Itaquera', un: [['HIS-2', 264000, 300000, '2 dormitórios, 33 a 34 m², sem vaga'], ['HMP', 264000, 300000, '2 dormitórios, 33 a 34 m², sem vaga']] },
+    { nome: 'Arena Kazzas Itaquera 3', regiao: 'Zona Leste', bairro: 'Itaquera', un: [['*', 0, 0, '1 e 2 dormitórios, perto da Estação Itaquera']] },
+    { nome: 'Kazzas Vila dos Remédios', regiao: 'Zona Oeste', bairro: 'Vila dos Remédios', un: [['*', 0, 0, '2 dormitórios, 41 a 43 m²']] }
+  ];
+  const REGIOES = ['Zona Leste', 'Zona Sul', 'Zona Oeste', 'Zona Norte', 'Centro', 'Tanto faz'];
+  const r = { regiao: '', pessoas: 0, renda: 0, faixa: '', imovel: '' };
+  const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
+  const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+
+  function ir(n) {
+    for (let i = 1; i <= 6; i++) $('p' + i).hidden = i !== n;
+    $('progresso').style.width = Math.min(100, n * 20) + '%';
+    if (n > 1 || ir.ja) { $('p' + n).querySelector('h2').focus({ preventScroll: true }); document.querySelector('.caixa').scrollIntoView({ block: 'start' }); }
+    ir.ja = true;
+  }
+  document.querySelectorAll('[data-volta]').forEach(b => b.onclick = () => ir(+b.dataset.volta));
+  REGIOES.forEach(t => { const b = el('button', 'op', t); b.type = 'button'; b.onclick = () => { r.regiao = t; ir(2); }; $('regioes').append(b); });
+  [1, 2, 3, 4, 5, 6].forEach(n => { const b = el('button', 'op', n === 1 ? 'Só eu' : n === 6 ? '6 ou mais' : n + ' pessoas'); b.type = 'button'; b.onclick = () => { r.pessoas = n; ir(3); }; $('pessoas').append(b); });
+  $('renda').addEventListener('input', e => { const n = e.target.value.replace(/\D/g, '').slice(0, 7); e.target.value = n ? 'R$ ' + Number(n).toLocaleString('pt-BR') : ''; });
+
+  $('fRenda').addEventListener('submit', e => {
+    e.preventDefault();
+    r.renda = Number($('renda').value.replace(/\D/g, ''));
+    if (r.renda < 500) { $('erroRenda').textContent = 'Escreva a renda da família por mês. Exemplo: 4500.'; $('renda').focus(); return; }
+    $('erroRenda').textContent = '';
+    const f = LIMITES.faixas.find(([, total, porPessoa]) => r.renda <= total || r.renda / r.pessoas <= porPessoa);
+    r.faixa = f ? f[0] : 'R2V';
+    mostrar(); ir(4);
+  });
+
+  function achar(todas) {
+    const s = [];
+    IMOVEIS.filter(i => (todas || i.regiao === r.regiao) && !(i.ate && i.ate < hoje)).forEach(i => i.un.forEach(u => { if (u[0] === r.faixa || u[0] === '*') s.push({ i, u }); }));
+    return s.sort((a, b) => (a.u[1] || 9e9) - (b.u[1] || 9e9));
+  }
+  function mostrar() {
+    let itens = achar(r.regiao === 'Tanto faz'), fora = false;
+    if (!itens.length) { itens = achar(true).filter(x => x.u[1]); fora = true; }
+    $('tituloRes').textContent = fora ? 'Veja estas opções em outras regiões' : itens.length === 1 ? 'Encontramos 1 opção para você' : 'Encontramos ' + itens.length + ' opções para você';
+    $('resumo').replaceChildren(el('span', '', r.faixa === 'R2V' ? 'Com essa renda, você pode comprar unidades ' : 'Pela sua renda, você pode se encaixar em unidades '), el('b', '', r.faixa === 'R2V' ? 'sem limite de renda da Prefeitura.' : r.faixa + ', com regra de renda da Prefeitura.'));
+    if (fora) $('resumo').append(el('span', '', r.regiao === 'Tanto faz' ? '' : ' Se quiser morar ' + (r.regiao === 'Centro' ? 'no Centro' : 'na ' + r.regiao) + ', peça ajuda e nós procuramos para você.'));
+    $('lista').replaceChildren(...itens.map(({ i, u }) => {
+      const d = el('div', 'imovel');
+      d.append(el('h3', '', i.nome), el('p', '', i.bairro + ', ' + i.regiao), el('p', 'preco', u[1] ? (u[1] === u[2] ? brl(u[1]) : 'De ' + brl(u[1]) + ' a ' + brl(u[2])) : 'Preço sob consulta'), el('p', '', u[3] + (u[0] === '*' ? '' : u[0] === 'R2V' ? '' : ' (' + u[0] + ')')));
+      const b = el('button', 'quero', 'Quero simular este'); b.type = 'button'; b.onclick = () => contato(i.nome); d.append(b); return d;
+    }));
+    $('nota').textContent = 'Limites de renda da Prefeitura para ' + LIMITES.ano + '.' + (hoje >= '2027-01-01' ? ' Eles mudam todo ano e vamos confirmar o valor atual com você.' : '');
+  }
+  function contato(nome) { r.imovel = nome || ''; $('escolhido').textContent = nome ? 'Você escolheu: ' + nome + '.' : 'Vamos procurar as melhores opções para você.'; ir(5); }
+  $('semEscolha').onclick = () => contato('');
+
+  const qs = new URLSearchParams(location.search), q = k => (qs.get(k) || '').slice(0, 120) || null;
+  $('fContato').addEventListener('submit', async e => {
+    e.preventDefault();
+    const erro = $('erroContato'), bt = $('enviar'); if (bt.disabled) return; erro.textContent = '';
+    const nome = $('nome').value.trim(); let tel = $('tel').value.replace(/\D/g, ''); if (tel.length > 11 && tel.startsWith('55')) tel = tel.slice(2);
+    if (nome.length < 2) { erro.textContent = 'Escreva o seu nome.'; $('nome').focus(); return; }
+    if (!/^[1-9][0-9]9[0-9]{8}$/.test(tel)) { erro.textContent = 'Confira o WhatsApp. Precisa do DDD e do 9 na frente.'; $('tel').focus(); return; }
+    if (!$('aceite').checked) { erro.textContent = 'Marque a autorização para podermos te chamar.'; $('aceite').focus(); return; }
+    const resumo = 'Região: ' + r.regiao + '. Pessoas: ' + (r.pessoas === 6 ? '6 ou mais' : r.pessoas) + '. Renda da família: ' + brl(r.renda) + '. Faixa estimada: ' + r.faixa + '.';
+    bt.disabled = true; bt.textContent = 'Enviando...';
+    try {
+      const resp = await fetch(cfg.supabaseUrl + '/rest/v1/leads', { method: 'POST', headers: { apikey: cfg.supabaseAnonKey, 'content-type': 'application/json', prefer: 'return=minimal' },
+        body: JSON.stringify({ nome, telefone: '55' + tel, empreendimento: r.imovel || null, origem: 'site', consentimento: true, mensagem: 'Página da renda. ' + resumo, utm_source: q('utm_source'), utm_medium: q('utm_medium'), utm_campaign: q('utm_campaign') || 'pagina-renda', utm_content: q('utm_content'), gclid: q('gclid') }) });
+      if (!resp.ok) throw new Error(resp.status);
+      const txt = 'Olá! Sou ' + nome + '. Fiz a simulação no site' + (r.imovel ? ' e tenho interesse no ' + r.imovel : ' e quero ajuda para escolher') + '. ' + resumo;
+      const url = 'https://wa.me/' + (cfg.whatsapp || '5511998105322') + '?text=' + encodeURIComponent(txt);
+      $('abrirZap').href = url; ir(6); location.href = url;
+    } catch (x) { erro.textContent = 'Não conseguimos enviar agora. Confira a internet e tente de novo.'; bt.disabled = false; bt.textContent = 'Receber no WhatsApp'; }
+  });
+  ir(1);
+})();
+</script>
+</body>
+</html>
