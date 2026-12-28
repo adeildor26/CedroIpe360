@@ -1248,7 +1248,7 @@ async function funil(){
  const p=panel('Funil de clientes');
  const bar=e('div','','actions');
  const busca=e('input');busca.placeholder='Buscar nome, telefone ou empreendimento';busca.style.maxWidth='340px';
- const origem=select([['','Todas as origens']]);origem.style.width='auto';
+ const origem=select([['','Todas as origens']]);origem.style.width='auto'; const nomeOrigem=v=>{const texto=String(v||'').trim(), chave=texto.toLowerCase(), nomes={whatsapp:'WhatsApp','whatsapp direto':'WhatsApp direto',site:'Site',instagram:'Instagram',facebook:'Facebook',olx:'OLX',zap:'ZAP',vivareal:'Viva Real','viva real':'Viva Real','chaves na mão':'Chaves na Mão','chaves na mao':'Chaves na Mão'};return Object.prototype.hasOwnProperty.call(nomes,chave)?nomes[chave]:texto||'Origem não informada'};
  bar.append(button('+ Cadastrar lead',()=>cadastrarLead(()=>carregar(true)),'ok'),busca,origem,button('Atualizar',()=>carregar(),'sec'));
  const disp=e('div');p.append(disp);minhaDisponibilidade(disp);
  const board=e('div','','kanban');
@@ -1261,7 +1261,7 @@ async function funil(){
   if(quieto===true&&JSON.stringify(data||[])===JSON.stringify(rows))return;
   if(error){board.replaceChildren(e('p','Não foi possível carregar: '+error.message));return}
   rows=data||[];
-  const ors=[...new Set(rows.map(r=>r.origem).filter(Boolean))].sort();
+  const ors=[...new Set(rows.map(r=>nomeOrigem(r.origem)))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   const atual=origem.value;origem.replaceChildren(new Option('Todas as origens',''),...ors.map(o=>new Option(o,o)));origem.value=ors.includes(atual)?atual:'';
   desenhar();
  }
@@ -1281,7 +1281,7 @@ async function funil(){
   metric('Ganhos',rows.filter(r=>r.status==='Ganho').length);
   metric('Retornos vencidos',rows.filter(r=>r.proximo_contato_em&&new Date(r.proximo_contato_em)<new Date()&&!['Ganho','Perdido','Descartado','Concluído'].includes(r.status)).length);
   const termo=busca.value.toLowerCase().trim();
-  const vis=rows.filter(r=>(!origem.value||r.origem===origem.value)&&(!termo||[r.nome,r.telefone,r.empreendimento].join(' ').toLowerCase().includes(termo)));
+  const vis=rows.filter(r=>(!origem.value||nomeOrigem(r.origem)===origem.value)&&(!termo||[r.nome,r.telefone,r.empreendimento].join(' ').toLowerCase().includes(termo)));
   for(const et of ETAPAS){
    const lista=vis.filter(r=>r.status===et);
    if(et==='Concluído'&&!lista.length)continue;
@@ -1299,7 +1299,7 @@ async function funil(){
     c.append(e('strong',r.nome||'Sem nome'));
     if(r.empreendimento)c.append(e('small',r.empreendimento));
     const meta=e('div','','kmeta');
-    meta.append(e('span',r.origem||'—'),e('span',atras(r.ultima_interacao_em||r.criado_em)));
+    meta.append(e('span',nomeOrigem(r.origem)),e('span',atras(r.ultima_interacao_em||r.criado_em)));
     c.append(meta);
     if(r.corretor)c.append(e('small','Corretor: '+r.corretor));
     if(r.proximo_contato_em)c.append(e('small','Retorno: '+quando(r.proximo_contato_em)));
