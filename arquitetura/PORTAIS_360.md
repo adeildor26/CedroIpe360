@@ -6,3 +6,4 @@
 - Portal desligado ou módulo vencido = lista vazia. Contato repetido (mesmo código do portal) é ignorado; mesmo telefone atualiza o cliente que já existe.
 - Quem só viu o telefone ou fez simulação entra sem autorização de contato e sem corretor.
 - Falta: homologação com o Grupo OLX e com o Chaves na Mão, aluguel, terreno e comercial.
+- V257: o portal é escolhido por imóvel (coluna portais, função ci360_portais_escolher). A lista tem Anunciar, Parar, filtros e situação.
