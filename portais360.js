@@ -1,4 +1,4 @@
-// V254: Portais de Imóveis (ZAP, VivaReal, OLX e outros). Prepara o arquivo VRSync; nada sai enquanto a ligação estiver desligada.
+// V255: Portais de Imóveis para todas as empresas. Grupo OLX (ZAP, VivaReal, OLX) e Chaves na Mão: anúncios saem por link e contatos entram no CRM.
 const BASE = 'https://wrumtnnumqnchbrjagil.supabase.co';
 const PUB = BASE + '/storage/v1/object/public/ci360-portais/';
 const TIPOS = [['', 'Escolha'], ['HIS-1', 'HIS-1'], ['HIS-2', 'HIS-2'], ['HMP', 'HMP'], ['R2V', 'R2V'], ['Livre', 'Livre, sem enquadramento']];
@@ -22,20 +22,30 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
   const campo = (rot, el) => { const l = e('label', rot); l.style.cssText = 'display:grid;gap:4px;margin:8px 0'; el.style.width = '100%'; l.append(el); return l; };
   const entrada = (v, tipo) => { const x = e('input'); x.type = tipo || 'text'; x.value = v ?? ''; if (tipo === 'number') { x.min = 0; x.step = 1; } return x; };
   const prontos = I.filter(x => !x.faltam.length), noAr = prontos.filter(x => x.anuncio?.ligado);
-  metric('Imóveis', I.length); metric('Completos', prontos.length); metric('No arquivo', C.ativo ? noAr.length : 0); metric('Ligação', C.ativo ? 'Ligada' : 'Desligada');
+  metric('Imóveis', I.length); metric('Completos', prontos.length); metric('Saindo nos portais', C.ativo || C.cnm_ativo ? noAr.length : 0); metric('Portais ligados', (C.ativo ? 1 : 0) + (C.cnm_ativo ? 1 : 0) + ' de 2');
 
   if (tab === 'Ligação') {
-    const p = panel('Ligação com os portais');
-    p.append(e('p', C.ativo ? 'Ligada: o link abaixo entrega ' + noAr.length + ' anúncio(s).' : 'Desligada: o link existe, mas entrega uma lista vazia.', 'notice'));
-    const n = entrada(C.contato_nome), m = entrada(C.contato_email, 'email'), f = entrada(C.contato_telefone, 'tel'), cr = entrada(C.creci), s = entrada(C.site, 'url');
-    p.append(campo('Nome para contato', n), campo('E-mail que recebe os interessados', m), campo('Telefone', f), campo('CRECI', cr), campo('Site', s));
+    const p = panel('Dados da empresa nos anúncios');
+    p.append(e('p', 'O contrato é feito pela empresa direto com cada portal. Depois de contratar, preencha aqui, ligue o portal e siga os passos dele.'));
+    const S = D.sugestao || {}, n = entrada(C.contato_nome ?? S.contato_nome), m = entrada(C.contato_email, 'email'), f = entrada(C.contato_telefone ?? S.contato_telefone, 'tel'), cr = entrada(C.creci ?? S.creci), s = entrada(C.site ?? S.site, 'url'); s.placeholder = 'https://';
+    p.append(campo('Nome para contato', n), campo('E-mail que recebe os interessados', m), campo('Telefone', f), campo('CRECI', cr), campo('Site da empresa feito nesta plataforma (opcional)', s));
     const salvar = async extra => { const { error: er } = await db.rpc('ci360_portais_config_salvar', { p_empresa: T, p_dados: { contato_nome: n.value, contato_email: m.value, contato_telefone: f.value, creci: cr.value, site: s.value, ...extra } }); if (er) alert('Não salvou: ' + er.message); else recarregar(); };
-    const b = e('div', '', 'actions'); b.append(button('Salvar', () => salvar({})), C.ativo ? button('Desligar', () => { if (confirm('Desligar? Os portais vão retirar os anúncios na próxima leitura.')) salvar({ ativo: false }); }, 'perigo') : button('Ligar', () => { if (confirm('Ligar? Quem tiver o link passa a receber os anúncios marcados.')) salvar({ ativo: true }); }, 'ok')); p.append(b);
-    if (C.chave) {
-      const u = BASE + '/functions/v1/ci360-portais/' + C.chave + '.xml', q = panel('Link para informar no portal'), i = entrada(u); i.readOnly = true;
-      q.append(campo('Copie e cole no portal contratado', i)); const a = e('div', '', 'actions'); a.append(button('Copiar link', () => navigator.clipboard.writeText(u))); q.append(a);
-      q.append(e('p', C.ultima_leitura ? 'Última leitura: ' + new Date(C.ultima_leitura).toLocaleString('pt-BR') + ' (' + C.leituras + ' no total).' : 'Nenhum portal leu este link ainda.', 'muted'));
-    }
+    const b = e('div', '', 'actions'); b.append(button('Salvar dados', () => salvar({}))); p.append(b); if (!C.chave && Object.values(S).some(Boolean)) p.append(e('p', 'Já trouxemos o que está no cadastro da empresa. Confira, complete e salve.', 'muted'));
+    const link = (q, rot, u) => { const i = entrada(u); i.readOnly = true; i.onfocus = () => i.select(); const a = e('div', '', 'actions'), bt = button('Copiar', async () => { try { await navigator.clipboard.writeText(u); bt.textContent = 'Copiado'; } catch { i.focus(); } }, 'sec'); a.append(bt); q.append(campo(rot, i), a); };
+    const quando = v => new Date(v).toLocaleString('pt-BR');
+    const portal = (cod, nome, chaveLiga, ligado, leu, vezes, urlAnuncios, passos) => {
+      const q = panel(nome), k = (D.contatos || {})[cod];
+      q.append(e('p', ligado ? 'Ligado: o link entrega ' + noAr.length + ' anúncio(s).' : 'Desligado: nenhum anúncio sai para este portal.', 'notice'));
+      const ac = e('div', '', 'actions'); ac.append(ligado ? button('Desligar', () => { if (confirm('Desligar? O portal vai retirar os anúncios na próxima leitura.')) salvar({ [chaveLiga]: false }); }, 'perigo') : button('Ligar', () => { if (confirm('Ligar? Os anúncios marcados passam a sair no link deste portal.')) salvar({ [chaveLiga]: true }); }, 'ok')); q.append(ac);
+      if (!C.chave) { q.append(e('p', 'Salve os dados da empresa para gerar os links.', 'muted')); return; }
+      link(q, 'Link dos anúncios', urlAnuncios);
+      link(q, 'Link para receber os contatos (não divulgue)', BASE + '/functions/v1/ci360-portais/contatos/' + cod + '/' + C.leads_chave);
+      const ol = e('ol'); passos.forEach(t => ol.append(e('li', t))); q.append(e('h3', 'Passo a passo'), ol);
+      q.append(e('p', leu ? 'Última abertura do link de anúncios: ' + quando(leu) + ' (' + vezes + ' no total).' : 'O link de anúncios ainda não foi aberto.', 'muted'), e('p', k ? k.total + ' contato(s) recebido(s). Último: ' + quando(k.ultimo) + '.' : 'Nenhum contato recebido ainda.', 'muted'));
+    };
+    const raiz = BASE + '/functions/v1/ci360-portais/' + C.chave;
+    portal('olx', 'ZAP, VivaReal e OLX (Canal Pro)', 'ativo', C.ativo, C.ultima_leitura, C.leituras, raiz + '.xml', ['Contrate o plano com o Grupo OLX. Os portais em que o anúncio aparece dependem do plano.', 'No Canal Pro, abra a integração de anúncios e cole o link dos anúncios.', 'Na aba de contatos (Leads), escolha receber no CRM e cole o link dos contatos.', 'Confira no Canal Pro o relatório da integração. A primeira leitura pode demorar algumas horas.']);
+    portal('chavesnamao', 'Chaves na Mão', 'cnm_ativo', C.cnm_ativo, C.cnm_ultima_leitura, C.cnm_leituras, raiz + '/chavesnamao.xml', ['Contrate o plano com o Chaves na Mão.', 'Envie os dois links para atendimento@chavesnamao.com.br, com o CNPJ, o nome da empresa e o e-mail cadastrado.', 'Peça um contato de teste e confira se ele chegou em Clientes.']);
     return;
   }
 
@@ -50,7 +60,7 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
       const ar = entrada(a.area ?? (x.area_min ? Math.floor(x.area_min) : ''), 'number'), qu = entrada(a.quartos ?? x.quartos, 'number'), ba = entrada(a.banheiros, 'number'), va = entrada(a.vagas, 'number');
       const en = e('select'); TIPOS.forEach(([v, n]) => { const o = e('option', n); o.value = v; o.selected = v === (a.enquadramento || ''); en.append(o); });
       const ri = entrada(a.registro_incorporacao), au = entrada(a.autorizacao); au.placeholder = 'Ex.: e-mail da construtora de 28/12/2026';
-      const li = e('input'); li.type = 'checkbox'; li.checked = !!a.ligado; const ll = e('label'); ll.append(li, ' Anunciar quando a ligação estiver ligada');
+      const li = e('input'); li.type = 'checkbox'; li.checked = !!a.ligado; const ll = e('label'); ll.append(li, ' Anunciar nos portais ligados');
       d.append(e('p', 'Preencha os dados da unidade que custa ' + reais(x.preco) + '. O preço vem do cadastro e atualiza sozinho.', 'muted'));
       d.append(campo('Título', ti), campo('Descrição', de), campo('Área útil dessa unidade (m²)', ar), campo('Quartos', qu), campo('Banheiros', ba), campo('Vagas (deixe vazio se não souber)', va), campo('Tipo da unidade', en), campo('Registro de incorporação', ri), campo('Autorização para anunciar e usar as fotos', au));
       const h = e('h3', 'Fotos'), aj = e('p', 'Marque pelo menos 5. A primeira marcada vira a capa.', 'muted'), gr = e('div'); gr.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px'; d.append(h, aj, gr);
