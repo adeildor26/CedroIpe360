@@ -6,7 +6,7 @@ let T=null,EMPRESA='',CARGO='';
 // V104: módulos contratados. Cada área do menu depende de um módulo; 'plataforma' = só a administração da CedroIpê
 const PLATAFORMA_ID='b3e02226-6602-4775-8d7a-6155b2c0f993';
 let MODS=new Set(),ADMIN_PLATAFORMA=false,ADM_PLAT_GERAL=false;
-const AREA_MOD={administracao:'users_permissions',equipes:'users_permissions',juridico:'documents_contracts',saas:'plataforma',
+const AREA_MOD={administracao:'users_permissions',equipes:'users_permissions',juridico:'documents_contracts',saas:'plataforma',prospeccao:'plataforma',
  leads:'leads_pipeline',ia:'ai_assistant',comercial:'leads_pipeline',agenda:'tasks_calendar',negociacoes:'real_estate_operations',
  marketing:'digital_presence',studio:'digital_presence',redes:'digital_presence',conteudo:'reports_dashboard',
  imoveis:'real_estate_operations',parceiros:'real_estate_operations',mercado:'real_estate_operations',posvenda:'crm',
@@ -37,6 +37,7 @@ const groups=[
   ['leads','Captação de Leads','Funil|Disparos WhatsApp|Resumo|Temperatura|Qualificação|Recuperação'],
   ['ia','Atendimento com IA','Resumo|WhatsApp|Íris e Ravi|Conversas|SLA'],
   ['comercial','Gestão Comercial e Funil','Funil|Disparos WhatsApp|Resumo|Oportunidades|Conversões'],
+  ['prospeccao','Prospecção Inteligente','Painel geral|Prospectos do dia|Oportunidades quentes|Base completa|Funil|Agenda|Mapa|Histórico|Relatórios|Configurações'],
   ['agenda','Agenda e Visitas','Resumo|Visitas|Compromissos|Publicações'],
   ['negociacoes','Propostas e Negociações','Resumo|Propostas|Negociações|Fechamentos']
  ]],
@@ -2658,6 +2659,7 @@ function render(){
  if(area==='negociacoes'&&['Propostas','Negociações','Fechamentos'].includes(tab)){negociosTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
+ if(area==='prospeccao'){const k=[area,tab,T].join('|');$('descricao').textContent='Empresas para oferecer os nossos sistemas';import('./prospeccao360.js?v=1').then(m=>m.prospeccao({db,T,tab,e,button,panel,metric,open,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir a Prospecção. Atualize a página.'));return}
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
  if(area==='executivo'){
   metric('Leads',counts.leads);
