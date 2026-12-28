@@ -124,7 +124,7 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
     const c = (rot, el, chave) => { const l = campo(rot + (chave && falta(chave) ? ' (falta)' : ''), el); if (chave && falta(chave)) el.style.cssText += ';border:2px solid #d99000;background:#fffaf0'; return l; };
     const gd = e('div'); gd.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 14px';
     gd.append(c('Área útil (m²)', ar, 'Área útil'), c('Quartos', qu, 'Quartos'), c('Banheiros', ba, 'Banheiros'), c('Vagas (vazio se não souber)', va), c('Tipo da unidade', en, 'Tipo da unidade'), c('Registro de incorporação', ri, 'Número do registro'));
-    d.append(e('h3', '1. Dados da unidade'), e('p', 'Informe os dados da unidade que custa ' + reais(x.preco) + '. O preço vem do cadastro. Os campos em amarelo ainda não foram salvos.', 'muted'), c('Título', ti, 'Título'), c('Descrição', de, 'Descrição'), gd, c('Quem autorizou anunciar e usar as fotos', au, 'Autorização'));
+    d.append(e('h3', '1. Dados da unidade'), e('p', 'Informe os dados da unidade que custa ' + reais(x.preco) + '. O preço vem do cadastro. Os campos em amarelo ainda não foram salvos.', 'muted'), c('Título', ti, 'Título'), c('Descrição', de, 'Descrição'), gd, c('Quem autorizou anunciar e usar as fotos (opcional, guarde o comprovante)', au, 'Autorização'));
 
     const h = e('h3'), gr = e('div'); gr.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px';
     let sel = (a.fotos || []).map(f => ({ pronta: f, url: PUB + f }));
