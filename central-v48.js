@@ -3179,6 +3179,7 @@ function revMenu(){
  nav.replaceChildren();
  function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||(cedro?!menuFechados.has(key):active||prev.has(key));host.append(d);}}
  const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context))revLink(host,id,t,label);};
+ add(nav,'portais','Anúncios','📢 Portais: ZAP, VivaReal, OLX, Chaves na Mão','integração integracao anuncio anunciar portal viva real');
  const atalhos=e('div');
  add(atalhos,'imoveis','Catálogo',rotuloTela('imoveis','Catálogo'),'lista galeria imóveis empreendimentos');
  const areaFunil=revPode('leads','Funil')?'leads':'comercial';
