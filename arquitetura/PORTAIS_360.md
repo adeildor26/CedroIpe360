@@ -7,3 +7,4 @@
 - Quem só viu o telefone ou fez simulação entra sem autorização de contato e sem corretor.
 - Falta: homologação com o Grupo OLX e com o Chaves na Mão, aluguel, terreno e comercial.
 - V257: o portal é escolhido por imóvel (coluna portais, função ci360_portais_escolher). A lista tem Anunciar, Parar, filtros e situação.
+- V259: contratados (a empresa confirma o contrato; antes disso a tela nunca diz que o anúncio foi enviado) e anúncio grátis na OLX (olx_gratis_link, ci360_portais_olx_gratis): a Central entrega fotos e textos, a pessoa publica na conta dela e guarda o link.

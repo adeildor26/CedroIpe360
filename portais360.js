@@ -26,7 +26,7 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
   const entrada = (v, tipo) => { const x = e('input'); x.type = tipo || 'text'; x.value = v ?? ''; if (tipo === 'number') { x.min = 0; x.step = 1; } return x; };
   const prontos = I.filter(x => !x.faltam.length), noAr = prontos.filter(x => x.anuncio?.ligado);
   const saindo = cod => noAr.filter(x => (x.anuncio.portais || []).includes(cod)).length;
-  metric('Imóveis', I.length); metric('Com dados completos', prontos.length); metric('Anunciando', noAr.filter(x => (x.anuncio.portais || []).some(q => q === 'olx' ? C.ativo : C.cnm_ativo)).length); metric('Portais ligados', (C.ativo ? 1 : 0) + (C.cnm_ativo ? 1 : 0) + ' de 2');
+  metric('Imóveis', I.length); metric('Com dados completos', prontos.length); metric('Enviados ao portal', noAr.filter(x => (x.anuncio.portais || []).some(q => (q === 'olx' ? C.ativo : C.cnm_ativo) && (C.contratados || []).includes(q))).length); metric('Grátis na OLX', I.filter(x => x.anuncio?.olx_gratis_link).length); metric('Portais ligados', (C.ativo ? 1 : 0) + (C.cnm_ativo ? 1 : 0) + ' de 2');
 
   if (tab === 'Ligação') {
     const p = panel('Dados da empresa nos anúncios');
@@ -41,6 +41,8 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
       const q = panel(nome), k = (D.contatos || {})[cod];
       q.append(e('p', ligado ? 'Ligado: o link entrega ' + saindo(cod) + ' anúncio(s).' : 'Desligado: nenhum anúncio sai para este portal.', 'notice'));
       const ac = e('div', '', 'actions'); ac.append(ligado ? button('Desligar', () => { if (confirm('Desligar? O portal vai retirar os anúncios na próxima leitura.')) salvar({ [chaveLiga]: false }); }, 'perigo') : button('Ligar', () => { if (confirm('Ligar? Os anúncios marcados passam a sair no link deste portal.')) salvar({ [chaveLiga]: true }); }, 'ok')); q.append(ac);
+      const ct = C.contratados || [], lc = e('label', '', 'chk'), kc = e('input'); kc.type = 'checkbox'; kc.checked = ct.includes(cod); kc.onchange = () => { kc.disabled = true; salvar({ contratados: kc.checked ? [...ct, cod] : ct.filter(v => v !== cod) }); }; lc.append(kc, e('span', 'Já contratei este portal e colei o link dos anúncios nele')); q.append(lc);
+      if (!ct.includes(cod)) q.append(e('p', 'Sem contrato, nada aparece neste portal, mesmo com ele ligado.', 'muted'));
       if (!C.chave) { q.append(e('p', 'Salve os dados da empresa para gerar os links.', 'muted')); return; }
       link(q, 'Link dos anúncios', urlAnuncios);
       link(q, 'Link para receber os contatos (não divulgue)', BASE + '/functions/v1/ci360-portais/contatos/' + cod + '/' + C.leads_chave);
@@ -53,6 +55,7 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
     return;
   }
 
+  const CONTRATO = C.contratados || [];
   const LIGADO = { olx: !!C.ativo, chavesnamao: !!C.cnm_ativo };
   // O que se resolve no cadastro do imóvel, e não nesta tela
   const NO_CADASTRO = /^(Imóvel não está publicado|Tipo de imóvel|Preço|CEP|Bairro, cidade)/, BLOQUEIO = /^Breve ou futuro/;
@@ -61,7 +64,8 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
     if (x.faltam.some(f => BLOQUEIO.test(f))) return ['nao', 'Não pode anunciar: lançamento futuro', '#eef1f4', '#51606f'];
     if (x.faltam.length) return ['falta', 'Faltam ' + x.faltam.length + (x.faltam.length > 1 ? ' dados' : ' dado'), '#fff1cf', '#7a5200'];
     const es = escolhidos(x); if (!es.length) return ['pronto', 'Pronto para anunciar', '#dfeafb', '#174a8b'];
-    return es.some(p => LIGADO[p]) ? ['anunciando', 'Anunciando', '#d9f2e3', '#14603a'] : ['anunciando', 'Escolhido, mas o portal está desligado', '#fff1cf', '#7a5200'];
+    if (!es.some(p => LIGADO[p])) return ['anunciando', 'Escolhido, mas o portal está desligado', '#fff1cf', '#7a5200'];
+    return es.some(p => LIGADO[p] && CONTRATO.includes(p)) ? ['anunciando', 'Enviado ao portal', '#d9f2e3', '#14603a'] : ['anunciando', 'Pronto no link, falta contratar o portal', '#fff1cf', '#7a5200'];
   };
   const escolher = async (x, ps) => { const { error: er } = await db.rpc('ci360_portais_escolher', { p_empresa: T, p_imovel: x.id, p_portais: ps }); if (er) alert('Não mudou: ' + er.message); recarregar(); };
 
@@ -71,16 +75,43 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
     selo.style.cssText = 'padding:5px 11px;border-radius:99px;font-size:13px;font-weight:600;background:' + fundo + ';color:' + cor;
     ac.style.alignItems = 'center';
     nome.append(e('b', x.titulo), e('div', [reais(x.preco), x.bairro, x.construtora].filter(Boolean).join(' · '), 'muted')); topo.append(nome, selo); d.append(topo, ac);
+    const naOlx = x.anuncio?.olx_gratis_link; if (naOlx) { const l = e('a', 'Ver anúncio grátis na OLX'); l.href = naOlx; l.target = '_blank'; l.rel = 'noopener'; l.style.cssText = 'display:inline-block;margin-top:8px;font-weight:600'; topo.after(l); }
     if (cod === 'pronto' || cod === 'anunciando') {
-      ac.append(e('span', 'Anunciar em:'));
+      ac.append(e('span', 'Enviar para:'));
       for (const [p, n] of PORTAIS) { const l = e('label', '', 'chk'), c = e('input'); c.type = 'checkbox'; c.checked = es.includes(p); c.onchange = () => { c.disabled = true; escolher(x, PORTAIS.map(q => q[0]).filter(q => q === p ? c.checked : es.includes(q))); }; l.append(c, e('span', n + (LIGADO[p] ? '' : ' (desligado)'))); ac.append(l); }
-      if (es.length) ac.append(button('Parar de anunciar', () => { if (confirm('Parar de anunciar ' + x.titulo + '? O portal retira na próxima leitura.')) escolher(x, []); }, 'perigo'));
-      else ac.append(button('Anunciar', () => { const on = PORTAIS.map(q => q[0]).filter(q => LIGADO[q]); if (on.length) escolher(x, on); else if (confirm('Nenhum portal está ligado. Abrir a aba Ligação para ligar?')) open('portais', 'Ligação'); }, 'ok'));
+      if (es.length) ac.append(button('Parar envio', () => { if (confirm('Parar de enviar ' + x.titulo + '? O portal contratado retira na próxima leitura.')) escolher(x, []); }, 'perigo'));
+      else ac.append(button('Enviar aos portais', () => { const on = PORTAIS.map(q => q[0]).filter(q => LIGADO[q]); if (on.length) escolher(x, on); else if (confirm('Nenhum portal está ligado. Abrir a aba Ligação para ligar?')) open('portais', 'Ligação'); }, 'ok'));
     }
+    if (cod === 'pronto' || cod === 'anunciando') { const g = e('div'); g.hidden = true; ac.append(button('Anúncio grátis na OLX', () => { if (!g.dataset.ok) { g.dataset.ok = 1; olxGratis(x, g); } g.hidden = !g.hidden; }, 'sec')); d.append(g); }
     if (cod !== 'nao') { const b = button(cod === 'falta' ? 'Completar dados' : 'Editar', () => { if (f.hidden && !f.dataset.ok) { f.dataset.ok = 1; montar(x, f); } f.hidden = !f.hidden; VER.aberto = f.hidden ? null : x.id; }, cod === 'falta' ? '' : 'sec'); ac.append(b); }
     const f = e('div'); f.hidden = true; d.append(f);
     if (VER.aberto === x.id && cod !== 'nao') { f.dataset.ok = 1; f.hidden = false; montar(x, f); }
     return d;
+  }
+
+  // Anúncio grátis: a OLX não deixa outro sistema publicar sem plano. A Central entrega tudo pronto e a pessoa publica na conta dela.
+  function olxGratis(x, d) {
+    const a = x.anuncio, empresa = (D.sugestao || {}).contato_nome || C.contato_nome || '';
+    const texto = a.descricao + '\n\n' + [a.enquadramento && a.enquadramento !== 'Livre' ? 'Unidade enquadrada como ' + a.enquadramento + ', sujeita às regras do programa.' : '', a.registro_incorporacao ? 'Registro de incorporação: ' + a.registro_incorporacao + '.' : '', 'Preço e disponibilidade sujeitos a confirmação. Imagens ilustrativas.', empresa + (C.creci ? ' - CRECI ' + C.creci : '') + '.'].filter(Boolean).join('\n');
+    d.className = 'notice'; d.style.marginTop = '12px';
+    d.append(e('h3', 'Anúncio grátis na OLX'), e('p', 'A OLX permite 1 imóvel grátis a cada 90 dias por conta. Apagar o anúncio não devolve a vaga.'));
+    const linhaCopia = (rot, v, alto) => { const el = alto ? e('textarea') : entrada(v); if (alto) { el.value = v; el.rows = 6; } el.readOnly = true; const b = button('Copiar', async () => { try { await navigator.clipboard.writeText(v); b.textContent = 'Copiado'; setTimeout(() => { b.textContent = 'Copiar'; }, 1500); } catch { el.focus(); el.select(); } }, 'sec'), c = e('div', '', 'actions'); c.style.marginTop = '0'; c.append(b); d.append(campo(rot, el), c); };
+    d.append(e('h3', '1. Baixe as fotos'));
+    const bf = button('Baixar ' + a.fotos.length + ' fotos', async () => {
+      bf.disabled = true;
+      try { for (const [n, f] of a.fotos.entries()) { bf.textContent = 'Baixando ' + (n + 1) + ' de ' + a.fotos.length; const r = await fetch(PUB + f); if (!r.ok) throw Error(); const u = URL.createObjectURL(await r.blob()), l = e('a'); l.href = u; l.download = String(n + 1).padStart(2, '0') + '-' + x.titulo.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase() + '.jpg'; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); await new Promise(ok => setTimeout(ok, 350)); } bf.textContent = 'Fotos baixadas'; }
+      catch { bf.textContent = 'Tentar baixar de novo'; } bf.disabled = false;
+    }), af = e('div', '', 'actions'); af.append(bf); d.append(af);
+    const ab = e('a', 'Abrir a OLX'); ab.href = 'https://www2.olx.com.br/desapega'; ab.target = '_blank'; ab.rel = 'noopener'; ab.style.fontWeight = '600';
+    d.append(e('h3', '2. Abra a OLX e copie os dados'), e('p', 'Entre na sua conta, clique em Começar meu anúncio e escolha Imóveis.'), ab);
+    linhaCopia('Título', a.titulo.slice(0, 90)); linhaCopia('Descrição', texto, true); linhaCopia('Preço', String(Math.floor(x.preco)));
+    const cep = String(x.cep || ''); linhaCopia('CEP', cep);
+    d.append(e('p', [a.area + ' m²', a.quartos + ' quarto(s)', a.banheiros + ' banheiro(s)', a.vagas == null ? 'vagas: não informado' : a.vagas + ' vaga(s)'].join(' · ')));
+    d.append(e('h3', '3. Publique e cole aqui o link do anúncio'));
+    const li = entrada(a.olx_gratis_link, 'url'); li.placeholder = 'https://sp.olx.com.br/...';
+    const gravar = async v => { const { error: er } = await db.rpc('ci360_portais_olx_gratis', { p_empresa: T, p_imovel: x.id, p_link: v }); if (er) alert('Não salvou: ' + er.message); else recarregar(); };
+    const al = e('div', '', 'actions'); al.append(button('Salvar link', () => { if (!li.value.trim()) { alert('Cole o link do anúncio na OLX.'); return; } gravar(li.value); }, 'ok')); if (a.olx_gratis_link) al.append(button('O anúncio saiu do ar', () => { if (confirm('Tirar o link da Central?')) gravar(''); }, 'sec'));
+    d.append(campo('Link do anúncio na OLX', li), al);
   }
 
   function montar(x, d) {
@@ -108,11 +139,11 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
     d.append(h, e('p', 'A primeira marcada vira a capa.', 'muted'), gr, mais); if (!sel.length) mais.click();
 
     const antes = escolhidos(x), onde = e('div', '', 'actions'), cx = PORTAIS.map(([p, n]) => { const l = e('label', '', 'chk'), k = e('input'); k.type = 'checkbox'; k.checked = antes.length ? antes.includes(p) : LIGADO[p]; l.append(k, e('span', n + (LIGADO[p] ? '' : ' (desligado)'))); onde.append(l); return [p, k]; });
-    d.append(e('h3', '3. Onde anunciar'), onde);
+    d.append(e('h3', '3. Para onde enviar'), onde);
     const est = e('p', '', 'muted'); est.setAttribute('role', 'status');
     const salvar = async anunciar => {
       const ps = anunciar ? cx.filter(q => q[1].checked).map(q => q[0]) : antes;
-      if (anunciar && !ps.length) { alert('Marque pelo menos um portal em "Onde anunciar".'); return; }
+      if (anunciar && !ps.length) { alert('Marque pelo menos um portal em "Para onde enviar".'); return; }
       bs.forEach(b => { b.disabled = true; });
       try {
         const fotos = [];
@@ -124,21 +155,21 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
         const r = await db.rpc('ci360_portais_salvar', { p_empresa: T, p_imovel: x.id, p_dados: { titulo: ti.value, descricao: de.value, area: ar.value, quartos: qu.value, banheiros: ba.value, vagas: va.value, enquadramento: en.value, registro_incorporacao: ri.value, autorizacao: au.value, fotos, ligado: false } });
         if (r.error) throw r.error;
         const f = r.data?.faltam || [];
-        if (f.length) { if (anunciar || antes.length) alert('Os dados foram salvos, mas o imóvel não está anunciando. Ainda falta: ' + f.join('; ') + '.'); }
+        if (f.length) { if (anunciar || antes.length) alert('Os dados foram salvos, mas o imóvel não foi enviado aos portais. Ainda falta: ' + f.join('; ') + '.'); }
         else { if (ps.length) { const q = await db.rpc('ci360_portais_escolher', { p_empresa: T, p_imovel: x.id, p_portais: ps }); if (q.error) throw q.error; } VER.aberto = null; }
         recarregar();
       } catch (er) { est.textContent = ''; alert('Não salvou: ' + er.message); bs.forEach(b => { b.disabled = false; }); }
     };
-    const bs = [button('Salvar e anunciar', () => salvar(true), 'ok'), button('Só salvar', () => salvar(false), 'sec')], b = e('div', '', 'actions'); b.append(...bs); d.append(b, est);
+    const bs = [button('Salvar e enviar aos portais', () => salvar(true), 'ok'), button('Só salvar', () => salvar(false), 'sec')], b = e('div', '', 'actions'); b.append(...bs); d.append(b, est);
   }
 
   const p = panel('Escolha os imóveis para anunciar');
-  p.append(e('p', 'Clique em Anunciar no imóvel desejado. Se faltar algum dado, clique em Completar dados. O portal contratado recebe na próxima leitura do link.'));
+  p.append(e('p', 'Com plano no portal: clique em Enviar aos portais e o anúncio vai sozinho. Sem plano: use Anúncio grátis na OLX, com tudo pronto para copiar. Se faltar algum dado, clique em Completar dados.'));
   if (!C.ativo && !C.cnm_ativo) { const n = e('div', '', 'notice'); n.append(e('span', 'Nenhum portal está ligado. '), button('Ligar um portal', () => open('portais', 'Ligação'))); p.append(n); }
   const fi = e('div', '', 'actions'), bu = entrada(VER.busca), host = e('div'); bu.type = 'search'; bu.placeholder = 'Buscar imóvel, bairro ou construtora'; bu.setAttribute('aria-label', 'Buscar'); bu.style.cssText = 'width:100%;margin-top:12px'; p.append(fi, bu, host);
   const des = () => {
     const q = (VER.busca = bu.value).toLowerCase().trim(), da = I.filter(x => !q || [x.titulo, x.bairro, x.construtora].join(' ').toLowerCase().includes(q)), v = da.filter(x => VER.filtro === 'todos' || situacao(x)[0] === VER.filtro);
-    fi.replaceChildren(...[['todos', 'Todos'], ['pronto', 'Prontos'], ['anunciando', 'Anunciando'], ['falta', 'Falta completar'], ['nao', 'Não pode anunciar']].map(([k, n]) => { const b = button(n + ' (' + da.filter(x => k === 'todos' || situacao(x)[0] === k).length + ')', () => { VER.filtro = k; des(); }, VER.filtro === k ? '' : 'sec'); b.setAttribute('aria-pressed', VER.filtro === k); return b; }));
+    fi.replaceChildren(...[['todos', 'Todos'], ['pronto', 'Prontos'], ['anunciando', 'Escolhidos'], ['falta', 'Falta completar'], ['nao', 'Não pode anunciar']].map(([k, n]) => { const b = button(n + ' (' + da.filter(x => k === 'todos' || situacao(x)[0] === k).length + ')', () => { VER.filtro = k; des(); }, VER.filtro === k ? '' : 'sec'); b.setAttribute('aria-pressed', VER.filtro === k); return b; }));
     host.replaceChildren(...v.map(linha)); if (!v.length) host.append(e('p', 'Nenhum imóvel aqui.', 'muted'));
   };
   bu.oninput = des; des();
