@@ -5,10 +5,55 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap">
 <style>*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#fff;color:#1c2b30;font:400 17px/1.5 Poppins,system-ui,sans-serif}header{background:#0B3B2E;color:#fff}header>.m{padding:16px 20px}header>.m:last-child{padding-bottom:30px}header a{display:inline-flex;align-items:center;gap:14px;font-size:19px}header a img{border-radius:50%}.h{display:block;width:100%;height:auto;max-height:460px;object-fit:cover}.um .h{display:none}header>.m,main,footer{max-width:1060px;margin:auto}header a{color:#E2C07A;font-weight:600;text-decoration:none}h1{font-size:clamp(30px,6vw,50px);line-height:1.1;letter-spacing:-.02em;margin:12px 0 10px}header p{margin:0;max-width:48ch}main{padding:28px 20px}
 #l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:22px}.um #l{grid-template-columns:minmax(0,460px);justify-content:center}article{border:1px solid #d9e2e4;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}.f{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;object-position:50% 78%}.c{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}h2{font-size:20px;line-height:1.25;margin:0;overflow-wrap:anywhere}.c p{margin:0 0 6px;color:#4a5b61;font-size:15px}.c b{font-size:25px;color:#0B3B2E;margin-bottom:6px}.c small{font-size:13px;color:#4a5b61;font-weight:400}
-button{margin-top:auto;border:0;border-radius:12px;background:#0B3B2E;color:#fff;font:600 17px Poppins,system-ui,sans-serif;padding:14px;cursor:pointer;width:100%}button:hover{background:#072A21}:focus-visible{outline:3px solid #E2C07A;outline-offset:3px}footer{padding:4px 20px 44px;color:#4a5b61;font-size:14px}#v{text-align:center;margin-top:22px}#v a{color:#0B3B2E;font-weight:600}header>.m{padding:12px 20px}header>.m:last-child{padding-bottom:18px}header a img{width:44px;height:44px}h1{font-size:28px;margin:0 0 4px}main{padding:18px 16px}article:first-child{border:3px solid #E2C07A}article:first-child .c::before{content:"Do último vídeo";align-self:flex-start;background:#E2C07A;color:#0B3B2E;font-weight:700;font-size:14px;padding:4px 12px;border-radius:99px}.f{aspect-ratio:4/3}button{font-size:19px;padding:16px}
+button{margin-top:auto;border:0;border-radius:12px;background:#0B3B2E;color:#fff;font:600 17px Poppins,system-ui,sans-serif;padding:14px;cursor:pointer;width:100%}button:hover{background:#072A21}:focus-visible{outline:3px solid #E2C07A;outline-offset:3px}footer{padding:4px 20px 44px;color:#4a5b61;font-size:14px}#v{text-align:center;margin-top:22px}#v a{color:#0B3B2E;font-weight:600}header>.m{padding:12px 20px}header>.m:last-child{padding-bottom:18px}header a img{width:44px;height:44px}h1{font-size:28px;margin:0 0 4px}main{padding:18px 16px}.f{aspect-ratio:4/3}button{font-size:19px;padding:16px}
 /* Vitrine revisada: preservar dados, preços e botões do app existente. */
 body{background:#f7f7f2;color:#172b24}header{background:#0b3b2e}main{padding:22px 16px 28px}#l{display:flex;overflow-x:auto;gap:18px;scroll-snap-type:x mandatory;scroll-padding:4px;padding:5px 3px 16px;overscroll-behavior-inline:contain}#l article{flex:0 0 min(86vw,340px);scroll-snap-align:start;border:1px solid #dce7df;background:#fff;border-radius:18px;box-shadow:0 6px 24px rgba(11,59,46,.08)}#l article:first-child{border:1px solid #dce7df}article:first-child .c::before{content:none}.f{aspect-ratio:4/3;object-fit:contain;object-position:center;background:#f6f7f3}.c{padding:18px;gap:10px}.c b{display:block;font-size:27px;line-height:1.15;color:#0b3b2e}.c small{display:block;margin-top:5px;line-height:1.4}h2{font-size:19px}.controles{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:12px}.controles button{width:auto;min-width:48px;margin:0;padding:10px 14px;border:1px solid #cfded3;border-radius:10px;background:#fff;color:#0b3b2e;font-size:16px}.controles button:hover{background:#e9f2eb}.controles span{margin-right:auto;font-size:14px;color:#475e51}.um #l{display:grid;overflow:visible}.um #l article{width:100%}.um .controles{display:none}footer{line-height:1.55}@media(max-width:480px){h1{font-size:26px}#l article{flex-basis:86vw}.c b{font-size:25px}}
+#busca{background:#fff;color:#0b3b2e;padding:12px 16px;font:inherit;font-size:16px;max-width:420px;width:50%;border-radius:12px;border:1px solid #b3c8bb}.controles button{font-size:24px;line-height:1}.controles button:disabled{opacity:.4;cursor:default}.controles span{margin-left:6px}#l article{padding-top:10px}.c b{font-size:30px;font-variant-numeric:tabular-nums}.c small{font-size:13px}.c button{font-size:17px}.c button:focus-visible{outline-offset:-5px}@media(max-width:600px){.controles{flex-wrap:wrap;gap:6px}#busca{width:100%;max-width:none}.controles span{margin-left:0}.c{padding:14px}.c b{font-size:27px}header>.m:first-child{padding-bottom:4px}main{padding-top:12px}.controles{margin-bottom:4px}#l article{flex-basis:min(86vw,340px)}}
 </style></head>
-<body><header><div class="m"><a href="/"><img src="logo.jpg" alt="" width="64" height="64">Achados Casa Nova</a></div><div class="m"><h1 id="t">Produtos dos vídeos</h1><p id="s">Toque em Comprar e termine a compra no site da loja.</p></div></header><main><div class="controles" id="vitrine-controles" hidden><span>Veja os produtos</span><button type="button" id="vitrine-anterior" aria-label="Ver produtos anteriores">‹</button><button type="button" id="vitrine-proximo" aria-label="Ver próximos produtos">›</button></div><div id="l" data-tiktok tabindex="0" aria-label="Produtos dos vídeos"><p>Carregando os achados...</p></div><p id="v" hidden><a href="/">Ver todos os achados</a></p></main>
-<footer>Publicidade. Os links são de afiliado: podemos receber comissão se você comprar, sem custo a mais para você. Preço, entrega e garantia são da loja. Algumas imagens são ilustrativas, feitas com IA; confira a foto do produto na loja. Este site não pertence a nenhuma loja.</footer>
-<script type="module" src="app.js?v=7"></script><script>(()=>{'use strict';const l=document.getElementById('l');if(!l)return;const foto='https://philco.vtexassets.com/arquivos/ids/264780-800-800?aspect=true&height=800&v=638949406039900000&width=800';const atualizar=()=>{const cards=l.querySelectorAll('article');for(const card of cards){const t=card.querySelector('h2'),img=card.querySelector('img.f');if(!t||!img||img.dataset.vitrineChecked)continue;img.dataset.vitrineChecked='1';if(/\bPhilco\s+PAF65A\b/i.test(t.textContent)){img.alt='Air fryer Philco PAF65A, imagem de referência da fabricante';img.onerror=()=>{img.onerror=null;img.hidden=true};img.src=foto}else{img.alt='Imagem ilustrativa para '+t.textContent}}const c=document.getElementById('vitrine-controles');if(c)c.hidden=cards.length<2};new MutationObserver(atualizar).observe(l,{childList:true});for(const id of ['vitrine-anterior','vitrine-proximo']){const b=document.getElementById(id);if(b)b.addEventListener('click',()=>{const card=l.querySelector('article');const distancia=card?card.getBoundingClientRect().width+18:l.clientWidth;l.scrollBy({left:id==='vitrine-anterior'?-distancia:distancia,behavior:'smooth'})})}atualizar()})();</script></body></html>
+<body><header><div class="m"><a href="/"><img src="logo.jpg" alt="" width="64" height="64">Achados Casa Nova</a></div><div class="m"><h1 id="t">Produtos dos vídeos</h1><p id="s">Escolha o produto e confirme o preço e o frete no Magalu.</p></div></header><main><div class="controles" id="vitrine-controles" hidden><input id="busca" type="search" aria-label="Buscar por produto ou modelo" placeholder="Buscar produto ou modelo" autocomplete="off"><span id="resumo" role="status"></span><button type="button" id="vitrine-anterior" aria-label="Ver produtos anteriores">‹</button><button type="button" id="vitrine-proximo" aria-label="Ver próximos produtos">›</button></div><p id="nenhum" hidden>Nenhum produto encontrado. Tente outra marca ou modelo.</p><div id="l" data-tiktok tabindex="0" aria-label="Produtos dos vídeos"><p>Carregando os achados...</p></div><p id="v" hidden><a href="/">Ver todos os achados</a></p></main>
+<footer>Publicidade. Os links são de afiliado: podemos receber comissão se você comprar, sem custo a mais para você. Preço, entrega e garantia são da loja. Fotos dos anúncios da loja parceira. Confira o modelo e a voltagem antes de pagar. Este site não pertence a nenhuma loja.</footer>
+<script type="module" src="app.js?v=8"></script>
+<script>
+(() => {
+  const lista = document.getElementById('l');
+  const painel = document.getElementById('vitrine-controles');
+  const anterior = document.getElementById('vitrine-anterior');
+  const proximo = document.getElementById('vitrine-proximo');
+  const busca = document.getElementById('busca');
+  const resumo = document.getElementById('resumo');
+  const nenhum = document.getElementById('nenhum');
+  const limpar = valor => valor.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const visiveis = () => Array.from(lista.querySelectorAll('article:not([hidden])'));
+  function limites() {
+    anterior.disabled = lista.scrollLeft < 2;
+    proximo.disabled = lista.scrollLeft + lista.clientWidth >= lista.scrollWidth - 2;
+  }
+  function filtrar() {
+    const cards = lista.querySelectorAll('article');
+    painel.hidden = cards.length < 2;
+    const termos = limpar(busca.value).split(' ');
+    for (const card of cards) {
+      const nome = limpar(card.querySelector('h2').textContent);
+      card.hidden = !termos.every(t => nome.includes(t));
+    }
+    const n = visiveis().length;
+    resumo.textContent = n === 1 ? '1 produto' : n + ' produtos';
+    nenhum.hidden = !cards.length || n > 0;
+    lista.scrollLeft = 0;
+    limites();
+  }
+  function mover(sentido) {
+    const cards = visiveis();
+    if (cards.length < 2) return;
+    const passo = cards[1].offsetLeft - cards[0].offsetLeft;
+    lista.scrollBy({left: sentido * passo, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+  }
+  anterior.onclick = () => mover(-1);
+  proximo.onclick = () => mover(1);
+  busca.addEventListener('input', filtrar);
+  lista.addEventListener('scroll', limites, {passive:true});
+  window.addEventListener('resize', limites);
+  new MutationObserver(filtrar).observe(lista,{childList:true});
+  filtrar();
+})();
+</script></body></html>
