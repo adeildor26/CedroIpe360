@@ -9,6 +9,9 @@ button{margin-top:auto;border:0;border-radius:12px;background:#0B3B2E;color:#fff
 /* Vitrine revisada: preservar dados, preços e botões do app existente. */
 body{background:#f7f7f2;color:#172b24}header{background:#0b3b2e}main{padding:22px 16px 28px}#l{display:flex;overflow-x:auto;gap:18px;scroll-snap-type:x mandatory;scroll-padding:4px;padding:5px 3px 16px;overscroll-behavior-inline:contain}#l article{flex:0 0 min(86vw,340px);scroll-snap-align:start;border:1px solid #dce7df;background:#fff;border-radius:18px;box-shadow:0 6px 24px rgba(11,59,46,.08)}#l article:first-child{border:1px solid #dce7df}article:first-child .c::before{content:none}.f{aspect-ratio:4/3;object-fit:contain;object-position:center;background:#f6f7f3}.c{padding:18px;gap:10px}.c b{display:block;font-size:27px;line-height:1.15;color:#0b3b2e}.c small{display:block;margin-top:5px;line-height:1.4}h2{font-size:19px}.controles{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:12px}.controles button{width:auto;min-width:48px;margin:0;padding:10px 14px;border:1px solid #cfded3;border-radius:10px;background:#fff;color:#0b3b2e;font-size:16px}.controles button:hover{background:#e9f2eb}.controles span{margin-right:auto;font-size:14px;color:#475e51}.um #l{display:grid;overflow:visible}.um #l article{width:100%}.um .controles{display:none}footer{line-height:1.55}@media(max-width:480px){h1{font-size:26px}#l article{flex-basis:86vw}.c b{font-size:25px}}
 #busca{background:#fff;color:#0b3b2e;padding:12px 16px;font:inherit;font-size:16px;max-width:420px;width:50%;border-radius:12px;border:1px solid #b3c8bb}.controles button{font-size:24px;line-height:1}.controles button:disabled{opacity:.4;cursor:default}.controles span{margin-left:6px}#l article{padding-top:10px}.c b{font-size:30px;font-variant-numeric:tabular-nums}.c small{font-size:13px}.c button{font-size:17px}.c button:focus-visible{outline-offset:-5px}@media(max-width:600px){.controles{flex-wrap:wrap;gap:6px}#busca{width:100%;max-width:none}.controles span{margin-left:0}.c{padding:14px}.c b{font-size:27px}header>.m:first-child{padding-bottom:4px}main{padding-top:12px}.controles{margin-bottom:4px}#l article{flex-basis:min(86vw,340px)}}
+#l article .c b{margin-top:auto}#l article .c button{margin-top:0}
+@media(min-width:680px){#l article{flex-basis:calc((100% - 18px)/2)}}
+@media(min-width:990px){#l article{flex-basis:calc((100% - 36px)/3)}}
 </style></head>
 <body><header><div class="m"><a href="/"><img src="logo.jpg" alt="" width="64" height="64">Achados Casa Nova</a></div><div class="m"><h1 id="t">Produtos dos vídeos</h1><p id="s">Escolha o produto e confirme o preço e o frete no Magalu.</p></div></header><main><div class="controles" id="vitrine-controles" hidden><input id="busca" type="search" aria-label="Buscar por produto ou modelo" placeholder="Buscar produto ou modelo" autocomplete="off"><span id="resumo" role="status"></span><button type="button" id="vitrine-anterior" aria-label="Ver produtos anteriores">‹</button><button type="button" id="vitrine-proximo" aria-label="Ver próximos produtos">›</button></div><p id="nenhum" hidden>Nenhum produto encontrado. Tente outra marca ou modelo.</p><div id="l" data-tiktok tabindex="0" aria-label="Produtos dos vídeos"><p>Carregando os achados...</p></div><p id="v" hidden><a href="/">Ver todos os achados</a></p></main>
 <footer>Publicidade. Os links são de afiliado: podemos receber comissão se você comprar, sem custo a mais para você. Preço, entrega e garantia são da loja. Fotos dos anúncios da loja parceira. Confira o modelo e a voltagem antes de pagar. Este site não pertence a nenhuma loja.</footer>
@@ -31,10 +34,14 @@ body{background:#f7f7f2;color:#172b24}header{background:#0b3b2e}main{padding:22p
   function filtrar() {
     const cards = lista.querySelectorAll('article');
     painel.hidden = cards.length < 2;
-    const termos = limpar(busca.value).split(' ');
+    const termos = limpar(busca.value).replace(/(\d+)\s+(pas|cm|l|w|v)\b/g,'$1$2').split(' ');
     for (const card of cards) {
-      const nome = limpar(card.querySelector('h2').textContent);
-      card.hidden = !termos.every(t => nome.includes(t));
+      const titulo = card.querySelector('h2').textContent;
+      const descricao = card.querySelector('.c p')?.textContent || '';
+      const texto = limpar(titulo + ' ' + descricao);
+      const compacto = texto.replace(/ /g,'');
+      const aliases = texto.includes('air fryer') ? 'fritadeira' : '';
+      card.hidden = !termos.every(t => compacto.includes(t) || aliases.includes(t));
     }
     const n = visiveis().length;
     resumo.textContent = n === 1 ? '1 produto' : n + ' produtos';
