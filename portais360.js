@@ -2,7 +2,9 @@
 const BASE = 'https://wrumtnnumqnchbrjagil.supabase.co';
 const PUB = BASE + '/storage/v1/object/public/ci360-portais/';
 const TIPOS = [['', 'Escolha'], ['HIS-1', 'HIS-1'], ['HIS-2', 'HIS-2'], ['HMP', 'HMP'], ['R2V', 'R2V'], ['Livre', 'Livre, sem enquadramento']];
-const PORTAIS = [['olx', 'ZAP, VivaReal e OLX'], ['chavesnamao', 'Chaves na Mão']];
+const PORTAIS = [['olx', 'ZAP, VivaReal e OLX'], ['chavesnamao', 'Chaves na Mão'], ['gratis', 'Sites grátis']];
+const GRATIS = [['anuncy', 'Anuncy', 'https://anuncy.com', ['Crie a conta grátis no Anuncy com os dados do corretor responsável.', 'Abra Cliente, depois Importação, e cole o link abaixo.', 'O site confere cada anúncio antes de publicar e lê o link de novo sozinho.']], ['buskaza', 'Buskaza', 'https://www.buskaza.com.br/cadastrar/anunciantes', ['Crie a conta grátis de corretor na Buskaza. O CRECI é obrigatório.', 'Abra a integração de anúncios, informe o nome do sistema (CedroIpe 360) e cole o link abaixo.', 'Se o site não aceitar o sistema na lista, peça a liberação ao suporte deles.']]];
+const SITES = { anuncy: 'Anuncy', buskaza: 'Buskaza', olx: 'Grupo OLX', chavesnamao: 'Chaves na Mão' };
 const VER = { empresa: '', filtro: 'todos', busca: '', aberto: null }; // o que a pessoa estava vendo, para não perder ao salvar
 const reais = v => Number(v) > 0 ? Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }) : 'sem preço';
 
@@ -26,7 +28,21 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
   const entrada = (v, tipo) => { const x = e('input'); x.type = tipo || 'text'; x.value = v ?? ''; if (tipo === 'number') { x.min = 0; x.step = 1; } return x; };
   const prontos = I.filter(x => !x.faltam.length), noAr = prontos.filter(x => x.anuncio?.ligado);
   const saindo = cod => noAr.filter(x => (x.anuncio.portais || []).includes(cod)).length;
-  metric('Imóveis', I.length); metric('Com dados completos', prontos.length); metric('Enviados ao portal', noAr.filter(x => (x.anuncio.portais || []).some(q => (q === 'olx' ? C.ativo : C.cnm_ativo) && (C.contratados || []).includes(q))).length); metric('Grátis na OLX', I.filter(x => x.anuncio?.olx_gratis_link).length); metric('Portais ligados', (C.ativo ? 1 : 0) + (C.cnm_ativo ? 1 : 0) + ' de 2');
+  metric('Imóveis', I.length); metric('Com dados completos', prontos.length); metric('Enviados ao portal', noAr.filter(x => (x.anuncio.portais || []).some(q => q === 'gratis' ? Object.keys(D.gratis || {}).length : (q === 'olx' ? C.ativo : C.cnm_ativo) && (C.contratados || []).includes(q))).length); metric('Grátis na OLX', I.filter(x => x.anuncio?.olx_gratis_link).length); metric('Portais ligados', (C.ativo ? 1 : 0) + (C.cnm_ativo ? 1 : 0) + ' de 2');
+
+  if (tab === 'Resultado') {
+    const p = panel('Qual anúncio está trazendo gente'), R = D.resultado || [];
+    p.append(e('p', 'Visitas: pessoas que abriram o imóvel no nosso site pelo link do anúncio. Contatos: pessoas que chamaram no WhatsApp ou deixaram os dados, já salvas no CRM.'));
+    if (!R.length) p.append(e('p', 'Nenhum anúncio trouxe visita ou contato ainda.', 'notice'));
+    else {
+      const w = e('div'), t = e('table'), h = e('tr'); w.style.overflowX = 'auto'; t.style.width = '100%';
+      ['Imóvel', 'Site', 'Código', 'Visitas', 'Contatos'].forEach(v => h.append(e('th', v))); t.append(h);
+      R.forEach(r => { const l = e('tr'), pre = { anuncy: 'AN', buskaza: 'BZ' }[r.site]; [r.titulo, SITES[r.site] || r.site, pre ? pre + r.num : '-', pre ? r.cliques : 'não informado', r.contatos].forEach(v => l.append(e('td', String(v)))); t.append(l); });
+      w.append(t); p.append(w);
+    }
+    p.append(e('p', 'O número de buscas e de vezes que o anúncio apareceu fica no painel de cada site. Ligação por voz e e-mail não entram sozinhos no CRM: cadastre à mão.', 'muted'));
+    return;
+  }
 
   if (tab === 'Ligação') {
     const p = panel('Dados da empresa nos anúncios');
@@ -50,13 +66,20 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
       q.append(e('p', leu ? 'Última abertura do link de anúncios: ' + quando(leu) + ' (' + vezes + ' no total).' : 'O link de anúncios ainda não foi aberto.', 'muted'), e('p', k ? k.total + ' contato(s) recebido(s). Último: ' + quando(k.ultimo) + '.' : 'Nenhum contato recebido ainda.', 'muted'));
     };
     const raiz = BASE + '/functions/v1/ci360-portais/' + C.chave;
+    for (const [cod, nome, url, passos] of GRATIS) {
+      const q = panel(nome + ' (grátis)'), g = (D.gratis || {})[cod], a = e('a', 'Abrir ' + nome); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.style.fontWeight = '600';
+      q.append(e('p', saindo('gratis') + ' anúncio(s) prontos neste link.', 'notice')); if (!C.chave) { q.append(e('p', 'Salve os dados da empresa para gerar o link.', 'muted')); continue; }
+      const ol = e('ol'); passos.forEach(t => ol.append(e('li', t))); q.append(a, ol); link(q, 'Link dos anúncios', raiz + '/gratis/' + cod + '.xml');
+      q.append(e('p', g ? 'Última leitura do link: ' + quando(g.ultima) + ' (' + g.vezes + ' no total).' : 'O site ainda não leu o link.', 'muted'));
+    }
     portal('olx', 'ZAP, VivaReal e OLX (Canal Pro)', 'ativo', C.ativo, C.ultima_leitura, C.leituras, raiz + '.xml', ['Contrate o plano com o Grupo OLX. Os portais em que o anúncio aparece dependem do plano.', 'No Canal Pro, abra a integração de anúncios e cole o link dos anúncios.', 'Na aba de contatos (Leads), escolha receber no CRM e cole o link dos contatos.', 'Confira no Canal Pro o relatório da integração. A primeira leitura pode demorar algumas horas.']);
     portal('chavesnamao', 'Chaves na Mão', 'cnm_ativo', C.cnm_ativo, C.cnm_ultima_leitura, C.cnm_leituras, raiz + '/chavesnamao.xml', ['Contrate o plano com o Chaves na Mão.', 'Envie os dois links para atendimento@chavesnamao.com.br, com o CNPJ, o nome da empresa e o e-mail cadastrado.', 'Peça um contato de teste e confira se ele chegou em Clientes.']);
     return;
   }
 
-  const CONTRATO = C.contratados || [];
-  const LIGADO = { olx: !!C.ativo, chavesnamao: !!C.cnm_ativo };
+  const CONTRATO = [...(C.contratados || [])];
+  const LIGADO = { olx: !!C.ativo, chavesnamao: !!C.cnm_ativo, gratis: !!C.chave };
+  if (Object.keys(D.gratis || {}).length) CONTRATO.push('gratis');
   // O que se resolve no cadastro do imóvel, e não nesta tela
   const NO_CADASTRO = /^(Imóvel não está publicado|Tipo de imóvel|Preço|CEP|Bairro, cidade)/, BLOQUEIO = /^Breve ou futuro/;
   const escolhidos = x => x.anuncio?.ligado && !x.faltam.length ? x.anuncio.portais || [] : [];
@@ -65,7 +88,7 @@ export async function portais({ db, T, tab, e, button, panel, metric, open, ativ
     if (x.faltam.length) return ['falta', 'Faltam ' + x.faltam.length + (x.faltam.length > 1 ? ' dados' : ' dado'), '#fff1cf', '#7a5200'];
     const es = escolhidos(x); if (!es.length) return ['pronto', 'Pronto para anunciar', '#dfeafb', '#174a8b'];
     if (!es.some(p => LIGADO[p])) return ['anunciando', 'Escolhido, mas o portal está desligado', '#fff1cf', '#7a5200'];
-    return es.some(p => LIGADO[p] && CONTRATO.includes(p)) ? ['anunciando', 'Enviado ao portal', '#d9f2e3', '#14603a'] : ['anunciando', 'Pronto no link, falta contratar o portal', '#fff1cf', '#7a5200'];
+    return es.some(p => LIGADO[p] && CONTRATO.includes(p)) ? ['anunciando', 'Enviado ao portal', '#d9f2e3', '#14603a'] : ['anunciando', 'Pronto no link, falta ligar no site', '#fff1cf', '#7a5200'];
   };
   const escolher = async (x, ps) => { const { error: er } = await db.rpc('ci360_portais_escolher', { p_empresa: T, p_imovel: x.id, p_portais: ps }); if (er) alert('Não mudou: ' + er.message); recarregar(); };
 

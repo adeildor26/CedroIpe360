@@ -49,7 +49,7 @@ const groups=[
  ]],
  ['Operações Imobiliárias',[
   ['imoveis','Imóveis e Empreendimentos','Resumo|Catálogo|Importar|Fotos|Plantas|Vídeos'],
-  ['portais','Portais de Imóveis','Anúncios|Ligação'],
+  ['portais','Portais de Imóveis','Anúncios|Resultado|Ligação'],
   ['parceiros','Construtoras e Parceiros','Construtoras|Importações'],
   ['mercado','Inteligência de Mercado e Regiões','Resumo|Bairros|Regiões|Mobilidade|Preços'],
   ['posvenda','Pós-venda','Resumo|Clientes|Pendências|Relacionamento'],
@@ -2689,7 +2689,7 @@ function render(){
 
  if(area==='executivo'&&REL002_TABS.includes(tab)){rel002Gerencial().catch(err=>{if(area==='executivo')aviso('Relatórios indisponíveis: '+err.message)});return;}
  if(area==='hunter'){const k=[area,tab,T].join('|');$('descricao').textContent='Oportunidades do dia';import('./hunter360.js?v=10').then(m=>m.hunter({db,T,tab,e,button,open,panel,metric,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Íris Hunter. Atualize a página.'));return}
- if(area==='portais'){const k=[area,tab,T].join('|');$('descricao').textContent='Anúncios e contatos do ZAP, VivaReal, OLX e Chaves na Mão';import('./portais360.js?v=5').then(m=>m.portais({db,T,tab,e,button,panel,metric,open,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir os Portais. Atualize a página.'));return}
+ if(area==='portais'){const k=[area,tab,T].join('|');$('descricao').textContent='Anúncios e contatos do ZAP, VivaReal, OLX e Chaves na Mão';import('./portais360.js?v=6').then(m=>m.portais({db,T,tab,e,button,panel,metric,open,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir os Portais. Atualize a página.'));return}
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
  if(area==='executivo'){
   metric('Leads',counts.leads);
@@ -3228,7 +3228,7 @@ function revMenu(){
  add(nav,'hunter','Google Maps','🗺️ Íris Hunter: buscar no Google Maps','parceiros mapa');
  add(nav,'hunter','Captados','📇 Íris Hunter: contatos captados','leads parceiros origem');
  add(nav,'hunter','Trabalho do agente','🤖 Íris Hunter: ver o agente trabalhando','agente busca robô');
- add(nav,'portais','Anúncios','📢 Portais: ZAP, VivaReal, OLX, Chaves na Mão','integração integracao anuncio anunciar portal viva real');
+ add(nav,'portais','Anúncios','📢 Portais: sites grátis, ZAP, VivaReal, OLX, Chaves na Mão','integração integracao anuncio anunciar portal viva real');
  const quick=[
   ['leads','Funil','Kanban comercial'],
   ['leads','Carteira de leads','Central de Leads'],
