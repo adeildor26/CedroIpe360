@@ -28,9 +28,10 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
       try {
         const { data, error: er } = await db.functions.invoke('ci360-hunter-google', { body: { empresa: T, tipo: sel.value, bairro: inp.value } });
         if (!ativa()) return;
-        let t = data?.erro; if (er) { t = 'Não foi possível buscar.'; try { t = (await er.context.json()).erro || t; } catch {} }
+        let t = data?.erro, falta = data?.sem_chave; if (er) { t = 'Não foi possível buscar.'; try { const j = await er.context.json(); t = j.erro || t; falta = j.sem_chave; } catch {} }
+        if (falta) pedirChave();
         if (t) { msg.textContent = t; return; }
-        msg.textContent = data.itens.length + ' encontrados. Restam ' + data.restam + ' buscas hoje. A lista não fica salva: chame antes de sair desta tela.';
+        msg.textContent = data.itens.length + ' encontrados. É 1 busca grátis por dia. A lista não fica salva: chame antes de sair desta tela.';
         const texto = 'Oi, tudo bem? Trabalhamos com apartamentos novos em São Paulo. Vocês fazem parceria de venda? Se tiverem cliente procurando, posso passar as opções e combinamos a comissão. Se não tiver interesse, é só me avisar.';
         tabela(res, ['Contato', 'Nome', 'Telefone', 'Endereço', 'Mapa'], data.itens.map(x => {
           const d = e('div'), n = String(x.telefone || '').replace(/\D/g, ''), cel = /^\d{2}9\d{8}$/.test(n); d.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
@@ -42,6 +43,12 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
         res.append(e('p', 'Resultados: Google Maps', 'muted'));
       } catch { msg.textContent = 'A busca falhou. Tente de novo.'; } finally { buscar.disabled = false; }
     });
+    function pedirChave() {
+      const f = e('form'), k = e('input'), st = e('p', '', 'muted'); k.type = 'password'; k.autocomplete = 'off'; k.required = true; k.placeholder = 'Cole aqui a chave do Google'; k.setAttribute('aria-label', 'Chave do Google');
+      const g = e('button', 'Guardar no cofre', 'btn-ok'); g.type = 'submit';
+      f.onsubmit = async ev => { ev.preventDefault(); g.disabled = true; const { error: e3 } = await db.rpc('ci360_hunter_google_guardar', { p_chave: k.value }); k.value = ''; g.disabled = false; if (e3) st.textContent = 'Não guardou: ' + e3.message; else { f.remove(); msg.textContent = 'Chave guardada no cofre. Clique em Buscar agora.'; } };
+      f.append(k, g, st); res.replaceChildren(f);
+    }
     p.append(sel, inp, buscar, msg, res); return;
   }
   if (tab === 'Trabalho do agente') {
