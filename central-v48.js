@@ -35,7 +35,7 @@ const groups=[
  ]],
  ['Comercial e Atendimento',[
   ['leads','Captação de Leads','Funil|Disparos WhatsApp|Resumo|Temperatura|Qualificação|Recuperação'],
-  ['hunter','Íris Hunter','Hoje|Fontes|Histórico'],
+  ['hunter','Íris Hunter','Hoje|Trabalho do agente|Fontes|Histórico'],
   ['ia','Atendimento com IA','Resumo|WhatsApp|Íris e Ravi|Conversas|SLA'],
   ['comercial','Gestão Comercial e Funil','Funil|Disparos WhatsApp|Resumo|Oportunidades|Conversões'],
   ['agenda','Agenda e Visitas','Resumo|Visitas|Compromissos|Publicações'],
@@ -2688,7 +2688,7 @@ function render(){
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
  if(area==='executivo'&&REL002_TABS.includes(tab)){rel002Gerencial().catch(err=>{if(area==='executivo')aviso('Relatórios indisponíveis: '+err.message)});return;}
- if(area==='hunter'){const k=[area,tab,T].join('|');$('descricao').textContent='Oportunidades do dia';import('./hunter360.js?v=2').then(m=>m.hunter({db,T,tab,e,button,open,panel,metric,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Íris Hunter. Atualize a página.'));return}
+ if(area==='hunter'){const k=[area,tab,T].join('|');$('descricao').textContent='Oportunidades do dia';import('./hunter360.js?v=3').then(m=>m.hunter({db,T,tab,e,button,open,panel,metric,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Íris Hunter. Atualize a página.'));return}
  if(area==='portais'){const k=[area,tab,T].join('|');$('descricao').textContent='Anúncios e contatos do ZAP, VivaReal, OLX e Chaves na Mão';import('./portais360.js?v=5').then(m=>m.portais({db,T,tab,e,button,panel,metric,open,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir os Portais. Atualize a página.'));return}
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
  if(area==='executivo'){
@@ -3224,6 +3224,8 @@ function revMenu(){
   'Visão geral':'relatorios rel001 rel002 gerencial demo 20 clientes vendas ranking mapa indicadores'
  };
  const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context+' '+(aliases[t]||'')))revLink(host,id,t,label);};
+ add(nav,'hunter','Hoje','🎯 Íris Hunter: oportunidades do dia','agente prospecção prospeccao parceiros leads robô');
+ add(nav,'hunter','Trabalho do agente','🤖 Íris Hunter: ver o agente trabalhando','agente busca robô');
  add(nav,'portais','Anúncios','📢 Portais: ZAP, VivaReal, OLX, Chaves na Mão','integração integracao anuncio anunciar portal viva real');
  const quick=[
   ['leads','Funil','Kanban comercial'],
