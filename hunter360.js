@@ -16,6 +16,15 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
     linhas.forEach(l => { const tr = e('tr'); l.forEach(c => { const td = e('td'); td.append(c instanceof Node ? c : String(c ?? '—')); tr.append(td); }); b.append(tr); });
     t.append(h, b); sc.append(t); p.append(sc);
   }
+  if (tab === 'Trabalho do agente') {
+    const R = await db.rpc('ci360_prosp_painel', { p_empresa: T }); if (!ativa()) return;
+    const X = R.data?.execucoes || [], dt = d => d ? new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—', u = X[0];
+    metric('Agente', !u ? 'Aguardando a primeira busca' : u.status === 'iniciada' ? 'Buscando agora' : 'Em dia'); metric('Última busca', dt(u?.inicio)); metric('Achados hoje', D.itens.filter(x => x.dia === hojeSP()).length); metric('Custo', 'R$ 0,00');
+    const p = panel('Buscas do agente'); if (R.error) p.append(e('p', 'Não foi possível carregar: ' + R.error.message, 'notice'));
+    p.append(e('p', 'Procura parceiros no mapa todo dia a partir das 6h e confere clientes parados e comentários de hora em hora, das 7h às 20h.', 'muted'));
+    tabela(p, ['Início', 'Situação', 'Empresas analisadas', 'Novas', 'Repetidas', 'Sem telefone válido', 'Erro'], X.map(x => [dt(x.inicio), { iniciada: 'Buscando agora', concluida: 'Concluída', erro: 'Falhou' }[x.status] || x.status, x.encontrados, x.novos, x.duplicados, x.sem_contato, x.erro]));
+    p.append(button('Atualizar', () => open('hunter', tab), 'sec'), e('p', 'Dados do mapa: © colaboradores do OpenStreetMap (ODbL).', 'muted')); return;
+  }
   if (tab === 'Fontes') {
     Object.entries(SIT).forEach(([k, n]) => metric(n, D.fontes.filter(f => f.situacao === k).length));
     tabela(panel('As 22 fontes'), ['Nº', 'Fonte', 'Situação', 'Recebidos', 'Observação'], D.fontes.map(f => [f.n, f.fonte, SIT[f.situacao], f.recebidos, f.obs])); return;
