@@ -16,6 +16,26 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
     linhas.forEach(l => { const tr = e('tr'); l.forEach(c => { const td = e('td'); td.append(c instanceof Node ? c : String(c ?? '—')); tr.append(td); }); b.append(tr); });
     t.append(h, b); sc.append(t); p.append(sc);
   }
+  if (tab === 'Captados') {
+    const R = await db.rpc('ci360_hunter_captados', { p_empresa: T }); if (!ativa()) return;
+    const C = R.data || [], NT = { imobiliaria: 'Imobiliária', corretor: 'Corretor', contabilidade: 'Contabilidade', condominio: 'Adm. de condomínio' }, SA = { visto: 'Novo', chamado: 'Já chamei', interessado: 'Interessado' };
+    ['visto', 'chamado', 'interessado'].forEach(k => metric(SA[k], C.filter(x => x.acao === k).length)); metric('Total captado', C.length);
+    const p = panel('Contatos captados'); if (R.error) { p.append(e('p', 'Não foi possível carregar: ' + R.error.message, 'notice')); return; }
+    p.append(e('p', 'O Google não permite guardar nome e telefone dele. Clique em Ver contato para consultar na hora. Quando a pessoa responder, anote os dados que ela passar: esses ficam salvos.', 'muted'));
+    tabela(p, ['Contato', 'Onde foi captado', 'Tipo', 'Dia', 'Situação', 'Ações'], C.map(x => {
+      const c = e('div'), a = e('div'); a.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+      const lig = t => { const n = String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); if (n.length < 10) return e('span', 'Sem telefone'); const cel = /^\d{2}9\d{8}$/.test(n), l = e('a', (cel ? 'WhatsApp ' : 'Ligar ') + fone(n)); l.target = '_blank'; l.rel = 'noopener'; l.href = cel ? 'https://wa.me/55' + n : 'tel:+55' + n; return l; };
+      if (x.nome || x.telefone) c.append(e('b', x.nome || 'Sem nome'), e('br'), lig(x.telefone)); if (x.nota) c.append(e('p', x.nota, 'muted'));
+      const ver = button('Ver contato', async () => { ver.disabled = true; const { data, error: er } = await db.functions.invoke('ci360-hunter-google', { body: { empresa: T, contato: x.id } }); let t = data?.erro; if (er) { t = 'Não foi possível consultar.'; try { t = (await er.context.json()).erro || t; } catch {} } if (t) { alert(t); ver.disabled = false; return; } const v = e('div'); v.append(e('b', data.nome || '—'), e('br'), lig(data.telefone), e('br'), e('small', (data.endereco || '') + ' · Google Maps')); ver.replaceWith(v); }, 'sec'); c.append(ver);
+      const m = e('a', 'Abrir no Google Maps'); m.target = '_blank'; m.rel = 'noopener'; m.href = 'https://www.google.com/maps/search/?api=1&query=parceiro&query_place_id=' + encodeURIComponent(x.id); m.style.display = 'block'; c.append(m);
+      [['Já chamei', 'chamado', 'sec'], ['Interessado', 'interessado', 'ok'], ['Não chamar', 'nao_chamar', 'perigo']].forEach(([nome, ac, k]) => a.append(button(nome, async () => { if (ac === 'nao_chamar' && !confirm('Tirar este contato da lista?')) return; const { error: e2 } = await db.rpc('ci360_hunter_google_marcar', { p_empresa: T, p_place: x.id, p_acao: ac }); if (e2) alert('Não salvou: ' + e2.message); else open('hunter', tab); }, k)));
+      a.append(button('Anotar dados', () => {
+        const f = e('form'), i = (ph, v, mx) => { const n = e('input'); n.placeholder = ph; n.setAttribute('aria-label', ph); n.value = v || ''; n.maxLength = mx; f.append(n); return n; }, n1 = i('Nome que a pessoa passou', x.nome, 160), n2 = i('Telefone que a pessoa passou', x.telefone, 20), n3 = i('Anotação', x.nota, 1000), g = e('button', 'Salvar', 'btn-ok'); g.type = 'submit'; f.append(g);
+        f.onsubmit = async ev => { ev.preventDefault(); g.disabled = true; const { error: e4 } = await db.rpc('ci360_hunter_google_anotar', { p_empresa: T, p_place: x.id, p_nome: n1.value, p_telefone: n2.value, p_nota: n3.value }); if (e4) { alert('Não salvou: ' + e4.message); g.disabled = false; } else open('hunter', tab); }; a.replaceChildren(f);
+      }, 'sec'));
+      return [c, x.origem + (x.imovel ? ' · perto do ' + x.imovel : ''), NT[x.tipo] || '—', new Date(x.em).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }), SA[x.acao], a];
+    })); return;
+  }
   if (tab === 'Google Maps') {
     metric('Custo', 'R$ 0,00');
     const NT = { imobiliaria: 'Imobiliárias', corretor: 'Corretores', contabilidade: 'Escritórios de contabilidade', condominio: 'Administradoras de condomínio' };
@@ -32,7 +52,7 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
         let t = data?.erro, falta = data?.sem_chave; if (er) { t = 'Não foi possível buscar.'; try { const j = await er.context.json(); t = j.erro || t; falta = j.sem_chave; } catch {} }
         if (falta) pedirChave();
         if (t) { msg.textContent = t; return; }
-        msg.textContent = data.itens.length + ' encontrados até ' + data.raio + ' km do ' + data.imovel + ', do mais perto para o mais longe' + (data.precisao === 'bairro' ? ' (distância aproximada pelo bairro)' : '') + '. A lista não fica salva. Você pode abrir de novo mais ' + data.restam + ' vez(es) hoje.';
+        msg.textContent = data.itens.length + ' encontrados até ' + data.raio + ' km do ' + data.imovel + ', do mais perto para o mais longe' + (data.precisao === 'bairro' ? ' (distância aproximada pelo bairro)' : '') + '. ' + (data.salvos ? 'Contatos salvos em Captados, com a origem. ' : 'Atenção: os contatos não foram salvos. ') + 'Você pode abrir de novo mais ' + data.restam + ' vez(es) hoje.';
         const texto = 'Oi, tudo bem? Trabalhamos com apartamentos novos em São Paulo. Vocês fazem parceria de venda? Se tiverem cliente procurando, posso passar as opções e combinamos a comissão. Se não tiver interesse, é só me avisar.';
         tabela(res, ['Contato', 'Distância', 'Nome', 'Telefone', 'Endereço', 'Mapa'], data.itens.map(x => {
           const d = e('div'), n = String(x.telefone || '').replace(/\D/g, ''), cel = /^\d{2}9\d{8}$/.test(n); d.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
