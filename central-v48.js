@@ -179,7 +179,9 @@ async function refresh(){
    if(!res.ok)throw Error('Catálogo indisponível');
    const data=await res.json();
    if(!Array.isArray(data))throw Error('Formato inválido');
-   catalog=data;catalogOK=true;
+   // V268: cada empresa vê só os imóveis dela (cadastro único na CedroIpê; nada é duplicado)
+   if(T!==PLATAFORMA_ID){const v=await db.rpc('ci360_crm_catalogo_ids',{p_empresa:T});if(v.error||!Array.isArray(v.data))throw Error('Catálogo da empresa indisponível');const meus=new Set(v.data.map(String));catalog=data.filter(i=>meus.has(String(i.id)))}else catalog=data;
+   catalogOK=true;
    // V108: corretor vê só os imóveis da carteira dele
    if(CARGO==='corretor'){const m=await db.rpc('ci360_meus_imoveis',{p_empresa:T});MEUS_IMOVEIS=new Set((m.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]));catalog=catalog.filter(i=>MEUS_IMOVEIS.has(String(i.id)))}
   }catch{}
