@@ -21,8 +21,9 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
     const p = panel('Buscar parceiros no Google Maps'), sel = e('select'), inp = e('select'), msg = e('p', '', 'muted'), res = e('div');
     [['imobiliaria', 'Imobiliárias'], ['corretor', 'Corretores'], ['contabilidade', 'Escritórios de contabilidade'], ['condominio', 'Administradoras de condomínio']].forEach(([v, n]) => { const o = e('option', n); o.value = v; sel.append(o); });
     sel.setAttribute('aria-label', 'Tipo de parceiro'); inp.setAttribute('aria-label', 'Empreendimento');
-    const ids = await db.rpc('ci360_crm_catalogo_ids', { p_empresa: T }), cat = await db.from('imoveis').select('id,titulo').in('id', ids.data || []).order('titulo'); if (!ativa()) return;
-    (cat.data || []).forEach(i => { const o = e('option', i.titulo); o.value = i.id; if (/itaquera 3/i.test(i.titulo)) o.selected = true; inp.append(o); });
+    const fo = await db.rpc('ci360_hunter_foco', { p_empresa: T }); if (!ativa()) return;
+    const F = fo.data || []; F.forEach(i => { const o = e('option', i.zona + ' · ' + i.titulo); o.value = i.id; inp.append(o); });
+    if (F.length) inp.selectedIndex = Math.floor(Date.now() / 864e5) % F.length; else msg.textContent = 'Nenhum empreendimento em foco nesta empresa.';
     const buscar = button('Buscar agora', async () => {
       buscar.disabled = true; msg.textContent = 'Buscando no Google Maps...'; res.replaceChildren();
       try {
@@ -49,7 +50,7 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
       f.onsubmit = async ev => { ev.preventDefault(); g.disabled = true; const { error: e3 } = await db.rpc('ci360_hunter_google_guardar', { p_chave: k.value }); k.value = ''; g.disabled = false; if (e3) st.textContent = 'Não guardou: ' + e3.message; else { f.remove(); msg.textContent = 'Chave guardada no cofre. Clique em Buscar agora.'; } };
       f.append(k, g, st); res.replaceChildren(f);
     }
-    p.append(e('p', 'Escolha o empreendimento. O agente procura parceiros num raio de 5 km dele.', 'muted'), inp, sel, buscar, msg, res); return;
+    p.append(e('p', 'Foco: até 8 empreendimentos, 2 por zona. O agente procura parceiros num raio de 5 km do escolhido.', 'muted'), inp, sel, buscar, msg, res); return;
   }
   if (tab === 'Trabalho do agente') {
     const R = await db.rpc('ci360_prosp_painel', { p_empresa: T }); if (!ativa()) return;
