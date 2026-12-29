@@ -7,14 +7,14 @@ let T=null,EMPRESA='',CARGO='';
 const PLATAFORMA_ID='b3e02226-6602-4775-8d7a-6155b2c0f993';
 let MODS=new Set(),ADMIN_PLATAFORMA=false,ADM_PLAT_GERAL=false;
 const AREA_MOD={administracao:'users_permissions',equipes:'users_permissions',juridico:'documents_contracts',saas:'plataforma',portais:'real_estate_operations',
- leads:'leads_pipeline',ia:'ai_assistant',comercial:'leads_pipeline',agenda:'tasks_calendar',negociacoes:'real_estate_operations',
+ leads:'leads_pipeline',hunter:'leads_pipeline',ia:'ai_assistant',comercial:'leads_pipeline',agenda:'tasks_calendar',negociacoes:'real_estate_operations',
  marketing:'digital_presence',studio:'digital_presence',redes:'digital_presence',conteudo:'reports_dashboard',
  imoveis:'real_estate_operations',parceiros:'real_estate_operations',mercado:'real_estate_operations',posvenda:'crm',
  documentos:'documents_contracts',financeiro:'finance',integracoes:'integrations'};
 // V106: o que cada cargo vê (além do módulo contratado)
 const CARGO_AREAS={
- superintendencia:['executivo','equipes','leads','comercial','agenda','negociacoes','ia','conteudo','imoveis','marketing','redes'],
- gerente:['executivo','equipes','leads','comercial','agenda','negociacoes','ia','conteudo','imoveis'],
+ superintendencia:['executivo','equipes','leads','hunter','comercial','agenda','negociacoes','ia','conteudo','imoveis','marketing','redes'],
+ gerente:['executivo','equipes','leads','hunter','comercial','agenda','negociacoes','ia','conteudo','imoveis'],
  corretor:['executivo','leads','agenda','imoveis']};
 const NOME_CARGO={administrador:'Administração',diretoria:'Diretoria',superintendencia:'Superintendência',gerente:'Gerência',corretor:'Corretor'};
 const liberada=id=>{if(CARGO_AREAS[CARGO]&&!CARGO_AREAS[CARGO].includes(id))return false;if(id==='executivo')return MODS.has('reports_dashboard')||MODS.has('leads_pipeline');const m=AREA_MOD[id];if(!m)return true;if(m==='plataforma')return ADMIN_PLATAFORMA;return MODS.has(m)};
@@ -35,6 +35,7 @@ const groups=[
  ]],
  ['Comercial e Atendimento',[
   ['leads','Captação de Leads','Funil|Disparos WhatsApp|Resumo|Temperatura|Qualificação|Recuperação'],
+  ['hunter','Íris Hunter','Hoje|Fontes|Histórico'],
   ['ia','Atendimento com IA','Resumo|WhatsApp|Íris e Ravi|Conversas|SLA'],
   ['comercial','Gestão Comercial e Funil','Funil|Disparos WhatsApp|Resumo|Oportunidades|Conversões'],
   ['agenda','Agenda e Visitas','Resumo|Visitas|Compromissos|Publicações'],
@@ -2595,6 +2596,7 @@ function render(){
  if(area==='negociacoes'&&['Propostas','Negociações','Fechamentos'].includes(tab)){negociosTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
+ if(area==='hunter'){const k=[area,tab,T].join('|');$('descricao').textContent='Oportunidades do dia';import('./hunter360.js?v=2').then(m=>m.hunter({db,T,tab,e,button,open,panel,metric,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Íris Hunter. Atualize a página.'));return}
  if(area==='portais'){const k=[area,tab,T].join('|');$('descricao').textContent='Anúncios e contatos do ZAP, VivaReal, OLX e Chaves na Mão';import('./portais360.js?v=5').then(m=>m.portais({db,T,tab,e,button,panel,metric,open,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir os Portais. Atualize a página.'));return}
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
  if(area==='executivo'){
