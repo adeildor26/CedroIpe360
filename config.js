@@ -12,6 +12,6 @@ window.CONFIG = {
   googleAnalyticsId: '',
   googleAdsId: '',
   googleAdsConversionLabel: '',
-  creci: '',
+  creci: '269281',
   creciResponsavel: 'Eduardo Miguel', // Confirmar sufixo/UF do registro antes da publicação
 };
