@@ -1212,8 +1212,22 @@ quartos:null,
 
  // V241: na conversa livre a pergunta vai para a Iris; antes era lida como nome de bairro
  box.addEventListener("submit",e=>{
-  if(!modoLivre||e.target!==form)return;
+  if(e.target!==form)return;
   const t=input.value.trim();
+  if(!modoLivre){
+   // V262: texto livre vai para a Iris; so bairro, cidade, zona e os passos guiados continuam na busca
+   const n=" "+norm(t).replace(/[^a-z0-9]+/g," ").trim()+" ";
+   const pergunta=/\?|\b(quant|qual|quais|como|onde|quando|tem |posso|aceita|precisa)/.test(norm(t));
+   const guiado=["zona","regiao","familia"].includes(tela)||
+    (tela==="inicio"&&/^ (quero |queria |gostaria de |desejo )?(comprar?|adquirir|alugar?|aluguel|locacao) $/.test(n));
+   const lugar=/ (itaquera?|zona (leste|oeste|norte|sul)|centro) /.test(n)||
+    catalogo().some(x=>[x.bairro,x.cidade,bairroConhecido(x)].some(p=>{
+     const l=norm(p).replace(/[^a-z0-9]+/g," ").trim();
+     return l.length>2&&n.includes(" "+l+" ");
+    }));
+   if(!t||(!pergunta&&(guiado||lugar))||/simul|financiar|calcular parcela/.test(n))return;
+   conversa(true);
+  }
   if(/itaquera/.test(norm(t))&&/estac|metro|trem/.test(norm(t)))return; // resposta pronta da estacao (iris-extras)
   e.preventDefault();
   e.stopImmediatePropagation();
