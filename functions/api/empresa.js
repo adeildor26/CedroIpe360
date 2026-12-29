@@ -6,7 +6,7 @@ const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, header
 
 export async function onRequestGet({ request, env }) {
   const key = (env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY);
-  if (!key) return json({"slug": "plano-plano", "nome": "Plano&GO", "tipo": "imobiliaria", "logo_url": null, "cor_primaria": "#0047FF", "cor_escura": "#003BE6", "cor_destaque": "#3B82FF", "whatsapp": "5511988795037", "creci": "CRECI-SP TESTE-000000 (atualizar no cadastro)", "slogan": "Empreendimentos Plano&Plano", "site_modo": "proprio", "site_filtro": {"construtoras": ["Plano&Plano"]}});
+  if (!key) return json({"slug": "plano-plano", "nome": "Plano&GO", "tipo": "imobiliaria", "logo_url": null, "cor_primaria": "#0047FF", "cor_escura": "#003BE6", "cor_destaque": "#3B82FF", "whatsapp": "5511988795037", "creci": "CRECI-SP 335746", "slogan": "Empreendimentos Plano&Plano", "site_modo": "proprio", "site_filtro": {"construtoras": ["Plano&Plano"]}});
   const p = new URL(request.url).searchParams;
   const slug = norm(p.get('slug')), host = String(p.get('host') || '').toLowerCase().replace(/^www\./, '');
   if (!slug && !host) return json(null);
