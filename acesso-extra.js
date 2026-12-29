@@ -3,6 +3,8 @@
   var FN = 'https://wrumtnnumqnchbrjagil.supabase.co/functions/v1/ci360-convite-acesso';
   var hash = new URLSearchParams(location.hash.replace(/^#/, ''));
   var rec = hash.get('type') === 'recovery' && hash.get('access_token') ? { a: hash.get('access_token'), r: hash.get('refresh_token') } : null;
+  var convite = /^[0-9a-f]{48}$/.test(hash.get('convite') || '') ? hash.get('convite') : '';
+  if (convite) history.replaceState(null, '', location.pathname);
   var erroLink = hash.get('error_code') || hash.get('error');
   var css = '.ci-olho{position:relative;display:block}.ci-olho input{padding-right:46px!important;width:100%;box-sizing:border-box}' +
     '.ci-olho button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none!important;border:0!important;box-shadow:none!important;font-size:20px;line-height:1;cursor:pointer;padding:6px;width:auto!important;margin:0!important;color:#333}' +
@@ -50,32 +52,47 @@
         f.querySelector('button').onclick = function () { location.href = '/central-v48'; };
       } catch (e) {
         m.style.color = '#9a1b1b';
-        m.textContent = /expired|invalid/i.test(String(e && e.message)) ? 'O link expirou. Volte e clique em "Primeiro acesso ou esqueci minha senha" para receber outro.' : 'Não consegui salvar: ' + (e && e.message || 'erro');
+        m.textContent = /expired|invalid/i.test(String(e && e.message)) ? 'O link expirou. Volte e clique em "Esqueci minha senha" para receber outro.' : 'Não consegui salvar: ' + (e && e.message || 'erro');
       }
     };
   }
+  // V280: a senha só é criada com o link de uso único do administrador ou com o link que chega no e-mail.
   function telaPrimeiro(mailLogin, statusLogin) {
     var box = document.createElement('div'); box.id = 'ciSenhaBox';
-    box.innerHTML = '<form><h2>Primeiro acesso</h2><div>Use o e-mail e o WhatsApp que foram liberados para você e crie sua senha.</div>' +
-      '<label for="ciPe">E-mail</label><input id="ciPe" type="email" autocomplete="email" required>' +
-      '<label for="ciPt">WhatsApp com DDD</label><input id="ciPt" type="tel" inputmode="tel" placeholder="(11) 91234-5678" required>' +
-      '<label for="ciS1">Crie sua senha</label><input id="ciS1" type="password" minlength="8" autocomplete="new-password" required>' +
-      '<label for="ciS2">Repita a senha</label><input id="ciS2" type="password" minlength="8" autocomplete="new-password" required>' +
-      '<button class="ok">Criar meu acesso</button><button type="button" class="ci-primeiro" style="margin:12px auto 0">Voltar</button><div class="msg" role="status"></div></form>';
+    var topo = convite
+      ? '<h2>Primeiro acesso</h2><div>Confirme o WhatsApp que a empresa cadastrou para você e crie sua senha.</div>' +
+        '<label for="ciPt">WhatsApp com DDD</label><input id="ciPt" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 91234-5678" required>' +
+        '<label for="ciPc">CRECI (opcional)</label><input id="ciPc" type="text" maxlength="60">' +
+        '<label for="ciS1">Crie sua senha</label><input id="ciS1" type="password" minlength="8" autocomplete="new-password" required>' +
+        '<label for="ciS2">Repita a senha</label><input id="ciS2" type="password" minlength="8" autocomplete="new-password" required><button class="ok">Criar meu acesso</button>'
+      : '<h2>Primeiro acesso</h2><div>Abra o link que o administrador da empresa mandou no seu WhatsApp. Se não recebeu, peça a ele.</div><div style="margin-top:10px">Ou receba o link no e-mail que foi cadastrado para você:</div>' +
+        '<label for="ciPe">E-mail</label><input id="ciPe" type="email" autocomplete="email" style="width:100%;box-sizing:border-box" required><button class="ok">Receber link por e-mail</button>';
+    box.innerHTML = '<form>' + topo + '<button type="button" class="ci-primeiro" style="margin:12px auto 0">Voltar</button><div class="msg" role="status"></div></form>';
     document.body.appendChild(box);
-    var f = box.querySelector('form'), pe = box.querySelector('#ciPe'), pt = box.querySelector('#ciPt'), s1 = box.querySelector('#ciS1'), s2 = box.querySelector('#ciS2'), m = box.querySelector('.msg');
-    pe.value = (mailLogin && mailLogin.value) || ''; olho(s1); olho(s2); (pe.value ? pt : pe).focus();
-    box.querySelector('button.ci-primeiro').onclick = function () { box.remove(); };
+    var $ = function (q) { return box.querySelector(q); }, f = $('form'), m = $('.msg'), ok = $('.ok');
+    $('button.ci-primeiro').onclick = function () { box.remove(); };
+    var erro = function (t) { m.style.color = '#9a1b1b'; m.textContent = t; ok.disabled = false; };
+    var enviar = async function (d) { try { var r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }); return await r.json(); } catch (e) { return { ok: false, msg: 'Sem conexão. Tente de novo.' }; } };
+    if (!convite) {
+      $('#ciPe').value = (mailLogin && mailLogin.value) || ''; $('#ciPe').focus();
+      f.onsubmit = async function (ev) {
+        ev.preventDefault(); ok.disabled = true; m.style.color = '#333'; m.textContent = 'Enviando...';
+        var j = await enviar({ email: $('#ciPe').value.trim() });
+        if (!j.ok) { erro(j.msg || 'Confira o e-mail digitado.'); return; }
+        m.style.color = '#0b6b3a'; m.textContent = 'Pronto! Se este e-mail foi liberado, o link chega em alguns minutos. Veja também o spam.';
+      };
+      return;
+    }
+    ['#ciS1', '#ciS2'].forEach(function (q) { olho($(q)); }); $('#ciPt').focus();
     f.onsubmit = async function (ev) {
       ev.preventDefault();
-      if (s1.value.length < 8) { m.textContent = 'Use pelo menos 8 caracteres.'; return; }
-      if (s1.value !== s2.value) { m.textContent = 'As duas senhas não são iguais.'; return; }
-      m.style.color = '#333'; m.textContent = 'Criando seu acesso...';
-      var j = {};
-      try { var r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'primeiro_acesso', email: pe.value.trim(), telefone: pt.value, senha: s1.value }) }); j = await r.json(); } catch (e) { j = { ok: false, msg: 'Sem conexão. Tente de novo.' }; }
-      if (!j.ok) { m.style.color = '#9a1b1b'; m.textContent = j.msg || 'Não consegui criar o acesso.'; return; }
-      box.remove();
-      if (mailLogin) mailLogin.value = pe.value.trim();
+      if ($('#ciS1').value.length < 8) { erro('Use pelo menos 8 caracteres.'); return; }
+      if ($('#ciS1').value !== $('#ciS2').value) { erro('As duas senhas não são iguais.'); return; }
+      ok.disabled = true; m.style.color = '#333'; m.textContent = 'Criando seu acesso...';
+      var j = await enviar({ acao: 'criar_senha', token: convite, telefone: $('#ciPt').value, creci: $('#ciPc').value.trim(), senha: $('#ciS1').value });
+      if (!j.ok) { erro(j.msg || 'Não consegui criar o acesso.'); return; }
+      convite = ''; box.remove();
+      if (mailLogin) mailLogin.value = j.email || '';
       var campoSenha = document.getElementById('senha') || document.getElementById('password'); if (campoSenha) { campoSenha.value = ''; campoSenha.focus(); }
       if (statusLogin) statusLogin.textContent = j.msg || 'Acesso criado! Agora digite sua senha e clique em Entrar.';
     };
@@ -106,7 +123,8 @@
         if (status) status.textContent = 'Pronto! Se este e-mail tem acesso, enviamos um link para você criar uma nova senha. Confira também a caixa de spam.';
       };
     }
-    if (rec) carregarSupabase(telaSenha);
-    else if (erroLink && status) status.textContent = 'O link do e-mail expirou ou já foi usado. Digite seu e-mail e clique em "Primeiro acesso ou esqueci minha senha" para receber outro.';
+    if (convite && form && mail) telaPrimeiro(mail, status);
+    else if (rec) carregarSupabase(telaSenha);
+    else if (erroLink && status) status.textContent = 'O link do e-mail expirou ou já foi usado. Digite seu e-mail e clique em "Esqueci minha senha" para receber outro.';
   });
 })();
