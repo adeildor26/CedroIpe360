@@ -35,7 +35,7 @@ const groups=[
  ]],
  ['Comercial e Atendimento',[
   ['leads','Captação de Leads','Funil|Disparos WhatsApp|Resumo|Temperatura|Qualificação|Recuperação'],
-  ['hunter','Íris Hunter','Hoje|Trabalho do agente|Fontes|Histórico'],
+  ['hunter','Íris Hunter','Hoje|Google Maps|Trabalho do agente|Fontes|Histórico'],
   ['ia','Atendimento com IA','Resumo|WhatsApp|Íris e Ravi|Conversas|SLA'],
   ['comercial','Gestão Comercial e Funil','Funil|Disparos WhatsApp|Resumo|Oportunidades|Conversões'],
   ['agenda','Agenda e Visitas','Resumo|Visitas|Compromissos|Publicações'],
@@ -2596,7 +2596,7 @@ function render(){
  if(area==='negociacoes'&&['Propostas','Negociações','Fechamentos'].includes(tab)){negociosTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
- if(area==='hunter'){const k=[area,tab,T].join('|');$('descricao').textContent='Oportunidades do dia';import('./hunter360.js?v=3').then(m=>m.hunter({db,T,tab,e,button,open,panel,metric,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Íris Hunter. Atualize a página.'));return}
+ if(area==='hunter'){const k=[area,tab,T].join('|');$('descricao').textContent='Oportunidades do dia';import('./hunter360.js?v=4').then(m=>m.hunter({db,T,tab,e,button,open,panel,metric,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Íris Hunter. Atualize a página.'));return}
  if(area==='portais'){const k=[area,tab,T].join('|');$('descricao').textContent='Anúncios e contatos do ZAP, VivaReal, OLX e Chaves na Mão';import('./portais360.js?v=5').then(m=>m.portais({db,T,tab,e,button,panel,metric,open,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir os Portais. Atualize a página.'));return}
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
  if(area==='executivo'){
@@ -3102,6 +3102,7 @@ function revMenu(){
  function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||(cedro?!menuFechados.has(key):active||prev.has(key));host.append(d);}}
  const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context))revLink(host,id,t,label);};
  add(nav,'hunter','Hoje','🎯 Íris Hunter: oportunidades do dia','agente prospecção prospeccao parceiros leads robô');
+ add(nav,'hunter','Google Maps','🗺️ Íris Hunter: buscar no Google Maps','parceiros mapa');
  add(nav,'hunter','Trabalho do agente','🤖 Íris Hunter: ver o agente trabalhando','agente busca robô');
  add(nav,'portais','Anúncios','📢 Portais: ZAP, VivaReal, OLX, Chaves na Mão','integração integracao anuncio anunciar portal viva real');
  if(cedro){
