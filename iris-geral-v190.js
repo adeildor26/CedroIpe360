@@ -1210,6 +1210,23 @@ quartos:null,
   painel.scrollTop=0;
  }
 
+ // V263: lembra o imovel escolhido na lista ou o ultimo bairro procurado, para a Iris nao perguntar de novo
+ function assunto(){
+  const l=[...msgs.querySelectorAll(".m")].reverse();
+  for(const m of l){
+   const v=m.textContent.trim();
+   if(m.classList.contains("ia")){
+    const i=/Quer saber mais ou comparar/.test(v)&&catalogo().find(c=>c.titulo&&v.startsWith(c.titulo+" ·"));
+    if(i)return i.titulo;
+   }else if(m.classList.contains("eu")){
+    const n=norm(v);
+    if(/^(zona (leste|oeste|norte|sul)|itaquera?|centro)$/.test(n)||
+     catalogo().some(c=>[c.bairro,c.cidade,bairroConhecido(c)].some(p=>p&&norm(p)===n)))return v;
+   }
+  }
+  return "";
+ }
+
  // V241: na conversa livre a pergunta vai para a Iris; antes era lida como nome de bairro
  box.addEventListener("submit",e=>{
   if(e.target!==form)return;
@@ -1232,8 +1249,9 @@ quartos:null,
   e.preventDefault();
   e.stopImmediatePropagation();
   if(!t)return;
-  const x=perfil.id&&selecionado(),nome=x&&(x.titulo||x.nome);
-  perguntar(nome&&!norm(t).includes(norm(nome))?t+" ("+nome+")":t);
+  const x=perfil.id&&selecionado(),nome=(x&&(x.titulo||x.nome))||assunto();
+  const citou=catalogo().some(i=>[i.titulo,i.bairro,bairroConhecido(i)].some(p=>p&&norm(p).length>3&&norm(t).includes(norm(p))));
+  perguntar(nome&&!citou&&!norm(t).includes(norm(nome))?t+" ("+nome+")":t);
  },true);
 
  // respostas e avisos que chegam por outros botoes do site aparecem na tela de conversa
