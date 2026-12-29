@@ -18,7 +18,7 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
   }
   if (tab === 'Captados') {
     const R = await db.rpc('ci360_hunter_captados', { p_empresa: T }); if (!ativa()) return;
-    const C = R.data || [], NT = { imobiliaria: 'Imobiliária', corretor: 'Corretor', contabilidade: 'Contabilidade', condominio: 'Adm. de condomínio' }, SA = { visto: 'Novo', chamado: 'Já chamei', interessado: 'Interessado' };
+    const C = R.data || [], NT = { imobiliaria: 'Imobiliária', corretor: 'Corretor', contabilidade: 'Contabilidade', condominio: 'Adm. de condomínio', supermercado: 'Supermercado', hospital: 'Hospital', escola: 'Escola', sindicato: 'Sindicato' }, SA = { visto: 'Novo', chamado: 'Já chamei', interessado: 'Interessado' };
     ['visto', 'chamado', 'interessado'].forEach(k => metric(SA[k], C.filter(x => x.acao === k).length)); metric('Total captado', C.length);
     const p = panel('Contatos captados'); if (R.error) { p.append(e('p', 'Não foi possível carregar: ' + R.error.message, 'notice')); return; }
     p.append(e('p', 'O Google não permite guardar nome e telefone dele. Clique em Ver contato para consultar na hora. Quando a pessoa responder, anote os dados que ela passar: esses ficam salvos.', 'muted'));
@@ -38,7 +38,7 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
   }
   if (tab === 'Google Maps') {
     metric('Custo', 'R$ 0,00');
-    const NT = { imobiliaria: 'Imobiliárias', corretor: 'Corretores', contabilidade: 'Escritórios de contabilidade', condominio: 'Administradoras de condomínio' };
+    const NT = { imobiliaria: 'Imobiliárias', corretor: 'Corretores', contabilidade: 'Escritórios de contabilidade', condominio: 'Administradoras de condomínio', supermercado: 'Supermercado', hospital: 'Hospital', escola: 'Escola', sindicato: 'Sindicato' };
     const p = panel('Pesquisa do dia no Google Maps'), msg = e('p', '', 'muted'), res = e('div');
     const fo = await db.rpc('ci360_hunter_foco', { p_empresa: T }); if (!ativa()) return;
     const F = fo.data || {};
@@ -53,7 +53,7 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
         if (falta) pedirChave();
         if (t) { msg.textContent = t; return; }
         msg.textContent = data.itens.length + ' encontrados até ' + data.raio + ' km do ' + data.imovel + ', do mais perto para o mais longe' + (data.precisao === 'bairro' ? ' (distância aproximada pelo bairro)' : '') + '. ' + (data.salvos ? 'Contatos salvos em Captados, com a origem. ' : 'Atenção: os contatos não foram salvos. ') + 'Você pode abrir de novo mais ' + data.restam + ' vez(es) hoje.';
-        const texto = 'Oi, tudo bem? Trabalhamos com apartamentos novos em São Paulo. Vocês fazem parceria de venda? Se tiverem cliente procurando, posso passar as opções e combinamos a comissão. Se não tiver interesse, é só me avisar.';
+        const texto = 'Oi, tudo bem? Sou corretor de imóveis e tenho apartamentos perto daí, com uso do FGTS. Posso falar com o RH ou o responsável para deixar uma informação aos funcionários que pagam aluguel? Não tem custo para a empresa. Se não tiver interesse, é só me avisar.';
         tabela(res, ['Contato', 'Distância', 'Nome', 'Telefone', 'Endereço', 'Mapa'], data.itens.map(x => {
           const d = e('div'), n = String(x.telefone || '').replace(/\D/g, ''), cel = /^\d{2}9\d{8}$/.test(n); d.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
           if (n.length >= 10) { const l = e('a', cel ? 'Chamar no WhatsApp' : 'Ligar'); l.target = '_blank'; l.rel = 'noopener'; l.href = cel ? 'https://wa.me/55' + n + '?text=' + encodeURIComponent(texto) : 'tel:+55' + n; d.append(l); }
@@ -70,7 +70,7 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
       f.onsubmit = async ev => { ev.preventDefault(); g.disabled = true; const { error: e3 } = await db.rpc('ci360_hunter_google_guardar', { p_chave: k.value }); k.value = ''; g.disabled = false; if (e3) st.textContent = 'Não guardou: ' + e3.message; else { f.remove(); msg.textContent = 'Chave guardada no cofre. Clique em Abrir a pesquisa de hoje.'; } };
       f.append(k, g, st); res.replaceChildren(f);
     }
-    p.append(e('p', 'Rodízio diário dos empreendimentos mais perto de metrô, shopping e parque: ' + F.lista.map(x => x.titulo).join(' → ') + '. Raio de 5 km, até 20 por dia, sem custo.', 'muted'), buscar, msg, res);
+    p.append(e('p', 'Rodízio diário dos empreendimentos mais perto de metrô, shopping e parque: ' + F.lista.map(x => x.titulo).join(' → ') + '. Procura empresas com muitos funcionários num raio de 5 km, onde estão possíveis compradores. Fale com o RH ou o responsável. Até 20 por dia, sem custo.', 'muted'), buscar, msg, res);
     return;
   }
   if (tab === 'Trabalho do agente') {
