@@ -18,27 +18,27 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
   }
   if (tab === 'Google Maps') {
     metric('Custo', 'R$ 0,00');
-    const p = panel('Buscar parceiros no Google Maps'), sel = e('select'), inp = e('input'), msg = e('p', '', 'muted'), res = e('div');
+    const p = panel('Buscar parceiros no Google Maps'), sel = e('select'), inp = e('select'), msg = e('p', '', 'muted'), res = e('div');
     [['imobiliaria', 'Imobiliárias'], ['corretor', 'Corretores'], ['contabilidade', 'Escritórios de contabilidade'], ['condominio', 'Administradoras de condomínio']].forEach(([v, n]) => { const o = e('option', n); o.value = v; sel.append(o); });
-    sel.setAttribute('aria-label', 'Tipo'); inp.setAttribute('aria-label', 'Bairro'); inp.placeholder = 'Bairro'; inp.maxLength = 60;
-    const B = ['Itaquera', 'Vila Carrão', 'Tatuapé', 'Penha', 'São Miguel Paulista', 'Santo Amaro', 'Interlagos', 'Butantã', 'Sacomã', 'Vila Prudente', 'Guaianases', 'São Mateus', 'Pirituba', 'Campo Limpo'];
-    inp.value = B[Math.floor(Date.now() / 864e5) % B.length];
+    sel.setAttribute('aria-label', 'Tipo de parceiro'); inp.setAttribute('aria-label', 'Empreendimento');
+    const ids = await db.rpc('ci360_crm_catalogo_ids', { p_empresa: T }), cat = await db.from('imoveis').select('id,titulo').in('id', ids.data || []).order('titulo'); if (!ativa()) return;
+    (cat.data || []).forEach(i => { const o = e('option', i.titulo); o.value = i.id; if (/itaquera 3/i.test(i.titulo)) o.selected = true; inp.append(o); });
     const buscar = button('Buscar agora', async () => {
       buscar.disabled = true; msg.textContent = 'Buscando no Google Maps...'; res.replaceChildren();
       try {
-        const { data, error: er } = await db.functions.invoke('ci360-hunter-google', { body: { empresa: T, tipo: sel.value, bairro: inp.value } });
+        const { data, error: er } = await db.functions.invoke('ci360-hunter-google', { body: { empresa: T, tipo: sel.value, imovel: inp.value } });
         if (!ativa()) return;
         let t = data?.erro, falta = data?.sem_chave; if (er) { t = 'Não foi possível buscar.'; try { const j = await er.context.json(); t = j.erro || t; falta = j.sem_chave; } catch {} }
         if (falta) pedirChave();
         if (t) { msg.textContent = t; return; }
-        msg.textContent = data.itens.length + ' encontrados. É 1 busca grátis por dia. A lista não fica salva: chame antes de sair desta tela.';
+        msg.textContent = data.itens.length + ' encontrados até ' + data.raio + ' km do ' + data.imovel + ', do mais perto para o mais longe' + (data.precisao === 'bairro' ? ' (distância aproximada pelo bairro)' : '') + '. É 1 busca grátis por dia. A lista não fica salva: chame antes de sair desta tela.';
         const texto = 'Oi, tudo bem? Trabalhamos com apartamentos novos em São Paulo. Vocês fazem parceria de venda? Se tiverem cliente procurando, posso passar as opções e combinamos a comissão. Se não tiver interesse, é só me avisar.';
-        tabela(res, ['Contato', 'Nome', 'Telefone', 'Endereço', 'Mapa'], data.itens.map(x => {
+        tabela(res, ['Contato', 'Distância', 'Nome', 'Telefone', 'Endereço', 'Mapa'], data.itens.map(x => {
           const d = e('div'), n = String(x.telefone || '').replace(/\D/g, ''), cel = /^\d{2}9\d{8}$/.test(n); d.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
           if (n.length >= 10) { const l = e('a', cel ? 'Chamar no WhatsApp' : 'Ligar'); l.target = '_blank'; l.rel = 'noopener'; l.href = cel ? 'https://wa.me/55' + n + '?text=' + encodeURIComponent(texto) : 'tel:+55' + n; d.append(l); }
           [['Já chamei', 'chamado', 'sec'], ['Interessado', 'interessado', 'ok'], ['Não chamar', 'nao_chamar', 'perigo']].forEach(([nome, ac, k]) => d.append(button(nome, async () => { const { error: e2 } = await db.rpc('ci360_hunter_google_marcar', { p_empresa: T, p_place: x.id, p_acao: ac }); if (e2) { alert('Não salvou: ' + e2.message); return; } d.replaceChildren(e('b', nome)); }, k)));
           const m = e('a', 'Ver'); m.target = '_blank'; m.rel = 'noopener'; m.href = /^https:\/\/(maps\.|www\.)?google\./.test(x.mapa || '') ? x.mapa : 'https://www.google.com/maps';
-          return [d, x.nome, x.telefone || '—', x.endereco, m];
+          return [d, String(x.km).replace('.', ',') + ' km', x.nome, x.telefone || '—', x.endereco, m];
         }));
         res.append(e('p', 'Resultados: Google Maps', 'muted'));
       } catch { msg.textContent = 'A busca falhou. Tente de novo.'; } finally { buscar.disabled = false; }
@@ -49,7 +49,7 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
       f.onsubmit = async ev => { ev.preventDefault(); g.disabled = true; const { error: e3 } = await db.rpc('ci360_hunter_google_guardar', { p_chave: k.value }); k.value = ''; g.disabled = false; if (e3) st.textContent = 'Não guardou: ' + e3.message; else { f.remove(); msg.textContent = 'Chave guardada no cofre. Clique em Buscar agora.'; } };
       f.append(k, g, st); res.replaceChildren(f);
     }
-    p.append(sel, inp, buscar, msg, res); return;
+    p.append(e('p', 'Escolha o empreendimento. O agente procura parceiros num raio de 5 km dele.', 'muted'), inp, sel, buscar, msg, res); return;
   }
   if (tab === 'Trabalho do agente') {
     const R = await db.rpc('ci360_prosp_painel', { p_empresa: T }); if (!ativa()) return;
