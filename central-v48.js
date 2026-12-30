@@ -36,7 +36,7 @@ const groups=[
  ['Comercial e Atendimento',[
   ['leads','Captação de Leads','Funil|Disparos WhatsApp|Resumo|Temperatura|Qualificação|Recuperação'],
   ['hunter','Íris Hunter','Hoje|Google Maps|Captados|Trabalho do agente|Fontes|Histórico'],
-  ['ia','Atendimento com IA','Resumo|Setup da Íris|WhatsApp|Íris e Ravi|Conversas|SLA'],
+  ['ia','Atendimento com IA','Resumo|WhatsApp|Setup da Íris|Conversas|SLA'],
   ['comercial','Gestão Comercial e Funil','Funil|Disparos WhatsApp|Resumo|Oportunidades|Conversões'],
   ['prospeccao','Prospecção Inteligente','Painel geral|Prospectos do dia|Oportunidades quentes|Base completa|Funil|Agenda|Mapa|Histórico|Relatórios|Configurações'],
   ['agenda','Agenda e Visitas','Resumo|Visitas|Compromissos|Publicações'],
@@ -2660,7 +2660,7 @@ function render(){
  if(area==='equipes'&&tab==='Contas DEMO'&&PODE_DEMO){contasDemoTela();return}
  if(area==='executivo'&&tab===REL_DEMO_TAB){relatorioDemoTela();return}
  if(area==='ia'&&(tab==='Conversas'||tab==='WhatsApp')){conversasTela();return}
- if(area==='ia'&&tab==='Setup da Íris'){const k=[area,tab,T].join('|');$('descricao').textContent='Como a Íris atende os clientes da empresa';import('./iris-setup360.js?v=1').then(m=>m.irisSetup({db,T,EMPRESA,e,button,panel,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Setup da Íris. Atualize a página.'));return}
+ if(area==='ia'&&tab==='Setup da Íris'){const k=[area,tab,T].join('|');$('descricao').textContent='Como a Íris atende os clientes da empresa';import('./iris-setup360.js?v=2').then(m=>m.irisSetup({db,T,EMPRESA,e,button,panel,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Setup da Íris. Atualize a página.'));return}
  if(area==='agenda'&&(tab==='Visitas'||tab==='Compromissos')){visitasTela();return}
  if(area==='negociacoes'&&['Propostas','Negociações','Fechamentos'].includes(tab)){negociosTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
@@ -3084,7 +3084,7 @@ const REV_BLOCOS=[
  ['REV004','Atendimento IA e humano','leads',['Operação da equipe','Acompanhamento e conversas'],'Conferir transferência, histórico, SLA e entrega real.'],
  ['REV005','Equipes e distribuição','equipes',['Corretores','Hierarquia','Metas','Desempenho'],'Separar cadastro de corretor, vínculo de login e rodízio.'],
  ['REV006','Imóveis e empreendimentos','imoveis',['Cadastrar imóvel','Catálogo','Importar','Fotos','Plantas','Vídeos'],'Homologar cadastro, mídia, aprovação e publicação.'],
- ['REV007','Simuladores financeiros','ia',['Íris e Ravi'],'Simulador 30/35 anos e 60 parcelas: validar cálculo e WhatsApp.'],
+ ['REV007','Simuladores financeiros','ia',['Setup da Íris'],'Simulador 30/35 anos e 60 parcelas: validar cálculo e WhatsApp.'],
  ['REV008','Marketing orgânico e pago','marketing',['Acompanhamento de resultados','Tráfego pago','Campanhas'],'Meta parcial; Google Ads, CPC/CPL e atribuição: validar.'],
  ['REV009','Redes sociais','redes',['Publicações','TikTok','Conexões','Interações','Facebook','Instagram'],'Conferir métricas, agendamento e permissões.'],
  ['REV010','Fábrica de vídeos','studio',['Criar vídeos','Biblioteca','Produção','Aprovações','Agenda'],'Conferir render MP4, acervo e fila.'],
@@ -3817,7 +3817,7 @@ function lic009Simular(id,t,d){
   if(t==='Desempenho'||t==='Metas')panel('Resultados por responsável').append(rel('Ranking de corretores'),rel('Gerências'));break}
  case 'ia':{
   metric('Carteira',l.length);metric('Assistentes','Íris e Ravi');metric('Canais de teste','4');
-  if(t==='Íris e Ravi'){lic009Tabela('Assistentes virtuais',['Assistente','Especialidade','Fluxo'],[['Íris','Atendimento comercial','Qualificação e agenda'],['Ravi','Simulação financeira','Cenários de exemplo']]);lic009Form('Simulação de atendimento',[['Nome fictício'],['Interesse','text',['Comprar','Alugar','Agendar visita']],['Renda de exemplo','number']])}
+  if(t==='Setup da Íris'){lic009Tabela('Assistentes virtuais',['Assistente','Especialidade','Fluxo'],[['Íris','Atendimento comercial','Qualificação e agenda'],['Ravi','Simulação financeira','Cenários de exemplo']]);lic009Form('Simulação de atendimento',[['Nome fictício'],['Interesse','text',['Comprar','Alugar','Agendar visita']],['Renda de exemplo','number']])}
   else if(t==='SLA')panel('Atendimento e tempo de resposta').append(rel('Atendimento e SLA'));
   else{lic009Tabela('Conversas de exemplo',['Cliente','Canal','Etapa','Responsável'],l.slice(0,12).map((x,i)=>[x.nome,['WhatsApp','Site','Instagram','Facebook'][i%4],x.status,i%3?'Íris':'Corretor Demo '+(i%9+1)]));const p=panel('Histórico ilustrativo');p.append(e('p','Íris: Olá! Qual região você busca?'),e('p','Cliente Demo: Zona Leste, apartamento com dois quartos.'),e('p','Íris: Posso ajudar na qualificação e organizar uma visita.'))}
   break}
