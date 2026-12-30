@@ -36,7 +36,7 @@ const groups=[
  ['Comercial e Atendimento',[
   ['leads','Captação de Leads','Funil|Disparos WhatsApp|Resumo|Temperatura|Qualificação|Recuperação'],
   ['hunter','Íris Hunter','Hoje|Google Maps|Captados|Trabalho do agente|Fontes|Histórico'],
-  ['ia','Atendimento com IA','Resumo|WhatsApp|Íris e Ravi|Conversas|SLA'],
+  ['ia','Atendimento com IA','Resumo|Setup da Íris|WhatsApp|Íris e Ravi|Conversas|SLA'],
   ['comercial','Gestão Comercial e Funil','Funil|Disparos WhatsApp|Resumo|Oportunidades|Conversões'],
   ['prospeccao','Prospecção Inteligente','Painel geral|Prospectos do dia|Oportunidades quentes|Base completa|Funil|Agenda|Mapa|Histórico|Relatórios|Configurações'],
   ['agenda','Agenda e Visitas','Resumo|Visitas|Compromissos|Publicações'],
@@ -2660,6 +2660,7 @@ function render(){
  if(area==='equipes'&&tab==='Contas DEMO'&&PODE_DEMO){contasDemoTela();return}
  if(area==='executivo'&&tab===REL_DEMO_TAB){relatorioDemoTela();return}
  if(area==='ia'&&(tab==='Conversas'||tab==='WhatsApp')){conversasTela();return}
+ if(area==='ia'&&tab==='Setup da Íris'){const k=[area,tab,T].join('|');$('descricao').textContent='Como a Íris atende os clientes da empresa';import('./iris-setup360.js?v=1').then(m=>m.irisSetup({db,T,EMPRESA,e,button,panel,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Setup da Íris. Atualize a página.'));return}
  if(area==='agenda'&&(tab==='Visitas'||tab==='Compromissos')){visitasTela();return}
  if(area==='negociacoes'&&['Propostas','Negociações','Fechamentos'].includes(tab)){negociosTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
