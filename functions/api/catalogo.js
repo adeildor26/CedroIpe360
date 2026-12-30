@@ -45,8 +45,12 @@ const CAPAS=[
  'de4c8e3d2a48f67f', // Mundopark: fachada
  'e07cc02a858d3626' // Plano&Mais Penha: fachada
 ];
+// V287: foto de obra vai sempre para o fim da galeria. Estas 8 vieram marcadas como "Fachada" pela construtora.
+const OBRAS=['d698ae523650bda3','cf34c30152548351','e876efeb5ef3c8ec','31073572fb4a258d','3cd0252ae47ea7c1','a4f51714b9b47b77','95cdca41654359da','8444c99586f390e2'];
+const obra=m=>/^06-obra/i.test(m.categoria||'')||OBRAS.some(c=>String(m.storage_path).split('/').pop().startsWith(c));
 function priority(m){
  if(CAPAS.some(c=>String(m.storage_path).split('/').pop().startsWith(c)))return -1;
+ if(obra(m)&&!video.test(m.storage_path))return 85;
  const t=norm(m.categoria+' '+m.descricao);
  if(video.test(m.storage_path))return 90;
  if(/capa/.test(t))return 0;
@@ -145,7 +149,7 @@ export async function onRequestGet({request,env}){
    const midias=media
     .filter(m=>signed.has(m.storage_path))
     .map(m=>({
-     categoria:m.categoria,
+     categoria:obra(m)?'06-Obra':m.categoria,
      descricao:m.descricao,
      tipo:video.test(m.storage_path)?'video':'imagem',
      url:signed.get(m.storage_path)
