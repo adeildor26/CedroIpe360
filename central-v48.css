@@ -86,6 +86,8 @@ label.chk input:disabled+span{color:#176b49;font-weight:600}
 .muted{color:#67788b;font-size:13px}
 
 /* V105 kanban */
+.klinha{display:flex;flex-wrap:wrap;gap:4px 20px;margin:14px 0 2px;color:#526779;font-size:.92rem}.klinha b{color:#16334e;font-size:1.05rem}
+.kresumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 20px;margin-top:12px}.kresumo div{display:grid;gap:2px;border-left:3px solid #dce4eb;padding-left:12px}.kresumo span{color:#526779;font-size:.88rem}.kresumo strong{font-size:1.35rem;color:#16334e}
 .kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:8px;overflow-x:auto;padding:12px 2px 6px;align-items:start}
 .kcol{background:#eef3f7;border-radius:10px;padding:8px;min-height:180px;transition:background .15s}
 .kcol.alvo{background:#dcebe4;outline:2px dashed #16845b}

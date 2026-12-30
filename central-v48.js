@@ -1279,8 +1279,8 @@ async function funil(){
  const recente=r=>{const d=diasDe(r.status);return !d||Date.now()-new Date(r.ultima_interacao_em||r.criado_em)<d*864e5||r.status==='Novo'&&r.proximo_contato_em&&new Date(r.proximo_contato_em)<new Date()};
  async function situacao(){const {data}=await db.rpc('ci360_kanban_config_ver',{p_empresa:T});if(data)KB=data;if(!situ.options[2])try{KM=(await import('./kanban-setup360.js?v=2')).MOTIVOS;for(const k in KM)situ.add(new Option(KM[k],k))}catch{}}
  const disp=e('div');p.append(disp);minhaDisponibilidade(disp);
- const board=e('div','','kanban');
- p.append(e('p','Arraste o cartão para mudar a etapa. Clique no cartão para abrir a ficha: assumir, anotar, marcar retorno ou passar para outro corretor.','muted'),bar,board);
+ const board=e('div','','kanban'),linha=e('div','','klinha');linha.setAttribute('role','status');
+ p.append(e('p','Arraste o cartão para mudar a etapa. Clique no cartão para abrir a ficha: assumir, anotar, marcar retorno ou passar para outro corretor.','muted'),bar,linha,board);
  setupCartoes(['kanban'],{kanban:d=>{KB=d;desenhar()}}).then(c=>{if(c.kanban&&p.isConnected)p.after(c.kanban)}).catch(()=>{});
  let colMin=new Set();try{colMin=new Set(JSON.parse(localStorage.getItem('ci360:kanban-min:'+T)||'[]'))}catch{}
  let rows=[];const limite={};
@@ -1305,16 +1305,13 @@ async function funil(){
  function desenhar(){
   const larg=[],rol={};for(const c of board.querySelectorAll('.kcol'))rol[c.dataset.etapa]=c.querySelector('.kbody')?.scrollTop||0;board.replaceChildren();
   $('indicadores').replaceChildren();
-  metric('Clientes',rows.length);
-  metric('Novos',rows.filter(r=>r.status==='Novo').length);
-  metric('Em andamento',rows.filter(r=>['Em atendimento','Visita agendada','Proposta enviada'].includes(r.status)).length);
-  metric('Ganhos',rows.filter(r=>r.status==='Ganho').length);
-  metric('Precisam de ação',Object.keys(KB?.clientes||{}).length);
-  metric('Retornos vencidos',rows.filter(r=>r.proximo_contato_em&&new Date(r.proximo_contato_em)<new Date()&&!['Ganho','Perdido','Descartado','Concluído'].includes(r.status)).length);
   const termo=busca.value.toLowerCase().trim();
   const sit=r=>KB?.clientes?.[r.id],some=KB?.config?.semaut==='ocultar';
   const base=rows.filter(r=>(!some||r.consentimento||!!termo||['Ganho','Perdido','Descartado','Concluído'].includes(r.status))&&(!situ.value||(situ.value==='*'?sit(r):sit(r)?.r===situ.value))&&(!origem.value||r.origem===origem.value)&&(!termo||[r.nome,r.telefone,r.empreendimento].join(' ').toLowerCase().includes(termo)));
   const livre=!!termo||!!situ.value;
+  // V308: números só do que está na tela; os totais ficam no Resumo
+  {const v=livre?base:base.filter(recente),n=f=>v.filter(f).length,item=(q,um,varios)=>{const x=e('span');x.append(e('b',String(q)),document.createTextNode(' '+(q===1?um:varios)));return x};
+   linha.replaceChildren(item(v.length,'cliente na tela','clientes na tela'),item(n(r=>FIXAS.includes(r.status)),'em andamento','em andamento'),item(n(r=>sit(r)),'precisa de ação','precisam de ação'),item(n(r=>r.proximo_contato_em&&new Date(r.proximo_contato_em)<new Date()&&!['Ganho','Perdido','Descartado','Concluído'].includes(r.status)),'retorno vencido','retornos vencidos'))}
   for(const et of ETAPAS){
    const todos=base.filter(r=>r.status===et),lista=livre?todos:todos.filter(recente),fora=todos.length-lista.length;
    if(et==='Concluído'&&!todos.length)continue;
@@ -2306,7 +2303,13 @@ const TELA={'ia|Resumo':'ia','ia|SLA':'ia','agenda|Resumo':'agenda','negociacoes
  'equipes|Resumo':'equipes','equipes|Desempenho':'equipes','documentos|Resumo':'documentos','juridico|Resumo':'documentos',
  'financeiro|Resumo':'financeiro','leads|Resumo':'leads','leads|Temperatura':'leads','leads|Recuperação':'leads','comercial|Resumo':'leads','comercial|Conversões':'leads'};
 const fmt=(v,f)=>v==null?null:f==='brl'?Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):f==='pct'?String(v).replace('.',',')+'%':f==='min'?v+' min':Number(v).toLocaleString('pt-BR');
+// V308: totais do funil, no Resumo
+async function totaisFunil(host){
+ const {data,error}=await db.rpc('ci360_funil_listar',{p_empresa:T});if(!host.isConnected)return;if(error){host.append(e('p','Não foi possível carregar: '+error.message));return}
+ const R=data||[],n=s=>R.filter(r=>r.status===s).length,g=e('div','','kresumo');for(const [t,q] of [['Total de clientes',R.length],...ETAPAS.filter(x=>x!=='Concluído'||n(x)).map(x=>[x,n(x)]),['Sem autorização de contato',R.filter(r=>!r.consentimento).length]]){const c=e('div');c.append(e('span',t),e('strong',String(q)));g.append(c)}host.append(g);
+}
 async function telaInteligente(k){
+ if(k==='leads'&&tab==='Resumo'){const h=panel('Todos os clientes do funil');h.append(e('p','Total guardado no sistema, sem filtro de período.','muted'));totaisFunil(h)}
  const topo=e('div','','actions');topo.style.margin='0 0 6px';
  for(const d of [7,30,90])topo.append(button(d+' dias',()=>{PERIODO=d;render()},PERIODO===d?'':'sec'));
  $('conteudo').append(topo);
