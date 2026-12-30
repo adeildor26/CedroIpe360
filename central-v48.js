@@ -3739,15 +3739,15 @@ async function rel002Gerencial(){
 
 // V311: menu por centrais. A lateral fica curta e cada central mostra tudo o que tem dentro dela.
 const CENTRAIS=[
- ['atendimento','💬','Atendimento','Clientes, conversas, Íris e agenda',['leads','ia','agenda']],
- ['vendas','🤝','Vendas','Negociações, contratos e pós-venda',['comercial','negociacoes','documentos','posvenda']],
- ['captacao','🎯','Captação','Íris Hunter, prospecção e parceiros',['hunter','prospeccao','parceiros']],
- ['imoveis','🏢','Imóveis','Cadastro, portais e regiões',['imoveis','portais','mercado']],
- ['marketing','📣','Marketing','Campanhas, vídeos e redes sociais',['marketing','midia','studio','redes','conteudo']],
- ['equipe','👥','Equipe','Cadastro, organograma e acessos',['administracao','equipes']],
- ['resultados','🧭','Resultados','Negócios, equipes, destaques e onde agir',['executivo']],
- ['gestao','📊','Gestão','Financeiro e jurídico',['financeiro','juridico']],
- ['sistema','🛠','Sistema','Licenças, empresas e integrações',['saas','integracoes']]
+ ['atendimento','💬','Clientes e atendimento','Conversas, Íris e visitas',['leads','ia','agenda']],
+ ['vendas','🤝','Vendas e contratos','Propostas e pós-venda',['comercial','negociacoes','documentos','posvenda']],
+ ['captacao','🎯','Buscar novos clientes','Hunter, empresas e parceiros',['hunter','prospeccao','parceiros']],
+ ['imoveis','🏢','Imóveis e portais','Cadastro, OLX, ZAP e VivaReal',['imoveis','portais','mercado']],
+ ['marketing','📣','Marketing e divulgação','Vídeos, posts e anúncios',['marketing','midia','studio','redes','conteudo']],
+ ['equipe','👥','Equipe e acessos','Cadastro, organograma e cargos',['administracao','equipes']],
+ ['resultados','🧭','Resultados e ranking','Os melhores e onde agir',['executivo']],
+ ['gestao','📊','Financeiro e jurídico','Comissões, despesas e LGPD',['financeiro','juridico']],
+ ['sistema','🛠','Sistema e licenças','Custos, planos e conexões',['saas','integracoes']]
 ];
 const AREA_TXT={midia:'Anúncios pagos e aprovações.',leads:'Funil, campanhas de WhatsApp e recuperação de clientes.',ia:'O que a Íris respondeu e como ela trabalha.',agenda:'Visitas, compromissos e publicações.',comercial:'Funil de vendas e conversões.',negociacoes:'Propostas em aberto e vendas fechadas.',documentos:'Contratos, documentos e assinaturas.',posvenda:'Relacionamento depois da venda.',hunter:'Contatos novos para chamar todo dia.',prospeccao:'Base de empresas e oportunidades.',parceiros:'Construtoras e importações.',imoveis:'Cadastro, fotos, plantas e vídeos.',portais:'Anúncios na OLX, ZAP, VivaReal e Chaves na Mão.',mercado:'Bairros, preços e mobilidade.',marketing:'Criar, aprovar e acompanhar campanhas.',studio:'Criar vídeos, aprovar e agendar.',redes:'Publicações, conexões e interações.',conteudo:'O que dá mais resultado nas redes.',executivo:'Painel geral e relatórios.',equipes:'Corretores, metas e desempenho.',financeiro:'Receitas, despesas e comissões.',administracao:'Usuários, permissões e sites.',juridico:'LGPD, garantias e pendências.',saas:'Empresas, pacotes e licenças.',integracoes:'Situação dos serviços conectados.'};
 let vigiaLigado=false;
@@ -3768,9 +3768,9 @@ menu=function(){
  if(!curto){nav.prepend(troca);return}
  $('buscaMenu').placeholder='Buscar qualquer tela';if(q)return;
  nav.replaceChildren();const da=CENTRAL||(CENTRAIS.find(c=>c[4].includes(area))||[])[0];
- const item=(ic,nome,fn,on)=>{const b=button('',fn);b.classList.add('mcentral');const i=e('span',ic);i.setAttribute('aria-hidden','true');b.append(i,e('span',nome));if(on){b.classList.add('active');b.setAttribute('aria-current','true')}nav.append(b)};
- item('🏠','Todas as centrais',()=>abrirCentral('inicio'),da==='inicio');
- for(const c of centraisVisiveis())item(c[1],c[2],()=>abrirCentral(c[0]),da===c[0]);
+ const item=(ic,nome,sub,fn,on)=>{const b=button('',fn);b.classList.add('mcentral');const i=e('span',ic);i.setAttribute('aria-hidden','true');const tx=e('span',nome,'mnome');tx.append(e('small',sub));b.append(i,tx);b.setAttribute('aria-label',nome+': '+sub);if(on){b.classList.add('active');b.setAttribute('aria-current','true')}nav.append(b)};
+ item('🏠','Início','Tudo em um lugar só',()=>abrirCentral('inicio'),da==='inicio');
+ for(const c of centraisVisiveis())item(c[1],c[2],c[3],()=>abrirCentral(c[0]),da===c[0]);
  const fav=lerMenu('favoritos');if(fav.length){nav.append(e('p','★ Favoritos','mtitulo'));for(const [a,t] of fav)revLink(nav,a,t,rotuloTela(a,t)+' · '+areas[a][1])}
  nav.append(troca);side.scrollTop=0;
 };
@@ -3781,7 +3781,7 @@ render=function(){
  const host=$('conteudo'),g=e('div','','cgrade');
  const cartao=(tit,txt,abrir,links)=>{const s=e('section','','ccartao'),h=e('h3'),b=button(tit,abrir);b.classList.add('ctit');h.append(b);s.append(h,e('p',txt));const d=e('div','','clinks');for(const [n,f] of links)d.append(button(n,f,'sec'));s.append(d);g.append(s)};
  if(c){
-  $('titulo').textContent='Central '+(c[0]==='equipe'?'da ':'de ')+c[2];$('descricao').textContent=c[3];const b=button('← Todas as centrais',()=>abrirCentral('inicio'));b.classList.add('mvolta');$('breadcrumb').replaceChildren(b,document.createTextNode(' / '+c[2]));
+  $('titulo').textContent=c[2];$('descricao').textContent=c[3];const b=button('← Todas as centrais',()=>abrirCentral('inicio'));b.classList.add('mvolta');$('breadcrumb').replaceChildren(b,document.createTextNode(' / '+c[2]));
   // V312: o que mais se procura vem primeiro
   const destaque=(tit,txt,L)=>{const x=e('section','','ccartao cdestaque');x.append(e('h3',tit),e('p',txt));const d=e('div','','clinks');for(const [n,f,k] of L)d.append(button(n,f,k||'sec'));x.append(d);host.append(x)};
   if(c[0]==='equipe'&&lideraEquipe()||c[0]==='resultados'&&(revPode('leads','Funil')||revPode('comercial','Funil'))){const q=e('div');host.append(q);import('./equipe360.js?v=4').then(m=>{if(q.isConnected)return m.centralEquipe({modo:c[0],lidera:lideraEquipe(),irResultados:()=>abrirCentral('resultados'),ficha:id=>fichaCliente(id,()=>{}),adm:['administrador','diretoria'].includes(CARGO),irFunil:()=>open(revPode('leads','Funil')?'leads':'comercial','Funil'),db,T,EMPRESA,e,button,host:q,aviso,fone:foneTela,abrir:(t,id)=>{USU_EMPRESA=T;PERM_ABRIR=id||'';open('administracao',t)},convite:async(p,site)=>{const {data,error}=await db.rpc('ci360_acesso_link_criar',{p_empresa:T,p_email:p.email});if(error||!data?.token)throw new Error(error?.message||'Link não gerado.');return mensagemConvite({nome:p.nome,_e:{nome:EMPRESA,site:site||location.origin}},data.token)}})}).catch(()=>aviso('Não foi possível abrir. Atualize a página.'))}
