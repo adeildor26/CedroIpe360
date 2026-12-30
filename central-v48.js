@@ -3185,10 +3185,7 @@ function revMenu(){
  nav.replaceChildren();
  function group(host,key,title,fn,active=false){const d=e('details');d.dataset.rev=key;d.append(e('summary',title));fn(d);if(d.children.length>1){d.open=!!q||(cedro?!menuFechados.has(key):active||prev.has(key));host.append(d);}}
  const add=(host,id,t,label,context='')=>{if(match(label+' '+t+' '+context))revLink(host,id,t,label);};
- add(nav,'hunter','Hoje','🎯 Íris Hunter: oportunidades do dia','agente prospecção prospeccao parceiros leads robô');
- add(nav,'hunter','Google Maps','🗺️ Íris Hunter: buscar no Google Maps','parceiros mapa');
- add(nav,'hunter','Captados','📇 Íris Hunter: contatos captados','leads parceiros origem');
- add(nav,'hunter','Trabalho do agente','🤖 Íris Hunter: ver o agente trabalhando','agente busca robô');
+ add(nav,'hunter','Hoje','🎯 Íris Hunter','oportunidades do dia agente prospecção prospeccao parceiros leads robô google maps mapa contatos captados origem ver o agente trabalhando busca');
  add(nav,'portais','Anúncios','📢 Portais: sites grátis, ZAP, VivaReal, OLX, Chaves na Mão','integração integracao anuncio anunciar portal viva real');
  const atalhos=e('div');
  add(atalhos,'imoveis','Catálogo',rotuloTela('imoveis','Catálogo'),'lista galeria imóveis empreendimentos');
