@@ -9,11 +9,13 @@ const OPCOES = [
   ['fotos', 'Fotos', [['muitas', 'Muitas, até 10 por imóvel'], ['auto', 'Até 6 por imóvel'], ['principais', 'Só as 3 principais'], ['nao', 'Não envia, chama o corretor']]],
   ['preco', 'Preço', [['sim', 'Mostra "a partir de"'], ['nao', 'Não mostra, o corretor informa']]],
   ['simulacao', 'Simulação', [['sim', 'Faz até 3 por dia'], ['nao', 'Não faz, chama o corretor']]],
+  ['composicao', 'Composição de renda', [['sim', 'Explica que dá para somar a renda'], ['nao', 'Não comenta']]],
   ['corretor', 'Chamar o corretor', [['visita', 'Quando o cliente pedir'], ['logo', 'Logo na primeira resposta']]],
   ['tom', 'Jeito de falar', [['amigavel', 'Simpático e próximo'], ['formal', 'Formal e cordial']]]
 ];
 
-const CANAIS = [['whatsapp', 'WhatsApp'], ['redes', 'Facebook e Instagram'], ['portais', 'OLX, ZAP e outros portais']];
+const CANAIS = [['whatsapp', 'WhatsApp'], ['redes', 'Facebook e Instagram'], ['olx', 'OLX, ZAP e VivaReal'], ['chavesnamao', 'Chaves na Mão']];
+const CATEGORIAS = [['decorado', 'Decorado'], ['fachada', 'Fachada'], ['lazer', 'Lazer'], ['planta', 'Planta'], ['localizacao', 'Localização'], ['video', 'Vídeo'], ['obra', 'Obra, só quando o cliente pedir']];
 
 export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
   const p = panel('Setup da Íris');
@@ -31,22 +33,28 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
   for (const [cod, nome, txt] of MODELOS) {
     const l = e('label'), t = e('b'), r = e('input'); r.type = 'radio'; r.name = 'iris-modelo'; r.value = cod; radios[cod] = r;
     t.append(r, document.createTextNode(nome)); l.append(t, e('span', txt)); modelos.append(l);
-    r.onchange = () => { if (M[cod]) for (const [k] of OPCOES) sel[k].value = M[cod][k]; desenha(); };
+    r.onchange = () => { if (M[cod]) for (const [k] of OPCOES) if (M[cod][k]) sel[k].value = M[cod][k]; desenha(); };
   }
   const campo = (rot, el, ajuda) => { const l = e('label', rot, 'iris-c'); l.append(el); if (ajuda) l.append(e('small', ajuda)); return l; };
   const nome = e('input'); nome.type = 'text'; nome.maxLength = 20;
   esq.append(campo('Nome da assistente', nome));
   for (const [k, rot, ops] of OPCOES) {
     const s = e('select'); for (const [v, t] of ops) s.add(new Option(t, v)); sel[k] = s;
-    s.onchange = () => { radios.personalizado.checked = true; desenha(); };
+    s.onchange = () => { if (k !== 'composicao') radios.personalizado.checked = true; desenha(); };
     esq.append(campo(rot, s));
   }
   const frase = e('textarea'); frase.rows = 2; frase.maxLength = 200; frase.placeholder = 'Ex.: Plantão todos os dias, das 9h às 18h.';
   esq.append(campo('Informação da empresa', frase, 'A Íris usa quando ajudar na conversa.'));
 
-  const canais = e('fieldset'), liga = {}; canais.style.cssText = 'border:0;padding:0;margin:14px 0'; canais.append(e('legend', 'Onde a Íris atende'));
-  for (const [k, rot] of CANAIS) { const l = e('label', ' ' + rot), c = e('input'); c.type = 'checkbox'; c.style.width = 'auto'; l.style.cssText = 'display:inline-flex;gap:8px;align-items:center;margin:8px 18px 0 0'; l.prepend(c); liga[k] = c; canais.append(l); }
-  canais.append(e('small', 'No chat do site ela atende sempre. Canal desmarcado fica só com a sua equipe.')); canais.lastChild.style.cssText = 'display:block;margin-top:8px';
+  const marcas = (titulo, lista, nota) => {
+    const f = e('fieldset'), m = {}; f.style.cssText = 'border:0;padding:0;margin:14px 0'; f.append(e('legend', titulo));
+    for (const [k, rot] of lista) { const l = e('label', ' ' + rot), c = e('input'); c.type = 'checkbox'; c.style.width = 'auto'; l.style.cssText = 'display:inline-flex;gap:8px;align-items:center;margin:8px 18px 0 0'; l.prepend(c); m[k] = c; c.onchange = () => desenha(); f.append(l); }
+    if (nota) { const n = e('small', nota); n.style.cssText = 'display:block;margin-top:8px'; f.append(n); }
+    return [f, m];
+  };
+  const temPortal = CANAIS.filter(([k]) => !['olx', 'chavesnamao'].includes(k) || D.portais?.[k]);
+  const [canais, liga] = marcas('Onde a Íris atende', temPortal, 'Aparecem só os portais ligados na sua conta. No chat do site ela atende sempre. Canal desmarcado fica só com a sua equipe.');
+  const [cats, cat] = marcas('Quais fotos ela pode enviar', CATEGORIAS, 'O que ficar desmarcado, o corretor envia.');
 
   const caixa = e('div'), linhas = e('div'), mais = button('+ Nova resposta', () => { linha('', ''); }, 'sec');
   caixa.append(e('h3', 'Respostas da sua empresa'), e('p', 'Ensine a Íris a responder do seu jeito. Até 10 respostas.', 'muted'), linhas, mais);
@@ -59,22 +67,24 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
   const respostas = () => [...linhas.children].map(d => ({ quando: d.querySelector('input').value.trim(), responda: d.querySelector('textarea').value.trim() }));
 
   function desenha() {
-    const f = sel.tom.value === 'formal', n = nome.value.trim() || 'Íris', preco = sel.preco.value === 'sim', fo = sel.fotos.value, chama = 'Quer que eu peça para um corretor falar com você?';
+    const f = sel.tom.value === 'formal', n = nome.value.trim() || 'Íris', preco = sel.preco.value === 'sim', fo = sel.fotos.value, tipos = CATEGORIAS.filter(([k]) => cat[k].checked && k !== 'obra').map(x => x[1].toLowerCase()).slice(0, 3).join(', '), chama = 'Quer que eu peça para um corretor falar com você?';
     const L = [['eu', 'Oi, quero apartamento na região']];
     L.push(['', (f ? 'Olá, sou a ' + n + '. Tenho estas opções:' : 'Oi! Sou a ' + n + ' 😊 Que bom te ver por aqui! Olha só:') + '\n🏢 Residencial Exemplo: 2 quartos' + (preco ? ', a partir de R$ 000.000' : '') + '\n' + (sel.corretor.value === 'logo' ? chama : fo === 'nao' ? 'É para morar ou investir?' : 'Quer que eu te mande as fotos?')]);
-    L.push(['eu', 'Manda fotos'], ['', fo === 'nao' ? 'As fotos são enviadas pelo corretor. ' + chama : 'Já te mando!\n[' + ({ muitas: 'até 10', auto: 'até 6', principais: '3' }[fo]) + ' fotos do imóvel]']);
+    L.push(['eu', 'Manda fotos'], ['', fo === 'nao' ? 'As fotos são enviadas pelo corretor. ' + chama : 'Já te mando!\n[' + ({ muitas: 'até 10', auto: 'até 6', principais: '3' }[fo]) + ' fotos: ' + (tipos || 'nenhuma categoria marcada') + ']']);
+    cats.hidden = fo === 'nao';
     if (!preco) L.push(['eu', 'Qual o valor?'], ['', 'O corretor passa o valor atualizado. ' + chama]);
     L.push(['eu', 'Quanto fica a parcela?'], ['', sel.simulacao.value === 'sim' ? 'Faço uma estimativa para você! Qual é a renda da família?' : 'Quem faz a simulação é o corretor. ' + chama]);
+    if (sel.simulacao.value === 'sim' && sel.composicao.value === 'sim') L.push(['eu', 'Acho que não vou conseguir pagar'], ['', 'Calma, tem jeito! Dá para somar a renda com alguém, como esposo, pais ou irmãos, para ajudar na aprovação. Tem alguém que somaria com você? Quem confirma é o banco.']);
     const r = respostas().find(x => x.quando && x.responda); if (r) L.push(['eu', r.quando + '?'], ['', r.responda]);
     chat.replaceChildren(e('b', 'Exemplo de conversa'), ...L.map(([c, t]) => e('p', t, c))); chat.firstChild.style.cssText = 'display:block;margin-bottom:10px';
   }
   function preenche() {
-    (radios[C.modelo] || radios.basico).checked = true; for (const [k] of OPCOES) sel[k].value = C[k]; for (const [k] of CANAIS) liga[k].checked = C.canais?.[k] !== false;
+    (radios[C.modelo] || radios.basico).checked = true; for (const [k] of OPCOES) sel[k].value = C[k]; for (const k in liga) liga[k].checked = C.canais?.[k] !== false; for (const k in cat) cat[k].checked = !C.categorias || C.categorias.includes(k);
     nome.value = C.nome === 'Iris' ? 'Íris' : C.nome; frase.value = C.frase || ''; linhas.replaceChildren(); (C.respostas || []).forEach(x => linha(x.quando, x.responda)); desenha();
   }
   const estado = e('p', ''), salvar = button('Salvar e usar', () => form.requestSubmit()), acoes = e('div', '', 'actions');
   estado.setAttribute('role', 'status'); acoes.append(salvar, button('Desfazer', () => { preenche(); estado.textContent = ''; }, 'sec'));
-  grade.append(esq, chat); form.append(modelos, canais, grade, caixa, e('p', 'A empresa é responsável pelas opções e textos que escolher. Cada mudança fica registrada com data e usuário. A Íris nunca inventa preço ou imóvel, não promete crédito e para quando o cliente pede.', 'muted'), acoes, estado);
+  grade.append(esq, chat); form.append(modelos, canais, cats, grade, caixa, e('p', 'A empresa é responsável pelas opções e textos que escolher. Cada mudança fica registrada com data e usuário. A Íris nunca inventa preço ou imóvel, não promete crédito e para quando o cliente pede.', 'muted'), acoes, estado);
   p.append(css, form); nome.oninput = frase.oninput = desenha; preenche();
   if (C.atualizado_em) estado.textContent = 'Última mudança: ' + new Date(C.atualizado_em).toLocaleString('pt-BR');
 
@@ -83,7 +93,8 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
     const R = respostas(), torta = R.some(x => !x.quando !== !x.responda);
     if (torta) { estado.textContent = 'Complete a pergunta e a resposta, ou tire a linha vazia.'; return; }
     salvar.disabled = true; estado.textContent = 'Salvando...';
-    const dados = { modelo: Object.keys(radios).find(k => radios[k].checked), nome: nome.value, frase: frase.value, respostas: R.filter(x => x.quando), canais: Object.fromEntries(CANAIS.map(([k]) => [k, liga[k].checked])) };
+    const dados = { modelo: Object.keys(radios).find(k => radios[k].checked), nome: nome.value, frase: frase.value, respostas: R.filter(x => x.quando), canais: { ...C.canais, ...Object.fromEntries(Object.keys(liga).map(k => [k, liga[k].checked])) }, categorias: Object.keys(cat).filter(k => cat[k].checked) };
+    if (sel.fotos.value !== 'nao' && !dados.categorias.length) { salvar.disabled = false; estado.textContent = 'Marque pelo menos uma categoria de fotos, ou escolha não enviar fotos.'; return; }
     for (const [k] of OPCOES) dados[k] = sel[k].value;
     const { data, error: er } = await db.rpc('ci360_iris_config_salvar', { p_empresa: T, p_dados: dados });
     salvar.disabled = false; if (!ativa()) return;
