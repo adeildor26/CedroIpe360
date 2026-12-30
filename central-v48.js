@@ -1273,10 +1273,13 @@ async function funil(){
  bar.append(button('+ Cadastrar lead',()=>cadastrarLead(()=>carregar(true)),'ok'),busca,origem,button('Atualizar',()=>carregar(),'sec'));
  // V304: Setup do Kanban e filtro de quem precisa de ação
  let KB=null,KM={};const situ=select([['','Todos os clientes'],['*','Precisam de ação']]);situ.style.width='auto';situ.setAttribute('aria-label','Situação do cliente');origem.after(situ);
+ // V306: abre sempre nos últimos 7 dias; negócio em andamento e busca não são escondidos
+ const per=select([['7','Últimos 7 dias'],['14','Últimos 14 dias'],['30','Últimos 30 dias'],['0','Todos, mais de 30 dias']]);per.style.width='auto';per.setAttribute('aria-label','Período');origem.before(per);const antigos=e('p','','muted');antigos.setAttribute('role','status');
+ const FIXAS=['Em atendimento','Visita agendada','Proposta enviada'],recente=r=>per.value==='0'||FIXAS.includes(r.status)||Date.now()-new Date(r.ultima_interacao_em||r.criado_em)<Number(per.value)*864e5||r.proximo_contato_em&&new Date(r.proximo_contato_em)<new Date()&&r.status==='Novo';
  async function situacao(){const {data}=await db.rpc('ci360_kanban_config_ver',{p_empresa:T});if(data)KB=data;if(!situ.options[2])try{KM=(await import('./kanban-setup360.js?v=2')).MOTIVOS;for(const k in KM)situ.add(new Option(KM[k],k))}catch{}}
  const disp=e('div');p.append(disp);minhaDisponibilidade(disp);
  const board=e('div','','kanban');
- p.append(e('p','Arraste o cartão para mudar a etapa. Clique no cartão para abrir a ficha: assumir, anotar, marcar retorno ou passar para outro corretor.','muted'),bar,board);
+ p.append(e('p','Arraste o cartão para mudar a etapa. Clique no cartão para abrir a ficha: assumir, anotar, marcar retorno ou passar para outro corretor.','muted'),bar,antigos,board);
  setupCartoes(['kanban'],{kanban:d=>{KB=d;desenhar()}}).then(c=>{if(c.kanban&&p.isConnected)p.after(c.kanban)}).catch(()=>{});
  let colMin=new Set();try{colMin=new Set(JSON.parse(localStorage.getItem('ci360:kanban-min:'+T)||'[]'))}catch{}
  let rows=[];const limite={};
@@ -1309,12 +1312,14 @@ async function funil(){
   metric('Retornos vencidos',rows.filter(r=>r.proximo_contato_em&&new Date(r.proximo_contato_em)<new Date()&&!['Ganho','Perdido','Descartado','Concluído'].includes(r.status)).length);
   const termo=busca.value.toLowerCase().trim();
   const sit=r=>KB?.clientes?.[r.id],some=KB?.config?.semaut==='ocultar';
-  const vis=rows.filter(r=>(!some||r.consentimento||!!termo||['Ganho','Perdido','Descartado','Concluído'].includes(r.status))&&(!situ.value||(situ.value==='*'?sit(r):sit(r)?.r===situ.value))&&(!origem.value||r.origem===origem.value)&&(!termo||[r.nome,r.telefone,r.empreendimento].join(' ').toLowerCase().includes(termo)));
+  const base=rows.filter(r=>(!some||r.consentimento||!!termo||['Ganho','Perdido','Descartado','Concluído'].includes(r.status))&&(!situ.value||(situ.value==='*'?sit(r):sit(r)?.r===situ.value))&&(!origem.value||r.origem===origem.value)&&(!termo||[r.nome,r.telefone,r.empreendimento].join(' ').toLowerCase().includes(termo)));
+  const vis=termo||situ.value?base:base.filter(recente),fora=base.length-vis.length;
+  antigos.replaceChildren();if(fora){const v=button('Ver todos',()=>{per.value='0';desenhar()},'sec');v.style.marginLeft='10px';antigos.append(fora+(fora===1?' cliente mais antigo está escondido':' clientes mais antigos estão escondidos')+' por este período.',v)}
   for(const et of ETAPAS){
    const lista=vis.filter(r=>r.status===et);
    if(et==='Concluído'&&!lista.length)continue;
    const col=e('section','','kcol');col.dataset.etapa=et;
-   const head=e('header','','khead');const min=colMin.has(et),bm=button(min?'+':'–',()=>{min?colMin.delete(et):colMin.add(et);try{localStorage.setItem('ci360:kanban-min:'+T,JSON.stringify([...colMin]))}catch{}desenhar()},'sec kmin');bm.setAttribute('aria-expanded',String(!min));bm.setAttribute('aria-label',(min?'Maximizar ':'Minimizar ')+et);bm.title=min?'Maximizar':'Minimizar';
+   const head=e('header','','khead');const min=colMin.has(et),bm=button(min?'+':'–',()=>{min?colMin.delete(et):colMin.add(et);try{localStorage.setItem('ci360:kanban-min:'+T,JSON.stringify([...colMin]))}catch{}desenhar()},'sec');bm.classList.add('kmin');bm.setAttribute('aria-expanded',String(!min));bm.setAttribute('aria-label',(min?'Maximizar ':'Minimizar ')+et);bm.title=min?'Maximizar':'Minimizar';
    head.append(e('b',et),e('span',String(lista.length),'tag'),bm);col.append(head);if(min)col.classList.add('kmini');larg.push(min?'58px':'minmax(var(--kcol,150px),1fr)');
    const body=e('div','','kbody');body.hidden=min;
    col.ondragover=ev=>{ev.preventDefault();col.classList.add('alvo')};
@@ -1343,7 +1348,7 @@ async function funil(){
   board.style.gridTemplateColumns=larg.join(' ');
  }
  function detalhe(r){fichaCliente(r.id,()=>carregar(true))}
- busca.oninput=desenhar;origem.onchange=situ.onchange=desenhar;
+ busca.oninput=desenhar;origem.onchange=situ.onchange=per.onchange=desenhar;
  await carregar();autoAtualizar(p,()=>carregar(true));
 }
 
