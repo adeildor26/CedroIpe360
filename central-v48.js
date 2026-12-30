@@ -3971,4 +3971,54 @@ menu=function(){
  $('menu').append(d);
 };
 
+// V311: menu por centrais. A lateral fica curta e cada central mostra tudo o que tem dentro dela.
+const CENTRAIS=[
+ ['atendimento','💬','Atendimento','Clientes, conversas, Íris e agenda',['leads','ia','agenda']],
+ ['vendas','🤝','Vendas','Negociações, contratos e pós-venda',['comercial','negociacoes','documentos','posvenda']],
+ ['captacao','🎯','Captação','Íris Hunter, prospecção e parceiros',['hunter','prospeccao','parceiros']],
+ ['imoveis','🏢','Imóveis','Cadastro, portais e regiões',['imoveis','portais','mercado']],
+ ['marketing','📣','Marketing','Campanhas, vídeos e redes sociais',['marketing','studio','redes','conteudo']],
+ ['gestao','📊','Gestão','Resultados, equipe e financeiro',['executivo','equipes','financeiro','administracao','juridico']],
+ ['sistema','🛠','Sistema','Licenças, empresas e integrações',['saas','integracoes']]
+];
+const AREA_TXT={leads:'Funil, campanhas de WhatsApp e recuperação de clientes.',ia:'O que a Íris respondeu e como ela trabalha.',agenda:'Visitas, compromissos e publicações.',comercial:'Funil de vendas e conversões.',negociacoes:'Propostas em aberto e vendas fechadas.',documentos:'Contratos, documentos e assinaturas.',posvenda:'Relacionamento depois da venda.',hunter:'Contatos novos para chamar todo dia.',prospeccao:'Base de empresas e oportunidades.',parceiros:'Construtoras e importações.',imoveis:'Cadastro, fotos, plantas e vídeos.',portais:'Anúncios na OLX, ZAP, VivaReal e Chaves na Mão.',mercado:'Bairros, preços e mobilidade.',marketing:'Criar, aprovar e acompanhar campanhas.',studio:'Criar vídeos, aprovar e agendar.',redes:'Publicações, conexões e interações.',conteudo:'O que dá mais resultado nas redes.',executivo:'Painel geral e relatórios.',equipes:'Corretores, metas e desempenho.',financeiro:'Receitas, despesas e comissões.',administracao:'Usuários, permissões e sites.',juridico:'LGPD, garantias e pendências.',saas:'Empresas, pacotes e licenças.',integracoes:'Situação dos serviços conectados.'};
+let CENTRAL='';
+const chaveCurto='ci360:menu-completo',menuCurto=()=>{try{return localStorage.getItem(chaveCurto)!=='1'}catch{return true}};
+const telasDe=id=>revTabs(id).filter(t=>revPode(id,t)&&!(id==='saas'&&!revAdmin()));
+const areasDe=c=>c[4].filter(id=>areas[id]&&telasDe(id).length),centraisVisiveis=()=>CENTRAIS.filter(c=>areasDe(c).length);
+const usaCentrais=()=>authorized&&!lic008Dados?.liberada;
+function abrirCentral(id){CENTRAL=id;const c=CENTRAIS.find(x=>x[0]===id);area=(c&&areasDe(c)[0])||area;tab='';$('buscaMenu').value='';menu();render();scrollTo(0,0)}
+const menuV311=menu,renderV311=render,openV311=open;
+open=function(id,t){CENTRAL='';if(usaCentrais()&&menuCurto())$('buscaMenu').value='';return openV311(id,t)};
+menu=function(){
+ menuV311();const nav=$('menu'),side=$('sidebar'),curto=usaCentrais()&&menuCurto(),q=$('buscaMenu').value.trim();
+ side.classList.toggle('mcurto',curto);if(!usaCentrais())return;
+ const troca=button(curto?'Ver menu completo':'Usar menu por centrais',()=>{try{localStorage.setItem(chaveCurto,curto?'1':'0')}catch{}$('buscaMenu').value='';menu()});troca.classList.add('mtroca');
+ if(!curto){nav.prepend(troca);return}
+ $('buscaMenu').placeholder='Buscar qualquer tela';if(q)return;
+ nav.replaceChildren();const da=CENTRAL||(CENTRAIS.find(c=>c[4].includes(area))||[])[0];
+ const item=(ic,nome,fn,on)=>{const b=button('',fn);b.classList.add('mcentral');const i=e('span',ic);i.setAttribute('aria-hidden','true');b.append(i,e('span',nome));if(on){b.classList.add('active');b.setAttribute('aria-current','true')}nav.append(b)};
+ item('🏠','Todas as centrais',()=>abrirCentral('inicio'),da==='inicio');
+ for(const c of centraisVisiveis())item(c[1],c[2],()=>abrirCentral(c[0]),da===c[0]);
+ const fav=lerMenu('favoritos');if(fav.length){nav.append(e('p','★ Favoritos','mtitulo'));for(const [a,t] of fav)revLink(nav,a,t,rotuloTela(a,t)+' · '+areas[a][1])}
+ nav.append(troca);side.scrollTop=0;
+};
+render=function(){
+ if(!usaCentrais()||!CENTRAL){renderV311();
+  if(usaCentrais()){const c=CENTRAIS.find(x=>x[4].includes(area));if(c&&!$('breadcrumb').querySelector('button')){const b=button('← '+c[2],()=>abrirCentral(c[0]));b.classList.add('mvolta');$('breadcrumb').replaceChildren(b,document.createTextNode(' / '+areas[area][1]))}}return}
+ const c=CENTRAIS.find(x=>x[0]===CENTRAL&&areasDe(x).length);seq++;for(const x of ['submenus','indicadores','conteudo','aviso'])$(x).replaceChildren();
+ const host=$('conteudo'),g=e('div','','cgrade');
+ const cartao=(tit,txt,abrir,links)=>{const s=e('section','','ccartao'),h=e('h3'),b=button(tit,abrir);b.classList.add('ctit');h.append(b);s.append(h,e('p',txt));const d=e('div','','clinks');for(const [n,f] of links)d.append(button(n,f,'sec'));s.append(d);g.append(s)};
+ if(c){
+  $('titulo').textContent='Central de '+c[2];$('descricao').textContent=c[3];const b=button('← Todas as centrais',()=>abrirCentral('inicio'));b.classList.add('mvolta');$('breadcrumb').replaceChildren(b,document.createTextNode(' / '+c[2]));
+  for(const id of areasDe(c)){const L=telasDe(id);cartao(areas[id][1],AREA_TXT[id]||'',()=>open(id,L[0]),L.map(t=>[rotuloTela(id,t),()=>open(id,t)]))}
+  if(c[0]==='sistema'&&revAdmin())cartao('Outros sistemas','Abrem em outra janela.',()=>window.open('/marketplace360','_blank','noopener'),[['Marketplace 360',()=>window.open('/marketplace360','_blank','noopener')],['Marketplace 360 (demonstração)',()=>window.open('/marketplace360?demo','_blank','noopener')],...($('ci360CentralIaMenu')?[['Central IA',()=>$('ci360CentralIaMenu').click()]]:[])]);
+ }else{
+  $('titulo').textContent='Todas as centrais';$('descricao').textContent='Tudo o que o sistema tem, em um lugar só';$('breadcrumb').textContent='Início';
+  const rec=lerMenu('recentes').slice(0,5);if(rec.length){const r=e('div','','crecentes');r.append(e('b','Usadas por último'));for(const [a,t] of rec)revLink(r,a,t,rotuloTela(a,t)+' · '+areas[a][1]);host.append(r)}
+  for(const x of centraisVisiveis())cartao(x[1]+' '+x[2],x[3],()=>abrirCentral(x[0]),areasDe(x).map(id=>[areas[id][1],()=>open(id,telasDe(id)[0])]));
+ }
+ host.append(g);
+};
+
 init();
