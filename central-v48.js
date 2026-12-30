@@ -3129,11 +3129,13 @@ const REV_TAB='Revisão integral (18 áreas)';
 const REV_SAAS='Empresas e acessos';
 const REV_EXTRAS='Avulsos e cortesias';
 const REV_LIMITES='Limites e consumo';
+const CUSTOS_TAB='Custos do sistema'; // V318: tela interna, só na matriz
 const revAdmin=()=>authorized&&ADMIN_PLATAFORMA&&T===PLATAFORMA_ID&&CARGO==='administrador';
 const revTabs=id=>id==='executivo'&&empresaDemoGerencial()?REL002_TABS:String(areas[id]?.[2]||'').split('|').filter(Boolean);
 for(const t of [REV_TAB,REV_SAAS,REV_EXTRAS,REV_LIMITES]){
  if(!revTabs('saas').includes(t))areas.saas[2]+='|'+t;
 }
+if(!revTabs('saas').includes(CUSTOS_TAB))areas.saas[2]=CUSTOS_TAB+'|'+areas.saas[2];
 const REV_BLOCOS=[
  ['REV001','Diretoria e inteligência executiva','executivo',['Resumo','Visão gerencial'],'Painel V18 original, VGV e comissão: recuperar e conferir.'],
  ['REV002','Relatórios e gráficos gerenciais','executivo',['Visão geral','Regionais','Diretorias','Superintendências','Gerências','Equipes','Corretores','Metas e rankings'],'Comparativos, gráficos ampliáveis e exportação: homologar.'],
@@ -3279,7 +3281,7 @@ function revMenu(){
 
  }
  if(revAdmin())group(nav,'saas-destaque','Gestão da Plataforma SaaS',d=>{
- for(const [t,label] of [[REV_TAB,'Revisão integral — 18 áreas'],[REV_SAAS,'Empresas e acessos'],['Licenças','Licenças comerciais'],['Contas DEMO','Contas DEMO'],['Pacotes','Pacotes comerciais'],['Módulos','Preços dos módulos'],[REV_EXTRAS,'Módulos avulsos e cortesias'],[REV_LIMITES,'Limites e consumo']])add(d,'saas',t,label,'plataforma saas');
+ for(const [t,label] of [[CUSTOS_TAB,CUSTOS_TAB],[REV_TAB,'Revisão integral — 18 áreas'],[REV_SAAS,'Empresas e acessos'],['Licenças','Licenças comerciais'],['Contas DEMO','Contas DEMO'],['Pacotes','Pacotes comerciais'],['Módulos','Preços dos módulos'],[REV_EXTRAS,'Módulos avulsos e cortesias'],[REV_LIMITES,'Limites e consumo']])add(d,'saas',t,label,'plataforma saas');
  },true);
  group(nav,'executivo','Relatórios Gerenciais',d=>{for(const t of revTabs('executivo').filter(t=>t!=='Resumo'))add(d,'executivo',t,t,'executivo relatórios gerenciais');},area==='executivo');
  for(const [title,items] of groups)group(nav,'g:'+title,title,d=>{
@@ -3328,9 +3330,10 @@ async function revPlataforma(){
 }
 const revRenderOriginal=render;
 render=function(){
- if(area!=='saas'||!['Licenças',REV_TAB,REV_SAAS,REV_EXTRAS,REV_LIMITES].includes(tab))return revRenderOriginal();
+ if(area!=='saas'||!['Licenças',REV_TAB,REV_SAAS,REV_EXTRAS,REV_LIMITES,CUSTOS_TAB].includes(tab))return revRenderOriginal();
  seq++;for(const id of ['submenus','indicadores','conteudo','aviso'])$(id).replaceChildren();$('titulo').textContent='Gestão da Plataforma SaaS';$('breadcrumb').textContent='Central administrativa / Plataforma SaaS';$('descricao').textContent='Administração da matriz · Homologação';if(!revAdmin()){aviso('Acesso exclusivo da administração da plataforma.');return;}
  for(const t of revTabs('saas'))revLink($('submenus'),'saas',t);
+ if(tab===CUSTOS_TAB){$('descricao').textContent='IA, banco de dados, servidor e contas do sistema';const p=panel('Custos do sistema'),v=seq;import('./custos360.js?v=1').then(m=>{if(v===seq)return m.custos({db,e,button,host:p,aviso})}).catch(()=>aviso('Não foi possível abrir os custos. Atualize a página.'));return}
  if(tab===REV_TAB)revMapa();else revPlataforma().catch(err=>aviso('Consulta indisponível: '+err.message));
 };
 menu=revMenu;
@@ -4037,11 +4040,12 @@ render=function(){
   if(c[0]==='atendimento'){const q=e('div');host.append(q);import('./iris-vigia360.js?v=1').then(m=>{if(q.isConnected)m.quadroStatus({e,button,host:q})}).catch(()=>{})}
   if(c[0]==='imoveis'&&revPode('imoveis','Cadastrar imóvel'))destaque('Cadastrar imóvel','Escolha como quer colocar o imóvel no sistema.',[['+ Cadastrar com meus dados e fotos',()=>open('imoveis','Cadastrar imóvel'),'ok'],['Importar da construtora pelo link',()=>open('imoveis','Importar')],['Ver meus imóveis',()=>open('imoveis','Catálogo')]]);
   if(c[0]==='gestao'&&revPode('executivo',REL_DEMO_TAB)){const v=x=>()=>{relDemoVista=x;open('executivo',REL_DEMO_TAB)};destaque('Apresentar o sistema','Exemplo com 20 clientes fictícios, sempre atualizado. Não mistura com os clientes reais.',[['Painel completo de exemplo',v('Resumo'),'ok'],['Mapa gerencial',v('Mapa inteligente')],['Vendas realizadas',v('Vendas realizadas')],['Ranking de corretores',v('Ranking de corretores')],['Funil e conversões',v('Funil e conversões')]])}
+  if(c[0]==='sistema'&&revPode('saas',CUSTOS_TAB))destaque('Custos do sistema','IA, tokens, banco de dados, servidor e contas fixas, medidos todo dia. Só você vê.',[['Ver custos',()=>open('saas',CUSTOS_TAB),'ok']]);
   for(const id of areasDe(c)){const L=telasDe(id);cartao(areas[id][1],AREA_TXT[id]||'',()=>open(id,L[0]),L.map(t=>[rotuloTela(id,t),()=>open(id,t)]))}
   if(c[0]==='sistema'&&revAdmin())cartao('Outros sistemas','Abrem em outra janela.',()=>window.open('/marketplace360','_blank','noopener'),[['Marketplace 360',()=>window.open('/marketplace360','_blank','noopener')],['Marketplace 360 (demonstração)',()=>window.open('/marketplace360?demo','_blank','noopener')],...($('ci360CentralIaMenu')?[['Central IA',()=>$('ci360CentralIaMenu').click()]]:[])]);
  }else{
   $('titulo').textContent='Todas as centrais';$('descricao').textContent='Tudo o que o sistema tem, em um lugar só';$('breadcrumb').textContent='Início';
-  const P=[['➕','Cadastrar imóvel',['imoveis','Cadastrar imóvel']],['🗂','Funil de clientes',[revPode('leads','Funil')?'leads':'comercial','Funil']],['💬','Conversas da Íris',['ia','Conversas']],['🗺','Mapa gerencial (exemplo)',['executivo',REL_DEMO_TAB],'Mapa inteligente'],['📈','Painel completo (exemplo)',['executivo',REL_DEMO_TAB],'Resumo'],['📊','Painel da empresa',['executivo','Resumo']]].filter(x=>revPode(...x[2]));
+  const P=[['➕','Cadastrar imóvel',['imoveis','Cadastrar imóvel']],['🗂','Funil de clientes',[revPode('leads','Funil')?'leads':'comercial','Funil']],['💬','Conversas da Íris',['ia','Conversas']],['🗺','Mapa gerencial (exemplo)',['executivo',REL_DEMO_TAB],'Mapa inteligente'],['📈','Painel completo (exemplo)',['executivo',REL_DEMO_TAB],'Resumo'],['📊','Painel da empresa',['executivo','Resumo']],['💰','Custos do sistema',['saas',CUSTOS_TAB]]].filter(x=>revPode(...x[2]));
   if(P.length){const r=e('div','','cprincipais');for(const [ic,nome,tela,vista] of P){const b=button('',()=>{if(vista)relDemoVista=vista;open(...tela)}),i=e('span',ic);i.setAttribute('aria-hidden','true');b.append(i,e('b',nome));r.append(b)}host.append(r)}
   {const q=e('div');host.append(q);import('./iris-vigia360.js?v=1').then(m=>{if(q.isConnected)m.quadroStatus({e,button,host:q})}).catch(()=>{})}
   const rec=lerMenu('recentes').slice(0,5);if(rec.length){const r=e('div','','crecentes');r.append(e('b','Usadas por último'));for(const [a,t] of rec)revLink(r,a,t,rotuloTela(a,t)+' · '+areas[a][1]);host.append(r)}
