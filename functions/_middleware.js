@@ -71,10 +71,10 @@ function paginaRegiao(url, marca, lista, slug) {
   const faixa = areas.length ? `de ${num(Math.min(...areas))} a ${num(Math.max(...areas))} m²` : '';
   const comVaga = itens.filter(i => /[1-9]/.test(i.v)), dois = itens.filter(i => /2/.test(i.d));
   const nomes = l => l.map(i => i.t).join(', ').replace(/, ([^,]*)$/, ' e $1');
-  const titulo = `Apartamentos novos ${r.em}${barato ? ' a partir de ' + reais(barato.p) : ''} | ${marca.nome}`;
+  const titulo = `Apartamentos novos ${r.em}${barato && slug !== 'ate-250-mil' ? ' a partir de ' + reais(barato.p) : ''} | ${marca.nome}`;
   const desc = `${itens.length} empreendimentos ${r.em}${faixa ? ', ' + faixa : ''}${barato ? ', a partir de ' + reais(barato.p) : ''}. Veja fotos, compare e simule pelo WhatsApp.`;
   const perguntas = [
-    barato && [`Qual é o menor preço de apartamento novo ${r.em}?`, `No nosso catálogo, o menor preço inicial é o do ${barato.t}, a partir de ${reais(barato.p)}. Valores e disponibilidade sujeitos à confirmação.`],
+    barato && slug !== 'ate-250-mil' && [`Qual é o menor preço de apartamento novo ${r.em}?`, `No nosso catálogo, o menor preço inicial é o do ${barato.t}, a partir de ${reais(barato.p)}. Valores e disponibilidade sujeitos à confirmação.`],
     dois.length && [`Quais têm opção de 2 quartos?`, `${nomes(dois)}.`],
     comVaga.length && [`Quais têm opção de vaga de garagem?`, `${nomes(comVaga)}. A vaga pode não valer para todas as unidades, por isso confirme antes.`]
   ].filter(Boolean);
