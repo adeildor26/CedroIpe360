@@ -3135,12 +3135,13 @@ const REV_SAAS='Empresas e acessos';
 const REV_EXTRAS='Avulsos e cortesias';
 const REV_LIMITES='Limites e consumo';
 const CUSTOS_TAB='Custos do sistema'; // V318: tela interna, só na matriz
+const PREVIA_TAB='Melhorias para avaliar'; // V324: prévia, só na matriz
 const revAdmin=()=>authorized&&ADMIN_PLATAFORMA&&T===PLATAFORMA_ID&&CARGO==='administrador';
 const revTabs=id=>id==='executivo'&&empresaDemoGerencial()?REL002_TABS:String(areas[id]?.[2]||'').split('|').filter(Boolean);
 for(const t of [REV_TAB,REV_SAAS,REV_EXTRAS,REV_LIMITES]){
  if(!revTabs('saas').includes(t))areas.saas[2]+='|'+t;
 }
-if(!revTabs('saas').includes(CUSTOS_TAB))areas.saas[2]=CUSTOS_TAB+'|'+areas.saas[2];
+if(!revTabs('saas').includes(CUSTOS_TAB))areas.saas[2]=CUSTOS_TAB+'|'+PREVIA_TAB+'|'+areas.saas[2];
 const REV_BLOCOS=[
  ['REV001','Diretoria e inteligência executiva','executivo',['Resumo','Visão gerencial'],'Painel V18 original, VGV e comissão: recuperar e conferir.'],
  ['REV002','Relatórios e gráficos gerenciais','executivo',['Visão geral','Regionais','Diretorias','Superintendências','Gerências','Equipes','Corretores','Metas e rankings'],'Comparativos, gráficos ampliáveis e exportação: homologar.'],
@@ -3286,7 +3287,7 @@ function revMenu(){
 
  }
  if(revAdmin())group(nav,'saas-destaque','Gestão da Plataforma SaaS',d=>{
- for(const [t,label] of [[CUSTOS_TAB,CUSTOS_TAB],[REV_TAB,'Revisão integral — 18 áreas'],[REV_SAAS,'Empresas e acessos'],['Licenças','Licenças comerciais'],['Contas DEMO','Contas DEMO'],['Pacotes','Pacotes comerciais'],['Módulos','Preços dos módulos'],[REV_EXTRAS,'Módulos avulsos e cortesias'],[REV_LIMITES,'Limites e consumo']])add(d,'saas',t,label,'plataforma saas');
+ for(const [t,label] of [[CUSTOS_TAB,CUSTOS_TAB],[PREVIA_TAB,PREVIA_TAB],[REV_TAB,'Revisão integral — 18 áreas'],[REV_SAAS,'Empresas e acessos'],['Licenças','Licenças comerciais'],['Contas DEMO','Contas DEMO'],['Pacotes','Pacotes comerciais'],['Módulos','Preços dos módulos'],[REV_EXTRAS,'Módulos avulsos e cortesias'],[REV_LIMITES,'Limites e consumo']])add(d,'saas',t,label,'plataforma saas');
  },true);
  group(nav,'executivo','Relatórios Gerenciais',d=>{for(const t of revTabs('executivo').filter(t=>t!=='Resumo'))add(d,'executivo',t,t,'executivo relatórios gerenciais');},area==='executivo');
  for(const [title,items] of groups)group(nav,'g:'+title,title,d=>{
@@ -3335,9 +3336,10 @@ async function revPlataforma(){
 }
 const revRenderOriginal=render;
 render=function(){
- if(area!=='saas'||!['Licenças',REV_TAB,REV_SAAS,REV_EXTRAS,REV_LIMITES,CUSTOS_TAB].includes(tab))return revRenderOriginal();
+ if(area!=='saas'||!['Licenças',REV_TAB,REV_SAAS,REV_EXTRAS,REV_LIMITES,CUSTOS_TAB,PREVIA_TAB].includes(tab))return revRenderOriginal();
  seq++;for(const id of ['submenus','indicadores','conteudo','aviso'])$(id).replaceChildren();$('titulo').textContent='Gestão da Plataforma SaaS';$('breadcrumb').textContent='Central administrativa / Plataforma SaaS';$('descricao').textContent='Administração da matriz · Homologação';if(!revAdmin()){aviso('Acesso exclusivo da administração da plataforma.');return;}
  for(const t of revTabs('saas'))revLink($('submenus'),'saas',t);
+ if(tab===PREVIA_TAB){$('descricao').textContent='Ideias novas com os seus dados, para você ver antes de liberar';const p=panel(PREVIA_TAB),v=seq;import('./previa360.js?v=1').then(m=>{if(v===seq)return m.previa({db,T,e,button,host:p,aviso,ficha:id=>fichaCliente(id,()=>{}),abrir:open,pode:revPode})}).catch(()=>aviso('Não foi possível abrir a prévia. Atualize a página.'));return}
  if(tab===CUSTOS_TAB){$('descricao').textContent='IA, banco de dados, servidor e contas do sistema';const p=panel('Custos do sistema'),v=seq;import('./custos360.js?v=2').then(m=>{if(v===seq)return m.custos({db,e,button,host:p,aviso})}).catch(()=>aviso('Não foi possível abrir os custos. Atualize a página.'));return}
  if(tab===REV_TAB)revMapa();else revPlataforma().catch(err=>aviso('Consulta indisponível: '+err.message));
 };
@@ -4005,15 +4007,15 @@ menu=function(){
 
 // V311: menu por centrais. A lateral fica curta e cada central mostra tudo o que tem dentro dela.
 const CENTRAIS=[
- ['atendimento','💬','Atendimento','Clientes, conversas, Íris e agenda',['leads','ia','agenda']],
- ['vendas','🤝','Vendas','Negociações, contratos e pós-venda',['comercial','negociacoes','documentos','posvenda']],
- ['captacao','🎯','Captação','Íris Hunter, prospecção e parceiros',['hunter','prospeccao','parceiros']],
- ['imoveis','🏢','Imóveis','Cadastro, portais e regiões',['imoveis','portais','mercado']],
- ['marketing','📣','Marketing','Campanhas, vídeos e redes sociais',['marketing','midia','studio','redes','conteudo']],
- ['equipe','👥','Equipe','Cadastro, organograma e acessos',['administracao','equipes']],
- ['resultados','🧭','Resultados','Negócios, equipes, destaques e onde agir',['executivo']],
- ['gestao','📊','Gestão','Financeiro e jurídico',['financeiro','juridico']],
- ['sistema','🛠','Sistema','Licenças, empresas e integrações',['saas','integracoes']]
+ ['atendimento','💬','Clientes e atendimento','Conversas, Íris e visitas',['leads','ia','agenda']],
+ ['vendas','🤝','Vendas e contratos','Propostas e pós-venda',['comercial','negociacoes','documentos','posvenda']],
+ ['captacao','🎯','Buscar novos clientes','Hunter, empresas e parceiros',['hunter','prospeccao','parceiros']],
+ ['imoveis','🏢','Imóveis e portais','Cadastro, OLX, ZAP e VivaReal',['imoveis','portais','mercado']],
+ ['marketing','📣','Marketing e divulgação','Vídeos, posts e anúncios',['marketing','midia','studio','redes','conteudo']],
+ ['equipe','👥','Equipe e acessos','Cadastro, organograma e cargos',['administracao','equipes']],
+ ['resultados','🧭','Resultados e ranking','Os melhores e onde agir',['executivo']],
+ ['gestao','📊','Financeiro e jurídico','Comissões, despesas e LGPD',['financeiro','juridico']],
+ ['sistema','🛠','Sistema e licenças','Custos, planos e conexões',['saas','integracoes']]
 ];
 const AREA_TXT={midia:'Anúncios pagos e aprovações.',leads:'Funil, campanhas de WhatsApp e recuperação de clientes.',ia:'O que a Íris respondeu e como ela trabalha.',agenda:'Visitas, compromissos e publicações.',comercial:'Funil de vendas e conversões.',negociacoes:'Propostas em aberto e vendas fechadas.',documentos:'Contratos, documentos e assinaturas.',posvenda:'Relacionamento depois da venda.',hunter:'Contatos novos para chamar todo dia.',prospeccao:'Base de empresas e oportunidades.',parceiros:'Construtoras e importações.',imoveis:'Cadastro, fotos, plantas e vídeos.',portais:'Anúncios na OLX, ZAP, VivaReal e Chaves na Mão.',mercado:'Bairros, preços e mobilidade.',marketing:'Criar, aprovar e acompanhar campanhas.',studio:'Criar vídeos, aprovar e agendar.',redes:'Publicações, conexões e interações.',conteudo:'O que dá mais resultado nas redes.',executivo:'Painel geral e relatórios.',equipes:'Corretores, metas e desempenho.',financeiro:'Receitas, despesas e comissões.',administracao:'Usuários, permissões e sites.',juridico:'LGPD, garantias e pendências.',saas:'Empresas, pacotes e licenças.',integracoes:'Situação dos serviços conectados.'};
 let vigiaLigado=false;
@@ -4034,9 +4036,9 @@ menu=function(){
  if(!curto){nav.prepend(troca);return}
  $('buscaMenu').placeholder='Buscar qualquer tela';if(q)return;
  nav.replaceChildren();const da=CENTRAL||(CENTRAIS.find(c=>c[4].includes(area))||[])[0];
- const item=(ic,nome,fn,on)=>{const b=button('',fn);b.classList.add('mcentral');const i=e('span',ic);i.setAttribute('aria-hidden','true');b.append(i,e('span',nome));if(on){b.classList.add('active');b.setAttribute('aria-current','true')}nav.append(b)};
- item('🏠','Todas as centrais',()=>abrirCentral('inicio'),da==='inicio');
- for(const c of centraisVisiveis())item(c[1],c[2],()=>abrirCentral(c[0]),da===c[0]);
+ const item=(ic,nome,sub,fn,on)=>{const b=button('',fn);b.classList.add('mcentral');const i=e('span',ic);i.setAttribute('aria-hidden','true');const tx=e('span',nome,'mnome');tx.append(e('small',sub));b.append(i,tx);b.setAttribute('aria-label',nome+': '+sub);if(on){b.classList.add('active');b.setAttribute('aria-current','true')}nav.append(b)};
+ item('🏠','Início','Tudo em um lugar só',()=>abrirCentral('inicio'),da==='inicio');
+ for(const c of centraisVisiveis())item(c[1],c[2],c[3],()=>abrirCentral(c[0]),da===c[0]);
  const fav=lerMenu('favoritos');if(fav.length){nav.append(e('p','★ Favoritos','mtitulo'));for(const [a,t] of fav)revLink(nav,a,t,rotuloTela(a,t)+' · '+areas[a][1])}
  nav.append(troca);side.scrollTop=0;
 };
@@ -4047,7 +4049,7 @@ render=function(){
  const host=$('conteudo'),g=e('div','','cgrade');
  const cartao=(tit,txt,abrir,links)=>{const s=e('section','','ccartao'),h=e('h3'),b=button(tit,abrir);b.classList.add('ctit');h.append(b);s.append(h,e('p',txt));const d=e('div','','clinks');for(const [n,f] of links)d.append(button(n,f,'sec'));s.append(d);g.append(s)};
  if(c){
-  $('titulo').textContent='Central '+(c[0]==='equipe'?'da ':'de ')+c[2];$('descricao').textContent=c[3];const b=button('← Todas as centrais',()=>abrirCentral('inicio'));b.classList.add('mvolta');$('breadcrumb').replaceChildren(b,document.createTextNode(' / '+c[2]));
+  $('titulo').textContent=c[2];$('descricao').textContent=c[3];const b=button('← Todas as centrais',()=>abrirCentral('inicio'));b.classList.add('mvolta');$('breadcrumb').replaceChildren(b,document.createTextNode(' / '+c[2]));
   // V312: o que mais se procura vem primeiro
   const destaque=(tit,txt,L)=>{const x=e('section','','ccartao cdestaque');x.append(e('h3',tit),e('p',txt));const d=e('div','','clinks');for(const [n,f,k] of L)d.append(button(n,f,k||'sec'));x.append(d);host.append(x)};
   if(c[0]==='equipe'&&lideraEquipe()||c[0]==='resultados'&&(revPode('leads','Funil')||revPode('comercial','Funil'))){const q=e('div');host.append(q);import('./equipe360.js?v=4').then(m=>{if(q.isConnected)return m.centralEquipe({modo:c[0],lidera:lideraEquipe(),irResultados:()=>abrirCentral('resultados'),ficha:id=>fichaCliente(id,()=>{}),adm:['administrador','diretoria'].includes(CARGO),irFunil:()=>open(revPode('leads','Funil')?'leads':'comercial','Funil'),db,T,EMPRESA,e,button,host:q,aviso,fone:foneTela,abrir:(t,id)=>{USU_EMPRESA=T;PERM_ABRIR=id||'';open('administracao',t)},convite:async(p,site)=>{const {data,error}=await db.rpc('ci360_acesso_link_criar',{p_empresa:T,p_email:p.email});if(error||!data?.token)throw new Error(error?.message||'Link não gerado.');return mensagemConvite({nome:p.nome,_e:{nome:EMPRESA,site:site||location.origin}},data.token)}})}).catch(()=>aviso('Não foi possível abrir. Atualize a página.'))}
@@ -4059,7 +4061,7 @@ render=function(){
   if(c[0]==='sistema'&&revAdmin())cartao('Outros sistemas','Abrem em outra janela.',()=>window.open('/marketplace360','_blank','noopener'),[['Marketplace 360',()=>window.open('/marketplace360','_blank','noopener')],['Marketplace 360 (demonstração)',()=>window.open('/marketplace360?demo','_blank','noopener')],...($('ci360CentralIaMenu')?[['Central IA',()=>$('ci360CentralIaMenu').click()]]:[])]);
  }else{
   $('titulo').textContent='Todas as centrais';$('descricao').textContent='Tudo o que o sistema tem, em um lugar só';$('breadcrumb').textContent='Início';
-  const P=[['➕','Cadastrar imóvel',['imoveis','Cadastrar imóvel']],['🗂','Funil de clientes',[revPode('leads','Funil')?'leads':'comercial','Funil']],['💬','Conversas da Íris',['ia','Conversas']],['🗺','Mapa gerencial (exemplo)',['executivo',REL_DEMO_TAB],'Mapa inteligente'],['📈','Painel completo (exemplo)',['executivo',REL_DEMO_TAB],'Resumo'],['📊','Painel da empresa',['executivo','Resumo']],['💰','Custos do sistema',['saas',CUSTOS_TAB]]].filter(x=>revPode(...x[2]));
+  const P=[['➕','Cadastrar imóvel',['imoveis','Cadastrar imóvel']],['🗂','Funil de clientes',[revPode('leads','Funil')?'leads':'comercial','Funil']],['💬','Conversas da Íris',['ia','Conversas']],['🗺','Mapa gerencial (exemplo)',['executivo',REL_DEMO_TAB],'Mapa inteligente'],['📈','Painel completo (exemplo)',['executivo',REL_DEMO_TAB],'Resumo'],['📊','Painel da empresa',['executivo','Resumo']],['💰','Custos do sistema',['saas',CUSTOS_TAB]],['✨','Melhorias para avaliar',['saas',PREVIA_TAB]]].filter(x=>revPode(...x[2]));
   if(revPode('saas','Contas DEMO')){const q=e('div');host.append(q);import('./demo360.js?v=1').then(m=>m.avisoCompra({db,e,button,host:q,abrir:()=>open('saas','Contas DEMO')})).catch(()=>{})}
   if(P.length){const r=e('div','','cprincipais');for(const [ic,nome,tela,vista] of P){const b=button('',()=>{if(vista)relDemoVista=vista;open(...tela)}),i=e('span',ic);i.setAttribute('aria-hidden','true');b.append(i,e('b',nome));r.append(b)}if(lideraEquipe()){const b=button('',()=>abrirCentral('equipe')),i=e('span','👥');i.setAttribute('aria-hidden','true');b.append(i,e('b','Minha equipe'));r.append(b)}if(revPode('leads','Funil')||revPode('comercial','Funil')){const b=button('',()=>abrirCentral('resultados')),i=e('span','🧭');i.setAttribute('aria-hidden','true');b.append(i,e('b','Resultados e decisões'));r.append(b)}host.append(r)}
   {const q=e('div');host.append(q);import('./iris-vigia360.js?v=1').then(m=>{if(q.isConnected)m.quadroStatus({e,button,host:q})}).catch(()=>{})}
