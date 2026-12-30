@@ -2,11 +2,13 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CEDROIPE 360 | Central Inteligente V48</title>
+<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#10263d"><link rel="icon" href="/assets/app/icone-192.png"><link rel="apple-touch-icon" href="/assets/app/icone-180.png"><meta name="apple-mobile-web-app-title" content="CedroIpê">
+<script>addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__instalar=e;dispatchEvent(new Event('ci360-instalar'))})</script>
 <link rel="stylesheet" href="central-v48.css?v=V324-20261230">
 <script src="config.js"></script><script src="acesso-extra.js?v=280"></script>
-<script type="module" src="central-v48.js?v=V325-20261230"></script>
+<script type="module" src="central-v48.js?v=V326-20261230"></script>
 <style>
 #menu button.btn-sec {
   color: #e4eaf0;
@@ -27,6 +29,7 @@
 <body>
 <section id="login">
  <form id="loginForm" class="loginbox">
+  <img src="/assets/cedroipe-logo.png" alt="CedroIpê Imóveis" width="190" height="144" style="display:block;margin:0 auto 10px">
   <h1>CEDROIPE 360</h1>
   <p>Central administrativa</p>
   <label>E-mail</label>

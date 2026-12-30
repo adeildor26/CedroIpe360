@@ -4022,6 +4022,10 @@ const chaveCurto='ci360:menu-completo',menuCurto=()=>{try{return localStorage.ge
 const telasDe=id=>revTabs(id).filter(t=>revPode(id,t)&&!(id==='saas'&&!revAdmin()));
 const areasDe=c=>c[4].filter(id=>areas[id]&&telasDe(id).length),lideraEquipe=()=>['administrador','diretoria','superintendencia','gerente','coordenador'].includes(CARGO),centraisVisiveis=()=>CENTRAIS.filter(c=>areasDe(c).length||c[0]==='equipe'&&lideraEquipe());
 const usaCentrais=()=>authorized&&!lic008Dados?.liberada;
+// V326: aplicativo no celular. O arquivo só existe nas marcas que já têm ícone próprio
+let app360=null;const TEM_APP=!!document.querySelector('link[rel=manifest]');
+if(TEM_APP)import('./app360.js?v=1').then(m=>{app360=m;m.iniciar();if(authorized)botoesCelular()}).catch(()=>{});
+function botoesCelular(){if(!app360)return;const vis=usaCentrais()?centraisVisiveis().map(c=>c[0]):[],L=[['inicio','☀️','Meu dia'],['atendimento','💬','Clientes'],['imoveis','🏢','Imóveis'],['marketing','📣','Marketing'],['resultados','🧭','Resultados'],['equipe','👥','Equipe']].filter(x=>vis.length&&(x[0]==='inicio'||vis.includes(x[0]))).slice(0,4),q=!!$('buscaMenu').value.trim()||document.activeElement===$('buscaMenu');app360.botoes({app:$('app'),itens:L,atual:CENTRAL||(CENTRAIS.find(c=>c[4].includes(area))||[])[0],ir:abrirCentral,menuAberto:q})}
 let distAbrir=false; // V325: Meu dia, distribuir clientes e Marketing por tarefa
 const comDia=(host,f,x={})=>{const q=e('div');host.append(q);import('./meudia360.js?v=1').then(m=>{if(q.isConnected)return m[f]({db,T,e,button,host:q,aviso,ficha:id=>fichaCliente(id,()=>{}),abrir:open,pode:revPode,lidera:lideraEquipe(),...x})}).catch(()=>{})},temFunil=()=>revPode('leads','Funil')||revPode('comercial','Funil'),podeDist=()=>['administrador','diretoria'].includes(CARGO)&&temFunil();
 function abrirCentral(id){CENTRAL=id;const c=CENTRAIS.find(x=>x[0]===id);area=(c&&areasDe(c)[0])||area;tab='';$('buscaMenu').value='';menu();render();scrollTo(0,0)}
@@ -4031,7 +4035,7 @@ menu=function(){
  if(CENTRAL&&usaCentrais())tab='';
  menuV311();if(usaCentrais()&&!vigiaLigado){vigiaLigado=true;import('./iris-vigia360.js?v=1').then(m=>m.vigiaIris({db,T,e,button,antes:$('btnSetup')||$('refresh'),topo:document.querySelector('main>header')})).catch(()=>{vigiaLigado=false})}
  const nav=$('menu'),side=$('sidebar'),curto=usaCentrais()&&menuCurto(),q=$('buscaMenu').value.trim();
- side.classList.toggle('mcurto',curto);if(!usaCentrais())return;
+ side.classList.toggle('mcurto',curto);botoesCelular();if(!usaCentrais())return;
  const troca=button(curto?'Ver menu completo':'Usar menu por centrais',()=>{try{localStorage.setItem(chaveCurto,curto?'1':'0')}catch{}$('buscaMenu').value='';menu()});troca.classList.add('mtroca');
  if(!curto){nav.prepend(troca);return}
  $('buscaMenu').placeholder='Buscar qualquer tela';if(q)return;
@@ -4040,6 +4044,7 @@ menu=function(){
  item('🏠','Início','Tudo em um lugar só',()=>abrirCentral('inicio'),da==='inicio');
  for(const c of centraisVisiveis())item(c[1],c[2],c[3],()=>abrirCentral(c[0]),da===c[0]);
  const fav=lerMenu('favoritos');if(fav.length){nav.append(e('p','★ Favoritos','mtitulo'));for(const [a,t] of fav)revLink(nav,a,t,rotuloTela(a,t)+' · '+areas[a][1])}
+ if(app360?.podeInstalar()){const b=button('📲 Instalar no celular',()=>{$('app').classList.remove('ap-aberto');app360.instalar()});b.classList.add('mtroca');nav.append(b)}
  nav.append(troca);side.scrollTop=0;
 };
 render=function(){
