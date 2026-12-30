@@ -30,16 +30,18 @@ export function kanbanSetup({ db, T, D, e, button, host, fechar }) {
     for (const [v, t] of ACOES) if (v !== 'perdido' || sai) s.add(new Option(t, v));
     n.oninput = s.onchange = () => { marca(); contar(); }; d.append(e('b', rot), l, s, q); lista.append(d); linhas[k] = { n, s, q };
   }
+  const and = e('select'); and.add(new Option('Sim, o cartão anda sozinho', 'sim')); and.add(new Option('Não, só a equipe move', 'nao')); and.style.maxWidth = '320px';
+  const ld = e('label', 'Mudar a etapa sozinho'); ld.style.cssText = 'display:grid;gap:6px;margin:16px 0'; ld.append(and, e('small', 'Novo vai para Em atendimento quando a Íris responde o cliente ou um corretor assume. Se alguém devolver o cartão para Novo, ele só anda de novo com mensagem nova. Visita e proposta registradas na ficha sempre mudam a etapa.'));
   const aut = e('select'); aut.add(new Option('Mostrar no Kanban', 'mostrar')); aut.add(new Option('Esconder do Kanban', 'ocultar')); aut.style.maxWidth = '320px';
   const la = e('label', 'Clientes sem autorização de contato'); la.style.cssText = 'display:grid;gap:6px;margin:16px 0'; la.append(aut, e('small', 'Eles continuam salvos. Só fale se o cliente procurar a empresa.'));
   const est = e('p'), ok = e('button', 'Salvar e usar'), ac = e('div', '', 'actions'); est.setAttribute('role', 'status'); ok.type = 'submit'; ac.append(ok, button('Fechar', fechar, 'sec'));
-  form.append(secao(e, 'kb-modelo', 'Modelo', true, mods), secao(e, 'kb-regras', 'Regras de cliente parado', true, lista), secao(e, 'kb-aut', 'Clientes sem autorização', false, la), e('p', 'O número ao lado mostra quantos clientes entram na regra hoje. Quem tem retorno marcado para o futuro não entra. Retorno e mudança de etapa acontecem uma vez por dia, às 9h15.', 'muted'), ac, est); caixa.append(form); host.replaceChildren(caixa);
-  const ler = () => ({ semaut: aut.value, regras: Object.fromEntries(LINHAS.map(([k]) => [k, { dias: +linhas[k].n.value, acao: linhas[k].s.value }])) });
+  form.append(secao(e, 'kb-modelo', 'Modelo', true, mods), secao(e, 'kb-regras', 'Regras de cliente parado', true, lista), secao(e, 'kb-andar', 'Cartão que anda sozinho', false, ld), secao(e, 'kb-aut', 'Clientes sem autorização', false, la), e('p', 'O número ao lado mostra quantos clientes entram na regra hoje. Quem tem retorno marcado para o futuro não entra. Retorno e mudança de etapa acontecem uma vez por dia, às 9h15.', 'muted'), ac, est); caixa.append(form); host.replaceChildren(caixa);
+  const ler = () => ({ andar: and.value, semaut: aut.value, regras: Object.fromEntries(LINHAS.map(([k]) => [k, { dias: +linhas[k].n.value, acao: linhas[k].s.value }])) });
   const preenche = R => { for (const [k] of LINHAS) { linhas[k].n.value = R[k].dias; linhas[k].s.value = R[k].acao; } };
   const marca = () => { const a = ler().regras; const m = Object.keys(MODELOS).find(m => LINHAS.every(([k]) => a[k].dias === MODELOS[m][2][k].dias && a[k].acao === MODELOS[m][2][k].acao)); radios[m || 'personalizado'].checked = true; };
   const mostra = c => { for (const [k] of LINHAS) linhas[k].q.textContent = linhas[k].s.value === 'nada' ? '—' : Object.values(c).filter(v => v.r === k).length + ' hoje'; };
   let espera; function contar() { clearTimeout(espera); espera = setTimeout(async () => { if (!form.checkValidity()) return; const v = ++vez, { data } = await db.rpc('ci360_kanban_config_ver', { p_empresa: T, p_teste: ler() }); if (data && v === vez) mostra(data.clientes); }, 350); }
-  preenche(D.config.regras); aut.value = D.config.semaut; marca(); mostra(D.clientes);
+  preenche(D.config.regras); aut.value = D.config.semaut; and.value = D.config.andar || 'sim'; marca(); mostra(D.clientes);
   if (!D.pode) { for (const c of form.querySelectorAll('input,select')) c.disabled = true; ok.hidden = true; est.textContent = 'Só o administrador da empresa pode mudar o Kanban.'; }
   form.onsubmit = async ev => {
     ev.preventDefault(); if (ok.disabled) return; ok.disabled = true; est.textContent = 'Conferindo...';
