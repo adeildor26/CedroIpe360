@@ -1251,6 +1251,15 @@ async function setupCartoes(quais,aoSalvar={}){
  const L={
   iris:['Setup do atendimento da Íris','Fotos, preço, simulação, redes sociais e campanhas.',async h=>{const m=await import('./iris-setup360.js?v=4');await m.irisSetup({db,T,EMPRESA,e,button,panel:()=>{const d=e('div');h.append(d);return d},ativa})}],
   kanban:['Setup do Kanban','O que fazer com cliente parado e campanha sem resposta.',async(h,de)=>{const [m,D]=await Promise.all([import('./kanban-setup360.js?v=2'),ver('ci360_kanban_config_ver')]);m.kanbanSetup({db,T,D,e,button,host:h,fechar:d=>{if(d?.config){aoSalvar.kanban?.(d);de();aviso('Setup do Kanban salvo.')}else cs.kanban.mudar(false)}})}],
+  acessos:['Acessos e liberação','Quem entra, o que cada pessoa vê, contas de demonstração e módulos.',async h=>{
+   const bloco=(tit,txt,L)=>{const v=L.filter(x=>revPode(x[1],x[2]));if(!v.length)return;const d=e('div');d.style.cssText='border-bottom:1px solid #e2e8f0;padding:12px 0';const a=e('div','','actions');a.style.marginTop='8px';v.forEach((x,i)=>a.append(button(x[0],()=>open(x[1],x[2]),i?'sec':'ok')));d.append(e('b',tit),e('p',txt,'muted'),a);h.append(d)};
+   bloco('1. Liberar uma pessoa','Informe nome, e-mail, WhatsApp e cargo. O sistema gera uma mensagem com o link do primeiro acesso, onde a pessoa cria a própria senha. O link vale 48 horas.',[['Liberar pessoa','administracao','Usuários']]);
+   bloco('2. Escolher o que cada pessoa vê','Cada cargo já vem com um padrão. Dá para marcar ou tirar telas de uma pessoa só.',[['Alterar permissões','administracao','Permissões']]);
+   bloco('3. Contas de demonstração','Acesso com prazo e dados fictícios, para mostrar o sistema a um interessado.',[['Abrir contas DEMO','saas','Contas DEMO'],['Abrir contas DEMO','equipes','Contas DEMO']]);
+   bloco('4. Módulos de cada empresa','O que a empresa contratou. Módulo desligado some do menu de todos dela.',[['Licença da empresa','saas','Licenças'],['Pacotes','saas','Pacotes'],['Módulos avulsos e cortesias','saas',typeof REV_EXTRAS==='undefined'?'Módulos':REV_EXTRAS]]);
+   h.append(e('h4','O que cada cargo vê em '+EMPRESA));
+   tabelaUsuarios(h,['Cargo','Centrais','Clientes','O que faz'],Object.keys(NOME_CARGO).map(c=>{const A=new Set(areasDoCargo(c));return [NOME_CARGO[c],CENTRAIS.filter(x=>x[0]!=='sistema'&&x[4].some(a=>A.has(a))).map(x=>x[2]).join(', '),CARGO_CLIENTES[c],CARGO_PODE[c]]}));
+  }],
   hunter:['Setup da Íris Hunter','Quem procurar todo dia: compradores, imóveis ou parceiros.',async h=>{const [m,D]=await Promise.all([import('./hunter-setup360.js?v=1'),ver('ci360_hunter_config_ver')]);m.hunterSetup({db,T,D,e,button,host:h})}]
  };
  for(const id of quais)cs[id]=U.cartao({e,button,id,titulo:L[id][0],texto:L[id][1],carregar:L[id][2]});
@@ -1258,7 +1267,7 @@ async function setupCartoes(quais,aoSalvar={}){
 }
 async function centralSetup(){
  $('descricao').textContent='Como o sistema trabalha para a sua empresa';const c=$('conteudo');
- try{const cs=await setupCartoes(['iris','kanban','hunter']),L=Object.values(cs);if(!L.length)return;const bar=e('div','','actions');bar.style.margin='0 0 14px';
+ try{const cs=await setupCartoes(['iris','kanban','hunter',...(revPode('administracao','Usuários')?['acessos']:[])]),L=Object.values(cs);if(!L.length)return;const bar=e('div','','actions');bar.style.margin='0 0 14px';
   bar.append(button('Maximizar tudo',()=>L.forEach(x=>x.mudar(true)),'sec'),button('Minimizar tudo',()=>L.forEach(x=>x.mudar(false)),'sec'));c.append(...L,bar);
  }catch{aviso('Não foi possível abrir a Central de Setup. Atualize a página.')}
 }
@@ -3732,6 +3741,7 @@ const CENTRAIS=[
  ['sistema','🛠','Sistema','Licenças, empresas e integrações',['saas','integracoes']]
 ];
 const AREA_TXT={midia:'Anúncios pagos e aprovações.',leads:'Funil, campanhas de WhatsApp e recuperação de clientes.',ia:'O que a Íris respondeu e como ela trabalha.',agenda:'Visitas, compromissos e publicações.',comercial:'Funil de vendas e conversões.',negociacoes:'Propostas em aberto e vendas fechadas.',documentos:'Contratos, documentos e assinaturas.',posvenda:'Relacionamento depois da venda.',hunter:'Contatos novos para chamar todo dia.',prospeccao:'Base de empresas e oportunidades.',parceiros:'Construtoras e importações.',imoveis:'Cadastro, fotos, plantas e vídeos.',portais:'Anúncios na OLX, ZAP, VivaReal e Chaves na Mão.',mercado:'Bairros, preços e mobilidade.',marketing:'Criar, aprovar e acompanhar campanhas.',studio:'Criar vídeos, aprovar e agendar.',redes:'Publicações, conexões e interações.',conteudo:'O que dá mais resultado nas redes.',executivo:'Painel geral e relatórios.',equipes:'Corretores, metas e desempenho.',financeiro:'Receitas, despesas e comissões.',administracao:'Usuários, permissões e sites.',juridico:'LGPD, garantias e pendências.',saas:'Empresas, pacotes e licenças.',integracoes:'Situação dos serviços conectados.'};
+let vigiaLigado=false;
 let CENTRAL=/^#(ads_state=|meta=ok)/.test(location.hash)?'':'inicio'; // V312: abre em Todas as centrais
 const chaveCurto='ci360:menu-completo',menuCurto=()=>{try{return localStorage.getItem(chaveCurto)!=='1'}catch{return true}};
 const telasDe=id=>revTabs(id).filter(t=>revPode(id,t)&&!(id==='saas'&&!revAdmin()));
@@ -3742,7 +3752,8 @@ const menuV311=menu,renderV311=render,openV311=open;
 open=function(id,t){CENTRAL='';if(usaCentrais()&&menuCurto())$('buscaMenu').value='';return openV311(id,t)};
 menu=function(){
  if(CENTRAL&&usaCentrais())tab='';
- menuV311();const nav=$('menu'),side=$('sidebar'),curto=usaCentrais()&&menuCurto(),q=$('buscaMenu').value.trim();
+ menuV311();if(usaCentrais()&&!vigiaLigado){vigiaLigado=true;import('./iris-vigia360.js?v=1').then(m=>m.vigiaIris({db,T,e,button,antes:$('btnSetup')||$('refresh'),topo:document.querySelector('main>header')})).catch(()=>{vigiaLigado=false})}
+ const nav=$('menu'),side=$('sidebar'),curto=usaCentrais()&&menuCurto(),q=$('buscaMenu').value.trim();
  side.classList.toggle('mcurto',curto);if(!usaCentrais())return;
  const troca=button(curto?'Ver menu completo':'Usar menu por centrais',()=>{try{localStorage.setItem(chaveCurto,curto?'1':'0')}catch{}$('buscaMenu').value='';menu()});troca.classList.add('mtroca');
  if(!curto){nav.prepend(troca);return}
@@ -3772,6 +3783,7 @@ render=function(){
   $('titulo').textContent='Todas as centrais';$('descricao').textContent='Tudo o que o sistema tem, em um lugar só';$('breadcrumb').textContent='Início';
   const P=[['➕','Cadastrar imóvel',['imoveis','Cadastrar imóvel']],['🗂','Funil de clientes',[revPode('leads','Funil')?'leads':'comercial','Funil']],['💬','Conversas da Íris',['ia','Conversas']],['🗺','Mapa gerencial (exemplo)',['executivo',REL_DEMO_TAB],'Mapa inteligente'],['📈','Painel completo (exemplo)',['executivo',REL_DEMO_TAB],'Resumo'],['📊','Painel da empresa',['executivo','Resumo']]].filter(x=>revPode(...x[2]));
   if(P.length){const r=e('div','','cprincipais');for(const [ic,nome,tela,vista] of P){const b=button('',()=>{if(vista)relDemoVista=vista;open(...tela)}),i=e('span',ic);i.setAttribute('aria-hidden','true');b.append(i,e('b',nome));r.append(b)}host.append(r)}
+  {const q=e('div');host.append(q);import('./iris-vigia360.js?v=1').then(m=>{if(q.isConnected)m.quadroStatus({e,button,host:q})}).catch(()=>{})}
   const rec=lerMenu('recentes').slice(0,5);if(rec.length){const r=e('div','','crecentes');r.append(e('b','Usadas por último'));for(const [a,t] of rec)revLink(r,a,t,rotuloTela(a,t)+' · '+areas[a][1]);host.append(r)}
   for(const x of centraisVisiveis())cartao(x[1]+' '+x[2],x[3],()=>abrirCentral(x[0]),areasDe(x).map(id=>[areas[id][1],()=>open(id,telasDe(id)[0])]).concat(x[0]==='imoveis'&&revPode('imoveis','Cadastrar imóvel')?[['+ Cadastrar imóvel',()=>open('imoveis','Cadastrar imóvel')]]:x[0]==='gestao'&&revPode('executivo',REL_DEMO_TAB)?[['Mapa gerencial (exemplo)',()=>{relDemoVista='Mapa inteligente';open('executivo',REL_DEMO_TAB)}]]:[]));
  }
