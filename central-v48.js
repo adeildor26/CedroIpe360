@@ -36,7 +36,7 @@ const groups=[
  ['Comercial e Atendimento',[
   ['leads','Captação de Leads','Funil|Disparos WhatsApp|Resumo|Temperatura|Qualificação|Recuperação'],
   ['hunter','Íris Hunter','Hoje|Google Maps|Captados|Trabalho do agente|Fontes|Histórico'],
-  ['ia','Atendimento com IA','Resumo|WhatsApp|Setup da Íris|Conversas|SLA'],
+  ['ia','Atendimento com IA','Resumo|Conversas|Redes sociais|Campanhas|Portais|Setup da Íris'],
   ['comercial','Gestão Comercial e Funil','Funil|Disparos WhatsApp|Resumo|Oportunidades|Conversões'],
   ['prospeccao','Prospecção Inteligente','Painel geral|Prospectos do dia|Oportunidades quentes|Base completa|Funil|Agenda|Mapa|Histórico|Relatórios|Configurações'],
   ['agenda','Agenda e Visitas','Resumo|Visitas|Compromissos|Publicações'],
@@ -2150,7 +2150,7 @@ async function disparosWhatsApp(){
 async function novaCampanhaWhatsApp(sit){
  $('conteudo').replaceChildren();$('indicadores').replaceChildren();aviso();
  const empresa=T,tela=[area,tab,T].join('|');
- const p=panel('Nova campanha de WhatsApp');p.append(button('← Voltar aos disparos',()=>open(area,'Disparos WhatsApp'),'sec'));
+ const p=panel('Nova campanha de WhatsApp');p.append(button('← Voltar aos disparos',()=>open(area,area==='ia'?'Campanhas':'Disparos WhatsApp'),'sec'));
  const campo=(host,txt,el)=>{const l=e('label','','field');l.append(e('span',txt),el);host.append(l);return el};
  const s1=panel('1. Dados da campanha'),nome=campo(s1,'Nome da campanha',e('input'));nome.maxLength=100;nome.placeholder='Exemplo: Itaquera 3 - Janeiro';
  const imv=campo(s1,'Empreendimento',select([['','Carregando...']]));
@@ -2190,7 +2190,7 @@ async function novaCampanhaWhatsApp(sit){
   b1.disabled=false;b2.disabled=!marc.size;
   if(error){st.textContent='Não foi possível: '+error.message;return}
   if(teste){st.textContent='Teste na fila. Chega em até 2 minutos no próprio número '+foneTela(sit.telefone)+' (conversa com você mesmo).';return}
-  open(area,'Disparos WhatsApp');aviso('Campanha aprovada: '+data.envios+' na fila'+(data.fora?' e '+data.fora+' fora, porque não podem receber agora':'')+'.');
+  open(area,area==='ia'?'Campanhas':'Disparos WhatsApp');aviso('Campanha aprovada: '+data.envios+' na fila'+(data.fora?' e '+data.fora+' fora, porque não podem receber agora':'')+'.');
  }
  const b1=button('Enviar teste para mim',()=>enviar(true),'sec'),b2=button('Aprovar e enviar',()=>enviar(false),'ok');acts.append(b1,b2);
  msg.oninput=()=>{mexeu=true;previa()};imv.onchange=previa;busca.oninput=etapa.onchange=origem.onchange=sit2.onchange=desenhar;previa();sc.append(e('p','Carregando clientes...'));
@@ -2522,7 +2522,7 @@ async function biblioteca(holder){
 // V121: comentários das redes (quem comentou QUERO recebe resposta e link do WhatsApp; vira lead quando manda a mensagem)
 async function comentarios(){
  const p=panel('Comentários das redes');
- p.append(e('p','A cada 5 minutos o sistema lê os comentários dos posts publicados. Quem comenta QUERO (ou pergunta valor, entrada, FGTS…) recebe resposta no comentário e uma mensagem privada com o link do WhatsApp. Quando a pessoa manda a mensagem, o atendimento cria o lead no CRM com a origem do comentário.','muted'));
+ p.append(e('p','A cada 5 minutos o sistema lê os comentários dos posts publicados. Quem comenta QUERO ou pergunta valor, entrada ou FGTS recebe a resposta escolhida no Setup da Íris, com o link do WhatsApp. Quem demonstra interesse entra no CRM.','muted'));
  const r=await db.rpc('ci360_comentarios_listar',{p_empresa:T});
  if(r.error){p.append(e('p','Não foi possível carregar: '+r.error.message));return}
  const lista=r.data||[];
@@ -2535,7 +2535,7 @@ async function comentarios(){
  if(!lista.length)p.append(e('p','Nenhum comentário lido ainda.','muted'));else{const w=e('div','','tabela');w.append(t);p.append(w)}
  // V130: mensagens recebidas no Direct (Instagram) e Messenger
  const q=panel('Mensagens no Direct e Messenger');
- q.append(e('p','A cada 5 minutos o sistema lê as mensagens novas. Responde automaticamente (1 vez por pessoa a cada 12h) com o link do WhatsApp da Iris. Se a pessoa escrever o telefone, o lead já entra no CRM.','muted'));
+ q.append(e('p','A cada 5 minutos o sistema lê as mensagens novas. A Íris responde quem pergunta sobre imóvel e ignora propaganda. O Setup da Íris liga ou desliga essa resposta.','muted'));
  const rm=await db.rpc('ci360_mensagens_listar',{p_empresa:T});
  const ms=rm.data||[];
  metric('Mensagens no direct',ms.length);metric('Direct que virou lead',ms.filter(x=>x.status==='virou_lead').length);
@@ -2660,7 +2660,10 @@ function render(){
  if(area==='equipes'&&tab==='Contas DEMO'&&PODE_DEMO){contasDemoTela();return}
  if(area==='executivo'&&tab===REL_DEMO_TAB){relatorioDemoTela();return}
  if(area==='ia'&&(tab==='Conversas'||tab==='WhatsApp')){conversasTela();return}
- if(area==='ia'&&tab==='Setup da Íris'){const k=[area,tab,T].join('|');$('descricao').textContent='Como a Íris atende os clientes da empresa';import('./iris-setup360.js?v=2').then(m=>m.irisSetup({db,T,EMPRESA,e,button,panel,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Setup da Íris. Atualize a página.'));return}
+ if(area==='ia'&&tab==='Redes sociais'){$('descricao').textContent='Comentários e Direct respondidos pela Íris';comentarios();return}
+ if(area==='ia'&&tab==='Campanhas'){$('descricao').textContent='Quem recebeu, quem respondeu e o que disse';disparosWhatsApp();return}
+ if(area==='ia'&&tab==='Portais'){const k=[area,tab,T].join('|');$('descricao').textContent='Clientes que vieram dos portais';import('./portais360.js?v=6').then(m=>m.portais({db,T,tab:'Resultado',e,button,panel,metric,open:(a,t)=>a==='portais'&&t==='Resultado'?open('ia','Portais'):open(a,t),ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir os Portais. Atualize a página.'));return}
+ if(area==='ia'&&tab==='Setup da Íris'){const k=[area,tab,T].join('|');$('descricao').textContent='Como a Íris atende os clientes da empresa';import('./iris-setup360.js?v=3').then(m=>m.irisSetup({db,T,EMPRESA,e,button,panel,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Setup da Íris. Atualize a página.'));return}
  if(area==='agenda'&&(tab==='Visitas'||tab==='Compromissos')){visitasTela();return}
  if(area==='negociacoes'&&['Propostas','Negociações','Fechamentos'].includes(tab)){negociosTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
@@ -3164,7 +3167,7 @@ function controlesMenuCedro(nav){
 function QUICK_DIA(){return [
  ['imoveis','Importar','Importar empreendimento'],
  ['leads','Qualificação','Qualificar clientes'],['leads','Recuperação','Recuperar clientes parados'],
- ['ia','Conversas','Conversas (Iris e WhatsApp)'],['ia','WhatsApp','WhatsApp'],
+ ['ia','Conversas','Conversas (Íris e WhatsApp)'],
  ['agenda','Visitas','Agenda de visitas'],['agenda','Compromissos','Compromissos'],
  ['negociacoes','Propostas','Propostas'],
  ['marketing','Criar campanha','Criar campanha'],['studio','Criar vídeos','Fábrica de vídeos'],

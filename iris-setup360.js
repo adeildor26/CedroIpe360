@@ -17,6 +17,13 @@ const OPCOES = [
 const CANAIS = [['whatsapp', 'WhatsApp'], ['redes', 'Facebook e Instagram'], ['olx', 'OLX, ZAP e VivaReal'], ['chavesnamao', 'Chaves na Mão']];
 const CATEGORIAS = [['decorado', 'Decorado'], ['fachada', 'Fachada'], ['lazer', 'Lazer'], ['planta', 'Planta'], ['localizacao', 'Localização'], ['video', 'Vídeo'], ['obra', 'Obra, só quando o cliente pedir']];
 
+// Onde ela responde fora do WhatsApp. O 4º item é o canal que precisa estar ligado.
+const RESPOSTAS = [
+  ['comentario', 'Comentários no Facebook e Instagram', [['completo', 'Responde no comentário e no privado'], ['privado', 'Só avisa no comentário e responde no privado'], ['nao', 'Não responde, fica com a equipe']], 'redes'],
+  ['direct', 'Direct e Messenger', [['sim', 'Responde quem pergunta sobre imóvel'], ['nao', 'Não responde, fica com a equipe']], 'redes'],
+  ['campanha', 'Quem responde às campanhas de WhatsApp', [['iris', 'A Íris continua a conversa'], ['corretor', 'O corretor continua, a Íris não fala']], 'whatsapp']
+];
+
 export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
   const p = panel('Setup da Íris');
   const aviso = e('p', 'Carregando...', 'muted'); aviso.setAttribute('role', 'status'); p.append(aviso);
@@ -27,7 +34,7 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
   aviso.textContent = 'Escolha como a Íris atende os clientes da ' + EMPRESA + '. Ela sempre responde curto e de forma simpática. As mudanças valem para as próximas mensagens.';
   if (!D.whatsapp_ligado) p.append(e('p', 'O WhatsApp automático desta empresa ainda não está ligado. Por enquanto, estas escolhas valem para o chat do site.', 'notice'));
 
-  const css = e('style'); css.textContent = '.iris-m{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin:14px 0}.iris-m label{display:grid;gap:6px;border:1px solid #cbd5e1;border-radius:12px;padding:14px;cursor:pointer;align-content:start}.iris-m label:has(input:checked){border-color:#0f766e;box-shadow:0 0 0 2px #0f766e}.iris-m input[type=radio]{width:auto;margin:0 8px 0 0}.iris-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:20px;margin-top:8px}.iris-c{display:grid;gap:4px;margin:10px 0}.iris-c select,.iris-c input,.iris-c textarea{width:100%;box-sizing:border-box}.iris-chat{background:#eef2f1;border-radius:12px;padding:14px;color:#14221f}.iris-chat p{margin:0 0 8px;padding:9px 12px;border-radius:12px;max-width:88%;white-space:pre-line;background:#fff;color:#14221f}.iris-chat p.eu{margin-left:auto;background:#d6f5e3}.iris-r{display:grid;grid-template-columns:1fr 1.6fr auto;gap:8px;margin:8px 0;align-items:start}@media(max-width:640px){.iris-r{grid-template-columns:1fr}}';
+  const css = e('style'); css.textContent = '.iris-m{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin:14px 0}.iris-m label{display:grid;gap:6px;border:1px solid #cbd5e1;border-radius:12px;padding:14px;cursor:pointer;align-content:start}.iris-m label:has(input:checked){border-color:#0f766e;box-shadow:0 0 0 2px #0f766e}.iris-m input[type=radio]{width:auto;margin:0 8px 0 0}.iris-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:20px;margin-top:8px}.iris-c[hidden]{display:none!important}.iris-c{display:grid;gap:4px;margin:10px 0}.iris-c select,.iris-c input,.iris-c textarea{width:100%;box-sizing:border-box}.iris-chat{background:#eef2f1;border-radius:12px;padding:14px;color:#14221f}.iris-chat p{margin:0 0 8px;padding:9px 12px;border-radius:12px;max-width:88%;white-space:pre-line;background:#fff;color:#14221f}.iris-chat p.eu{margin-left:auto;background:#d6f5e3}.iris-r{display:grid;grid-template-columns:1fr 1.6fr auto;gap:8px;margin:8px 0;align-items:start}@media(max-width:640px){.iris-r{grid-template-columns:1fr}}';
   const form = e('form'), modelos = e('div', '', 'iris-m'), grade = e('div', '', 'iris-g'), esq = e('div'), chat = e('div', '', 'iris-chat'), sel = {}, radios = {};
   modelos.setAttribute('role', 'radiogroup'); modelos.setAttribute('aria-label', 'Modelo de atendimento');
   for (const [cod, nome, txt] of MODELOS) {
@@ -56,6 +63,8 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
   const [canais, liga] = marcas('Onde a Íris atende', temPortal, 'Aparecem só os portais ligados na sua conta. No chat do site ela atende sempre. Canal desmarcado fica só com a sua equipe.');
   const [cats, cat] = marcas('Quais fotos ela pode enviar', CATEGORIAS, 'O que ficar desmarcado, o corretor envia.');
 
+  const extra = e('div', '', 'iris-g'), camposExtra = {};
+  for (const [k, rot, ops] of RESPOSTAS) { const s = e('select'); for (const [v, t] of ops) s.add(new Option(t, v)); sel[k] = s; s.onchange = () => desenha(); camposExtra[k] = campo(rot, s); extra.append(camposExtra[k]); }
   const caixa = e('div'), linhas = e('div'), mais = button('+ Nova resposta', () => { linha('', ''); }, 'sec');
   caixa.append(e('h3', 'Respostas da sua empresa'), e('p', 'Ensine a Íris a responder do seu jeito. Até 10 respostas.', 'muted'), linhas, mais);
   function linha(q, a) {
@@ -72,6 +81,7 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
     L.push(['', (f ? 'Olá, sou a ' + n + '. Tenho estas opções:' : 'Oi! Sou a ' + n + ' 😊 Que bom te ver por aqui! Olha só:') + '\n🏢 Residencial Exemplo: 2 quartos' + (preco ? ', a partir de R$ 000.000' : '') + '\n' + (sel.corretor.value === 'logo' ? chama : fo === 'nao' ? 'É para morar ou investir?' : 'Quer que eu te mande as fotos?')]);
     L.push(['eu', 'Manda fotos'], ['', fo === 'nao' ? 'As fotos são enviadas pelo corretor. ' + chama : 'Já te mando!\n[' + ({ muitas: 'até 10', auto: 'até 6', principais: '3' }[fo]) + ' fotos: ' + (tipos || 'nenhuma categoria marcada') + ']']);
     cats.hidden = fo === 'nao';
+    for (const [k, , , canal] of RESPOSTAS) camposExtra[k].hidden = !liga[canal].checked;
     if (!preco) L.push(['eu', 'Qual o valor?'], ['', 'O corretor passa o valor atualizado. ' + chama]);
     L.push(['eu', 'Quanto fica a parcela?'], ['', sel.simulacao.value === 'sim' ? 'Faço uma estimativa para você! Qual é a renda da família?' : 'Quem faz a simulação é o corretor. ' + chama]);
     if (sel.simulacao.value === 'sim' && sel.composicao.value === 'sim') L.push(['eu', 'Acho que não vou conseguir pagar'], ['', 'Calma, tem jeito! Dá para somar a renda com alguém, como esposo, pais ou irmãos, para ajudar na aprovação. Tem alguém que somaria com você? Quem confirma é o banco.']);
@@ -79,12 +89,12 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
     chat.replaceChildren(e('b', 'Exemplo de conversa'), ...L.map(([c, t]) => e('p', t, c))); chat.firstChild.style.cssText = 'display:block;margin-bottom:10px';
   }
   function preenche() {
-    (radios[C.modelo] || radios.basico).checked = true; for (const [k] of OPCOES) sel[k].value = C[k]; for (const k in liga) liga[k].checked = C.canais?.[k] !== false; for (const k in cat) cat[k].checked = !C.categorias || C.categorias.includes(k);
+    (radios[C.modelo] || radios.basico).checked = true; for (const [k] of [...OPCOES, ...RESPOSTAS]) sel[k].value = C[k]; for (const k in liga) liga[k].checked = C.canais?.[k] !== false; for (const k in cat) cat[k].checked = !C.categorias || C.categorias.includes(k);
     nome.value = C.nome === 'Iris' ? 'Íris' : C.nome; frase.value = C.frase || ''; linhas.replaceChildren(); (C.respostas || []).forEach(x => linha(x.quando, x.responda)); desenha();
   }
   const estado = e('p', ''), salvar = button('Salvar e usar', () => form.requestSubmit()), acoes = e('div', '', 'actions');
   estado.setAttribute('role', 'status'); acoes.append(salvar, button('Desfazer', () => { preenche(); estado.textContent = ''; }, 'sec'));
-  grade.append(esq, chat); form.append(modelos, canais, cats, grade, caixa, e('p', 'A empresa é responsável pelas opções e textos que escolher. Cada mudança fica registrada com data e usuário. A Íris nunca inventa preço ou imóvel, não promete crédito e para quando o cliente pede.', 'muted'), acoes, estado);
+  grade.append(esq, chat); form.append(modelos, canais, extra, cats, grade, caixa, e('p', 'A empresa é responsável pelas opções e textos que escolher. Cada mudança fica registrada com data e usuário. A Íris nunca inventa preço ou imóvel, não promete crédito e para quando o cliente pede.', 'muted'), acoes, estado);
   p.append(css, form); nome.oninput = frase.oninput = desenha; preenche();
   if (C.atualizado_em) estado.textContent = 'Última mudança: ' + new Date(C.atualizado_em).toLocaleString('pt-BR');
 
@@ -95,7 +105,7 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
     salvar.disabled = true; estado.textContent = 'Salvando...';
     const dados = { modelo: Object.keys(radios).find(k => radios[k].checked), nome: nome.value, frase: frase.value, respostas: R.filter(x => x.quando), canais: { ...C.canais, ...Object.fromEntries(Object.keys(liga).map(k => [k, liga[k].checked])) }, categorias: Object.keys(cat).filter(k => cat[k].checked) };
     if (sel.fotos.value !== 'nao' && !dados.categorias.length) { salvar.disabled = false; estado.textContent = 'Marque pelo menos uma categoria de fotos, ou escolha não enviar fotos.'; return; }
-    for (const [k] of OPCOES) dados[k] = sel[k].value;
+    for (const [k] of [...OPCOES, ...RESPOSTAS]) dados[k] = sel[k].value;
     const { data, error: er } = await db.rpc('ci360_iris_config_salvar', { p_empresa: T, p_dados: dados });
     salvar.disabled = false; if (!ativa()) return;
     if (er) { estado.textContent = 'Não salvou: ' + er.message; return; }
