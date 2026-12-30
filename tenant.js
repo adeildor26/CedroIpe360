@@ -85,6 +85,7 @@
 
   function aplicarIdentidade(e) {
     const nome = e.nome || 'Imobiliária';
+    document.getElementById('razaoSocialFooter')?.remove(); // razão social é só da CedroIpê
     trocarTextos('CedroIpê Imóveis', nome);
     trocarTextos('CedroIpê', nome);
     trocarTextos('Falar com Adeildo', 'Falar com a equipe');
