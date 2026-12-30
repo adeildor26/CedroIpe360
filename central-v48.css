@@ -168,3 +168,6 @@ label.pubswitch input:disabled+.pubswitch-trilho{opacity:.6}
 .clinks,.crecentes{display:flex;flex-wrap:wrap;gap:8px}.clinks button,.crecentes button{margin:0;padding:8px 12px;font-size:.88rem}
 .crecentes{align-items:center;margin:0 0 18px}.crecentes b{margin-right:4px}
 @media(max-width:780px){.mcurto #menu{display:grid;grid-template-columns:1fr 1fr;gap:4px}.mcurto#sidebar{max-height:none}#menu .mcentral{font-size:14px;padding:9px;margin:0}.mcurto #menu>.mtitulo,.mcurto #menu>.mtroca,.mcurto #menu>details{grid-column:1/-1}}
+
+.cdestaque{margin:0 0 16px;border-color:#8fc4ae;background:#f3faf6}.cdestaque h3{color:#16334e;font-size:1.12rem}
+.cprincipais{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,46%),1fr));gap:12px;margin:0 0 20px}.cprincipais button{display:grid;gap:6px;justify-items:start;text-align:left;margin:0;padding:16px;border-radius:12px;background:#16334e;color:#fff;min-height:88px}.cprincipais button:hover{background:#214a6e}.cprincipais span{font-size:1.35rem;line-height:1}.cprincipais b{font-size:.98rem;line-height:1.25}

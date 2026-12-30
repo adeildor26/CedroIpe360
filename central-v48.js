@@ -49,7 +49,7 @@ const groups=[
   ['conteudo','Inteligência de Conteúdo','Resumo|Orgânico|Cliques|Retenção|Interações|Conversões']
  ]],
  ['Operações Imobiliárias',[
-  ['imoveis','Imóveis e Empreendimentos','Resumo|Catálogo|Importar|Fotos|Plantas|Vídeos'],
+  ['imoveis','Imóveis e Empreendimentos','Catálogo|Cadastrar imóvel|Importar|Resumo'],
   ['portais','Portais de Imóveis','Anúncios|Resultado|Ligação'],
   ['parceiros','Construtoras e Parceiros','Construtoras|Importações'],
   ['mercado','Inteligência de Mercado e Regiões','Resumo|Bairros|Regiões|Mobilidade|Preços'],
@@ -2004,8 +2004,9 @@ async function permissoesEmpresa(){
 
 // ===== V219: Cadastro de imóveis por data e galeria (tela de imóveis) =====
 function cadastroPorData(){
- const p=panel('Cadastro de imóveis');
+ const p=panel('Meus imóveis');
  p.append(e('p','Busque um imóvel e abra o cadastro para consultar seus dados e a ficha pública.'));
+ if(revPode('imoveis','Cadastrar imóvel')){const a=e('div','','actions');a.style.margin='0 0 14px';a.append(button('+ Cadastrar imóvel',()=>open('imoveis','Cadastrar imóvel'),'ok'),button('Importar da construtora',()=>open('imoveis','Importar'),'sec'));p.append(a)}
  if(!catalogOK){
   p.append(e('p','Catálogo indisponível. Não serão usados dados inventados.'));
   return;
@@ -2024,12 +2025,12 @@ function cadastroPorData(){
  for(const [x,l] of [[ordem,'Ordem'],[quais,'Mostrar']]){x.style.width='auto';x.setAttribute('aria-label',l);x.onchange=()=>{page=0;draw()}}
  let itens=catalog.map(i=>({...i,_pub:true}));
  const empresa=T;
- db.from('imoveis').select('id,titulo,construtora,bairro,cidade,endereco,tipo,status,preco,quartos,area_min,area_max,dormitorios_opcoes,descricao,publicado,criado_em').eq('imobiliaria_id',T).limit(1000).then(({data,error})=>{
+ db.from('imoveis').select('id,titulo,construtora,bairro,cidade,endereco,tipo,status,preco,quartos,area_min,area_max,dormitorios_opcoes,descricao,publicado,criado_em,imagens,propriedade_tipo').eq('imobiliaria_id',T).limit(1000).then(({data,error})=>{
   if(error||!data||T!==empresa||!p.isConnected)return;
   const porId=new Map(data.map(i=>[String(i.id),i]));
   for(const i of itens)i.criado_em=porId.get(String(i.id))?.criado_em||i.criado_em;
   const tem=new Set(itens.map(i=>String(i.id)));
-  for(const i of data)if(!i.publicado&&!tem.has(String(i.id))&&(CARGO!=='corretor'||MEUS_IMOVEIS?.has(String(i.id))))itens.push({...i,_pub:false});
+  for(const i of data)if(!i.publicado&&!tem.has(String(i.id))&&(CARGO!=='corretor'||MEUS_IMOVEIS?.has(String(i.id))))itens.push({...i,capa_url:i.imagens?.[0],_pub:false});
   draw();
  });
  // V220: site que usa o catálogo de outra empresa também mostra a data
@@ -2076,6 +2077,7 @@ function cadastroPorData(){
    if(i.criado_em&&dia(i)>Date.now()-7*864e5)info.append(' ',e('span','Novo','tag'));
    if(!i._pub)info.append(' ',e('span','Não publicado','tag tag-alerta'));
    card.append(info);
+   if(!i._pub&&i.propriedade_tipo==='corretor'&&i.imagens?.length&&revPode('imoveis','Cadastrar imóvel'))card.append(button('Publicar no site',async ev=>{const b=ev.currentTarget;b.disabled=true;const q=await db.rpc('ci360_imovel_fotos',{p_empresa:T,p_imovel:i.id,p_caminhos:[],p_publicar:true});if(q.error){b.disabled=false;aviso('Não foi possível publicar: '+q.error.message);return}await refresh();aviso((i.titulo||'Imóvel')+' publicado no site.')},'ok'));
    card.append(e('p',[i.bairro,i.cidade].filter(Boolean).join(' · ')));
    const price=Number(i.preco);
    card.append(e('p',price>0?
@@ -2750,6 +2752,7 @@ function render(){
  if(tab==='Criar campanha'){if(liberada('marketing')){$('descricao').textContent='Campanhas pagas (Google Ads, Facebook e Instagram) e campanha de conteúdo';adsHome();const c=panel('Campanha de conteúdo (sem verba)');c.append(e('p','Para anúncios com orçamento use o formulário completo acima. Abaixo fica a campanha manual de conteúdo orgânico.'))}formDraft('campanha');return}
  if(tab==='Criar roteiro'){formDraft('video');return}
  if(area==='parceiros'&&tab!=='Importações'){construtorasTela();return}
+ if(area==='imoveis'&&tab==='Cadastrar imóvel'){if(!revPode('imoveis','Cadastrar imóvel')){aviso('Seu cargo não permite cadastrar imóvel.');return}const k=[area,tab,T].join('|');$('descricao').textContent='Dados, fotos e publicação no site';import('./cadastro-imovel360.js?v=1').then(m=>{if([area,tab,T].join('|')===k)m.cadastroImovel({db,T,e,button,panel,open:(a,t)=>{open(a,t);if(t==='Catálogo')refresh()}})}).catch(()=>aviso('Não foi possível abrir o cadastro. Atualize a página.'));return}
  if((area==='imoveis'&&tab==='Importar')||(area==='parceiros'&&tab==='Importações')){importacoesTela();return}
  if((area==='imoveis'&&tab!=='Resumo')||tab==='Biblioteca'){cadastroPorData();return}
 
@@ -3125,7 +3128,7 @@ const REV_BLOCOS=[
  ['REV003','CRM e funil','leads',['Carteira de leads','Funil','Temperatura','Qualificação','Recuperação'],'Conferir ações por etapa e carteira real.'],
  ['REV004','Atendimento IA e humano','leads',['Operação da equipe','Acompanhamento e conversas'],'Conferir transferência, histórico, SLA e entrega real.'],
  ['REV005','Equipes e distribuição','equipes',['Corretores','Hierarquia','Metas','Desempenho'],'Separar cadastro de corretor, vínculo de login e rodízio.'],
- ['REV006','Imóveis e empreendimentos','imoveis',['Cadastrar imóvel','Catálogo','Importar','Fotos','Plantas','Vídeos'],'Homologar cadastro, mídia, aprovação e publicação.'],
+ ['REV006','Imóveis e empreendimentos','imoveis',['Cadastrar imóvel','Catálogo','Importar'],'Homologar cadastro, mídia, aprovação e publicação.'],
  ['REV007','Simuladores financeiros','ia',['Central de Setup'],'Simulador 30/35 anos e 60 parcelas: validar cálculo e WhatsApp.'],
  ['REV008','Marketing orgânico e pago','marketing',['Acompanhamento de resultados','Tráfego pago','Campanhas'],'Meta parcial; Google Ads, CPC/CPL e atribuição: validar.'],
  ['REV009','Redes sociais','redes',['Publicações','TikTok','Conexões','Interações','Facebook','Instagram'],'Conferir métricas, agendamento e permissões.'],
@@ -3160,7 +3163,10 @@ function marcarMenu(k){
  gravarMenu(k,k==='recentes'?fora.slice(0,5):fora);
 }
 function rotuloTela(a,t){
- if(a==='imoveis'&&t==='Catálogo')return 'Cadastro de imóveis';
+ if(a==='imoveis'&&t==='Catálogo')return 'Meus imóveis';
+ if(a==='imoveis'&&t==='Cadastrar imóvel')return '+ Cadastrar imóvel';
+ if(a==='imoveis'&&t==='Importar')return 'Importar da construtora';
+ if(a==='executivo'&&t===REL_DEMO_TAB)return 'Demonstração (20 clientes de exemplo)';
  if((a==='leads'||a==='comercial')&&t==='Funil')return 'Funil de vendas (Kanban)';
  return t;
 }
@@ -3982,7 +3988,7 @@ const CENTRAIS=[
  ['sistema','🛠','Sistema','Licenças, empresas e integrações',['saas','integracoes']]
 ];
 const AREA_TXT={leads:'Funil, campanhas de WhatsApp e recuperação de clientes.',ia:'O que a Íris respondeu e como ela trabalha.',agenda:'Visitas, compromissos e publicações.',comercial:'Funil de vendas e conversões.',negociacoes:'Propostas em aberto e vendas fechadas.',documentos:'Contratos, documentos e assinaturas.',posvenda:'Relacionamento depois da venda.',hunter:'Contatos novos para chamar todo dia.',prospeccao:'Base de empresas e oportunidades.',parceiros:'Construtoras e importações.',imoveis:'Cadastro, fotos, plantas e vídeos.',portais:'Anúncios na OLX, ZAP, VivaReal e Chaves na Mão.',mercado:'Bairros, preços e mobilidade.',marketing:'Criar, aprovar e acompanhar campanhas.',studio:'Criar vídeos, aprovar e agendar.',redes:'Publicações, conexões e interações.',conteudo:'O que dá mais resultado nas redes.',executivo:'Painel geral e relatórios.',equipes:'Corretores, metas e desempenho.',financeiro:'Receitas, despesas e comissões.',administracao:'Usuários, permissões e sites.',juridico:'LGPD, garantias e pendências.',saas:'Empresas, pacotes e licenças.',integracoes:'Situação dos serviços conectados.'};
-let CENTRAL='';
+let CENTRAL=/^#(ads_state=|meta=ok)/.test(location.hash)?'':'inicio'; // V312: abre em Todas as centrais
 const chaveCurto='ci360:menu-completo',menuCurto=()=>{try{return localStorage.getItem(chaveCurto)!=='1'}catch{return true}};
 const telasDe=id=>revTabs(id).filter(t=>revPode(id,t)&&!(id==='saas'&&!revAdmin()));
 const areasDe=c=>c[4].filter(id=>areas[id]&&telasDe(id).length),centraisVisiveis=()=>CENTRAIS.filter(c=>areasDe(c).length);
@@ -3991,6 +3997,7 @@ function abrirCentral(id){CENTRAL=id;const c=CENTRAIS.find(x=>x[0]===id);area=(c
 const menuV311=menu,renderV311=render,openV311=open;
 open=function(id,t){CENTRAL='';if(usaCentrais()&&menuCurto())$('buscaMenu').value='';return openV311(id,t)};
 menu=function(){
+ if(CENTRAL&&usaCentrais())tab='';
  menuV311();const nav=$('menu'),side=$('sidebar'),curto=usaCentrais()&&menuCurto(),q=$('buscaMenu').value.trim();
  side.classList.toggle('mcurto',curto);if(!usaCentrais())return;
  const troca=button(curto?'Ver menu completo':'Usar menu por centrais',()=>{try{localStorage.setItem(chaveCurto,curto?'1':'0')}catch{}$('buscaMenu').value='';menu()});troca.classList.add('mtroca');
@@ -4011,12 +4018,18 @@ render=function(){
  const cartao=(tit,txt,abrir,links)=>{const s=e('section','','ccartao'),h=e('h3'),b=button(tit,abrir);b.classList.add('ctit');h.append(b);s.append(h,e('p',txt));const d=e('div','','clinks');for(const [n,f] of links)d.append(button(n,f,'sec'));s.append(d);g.append(s)};
  if(c){
   $('titulo').textContent='Central de '+c[2];$('descricao').textContent=c[3];const b=button('← Todas as centrais',()=>abrirCentral('inicio'));b.classList.add('mvolta');$('breadcrumb').replaceChildren(b,document.createTextNode(' / '+c[2]));
+  // V312: o que mais se procura vem primeiro
+  const destaque=(tit,txt,L)=>{const x=e('section','','ccartao cdestaque');x.append(e('h3',tit),e('p',txt));const d=e('div','','clinks');for(const [n,f,k] of L)d.append(button(n,f,k||'sec'));x.append(d);host.append(x)};
+  if(c[0]==='imoveis'&&revPode('imoveis','Cadastrar imóvel'))destaque('Cadastrar imóvel','Escolha como quer colocar o imóvel no sistema.',[['+ Cadastrar com meus dados e fotos',()=>open('imoveis','Cadastrar imóvel'),'ok'],['Importar da construtora pelo link',()=>open('imoveis','Importar')],['Ver meus imóveis',()=>open('imoveis','Catálogo')]]);
+  if(c[0]==='gestao'&&revPode('executivo',REL_DEMO_TAB)){const v=x=>()=>{relDemoVista=x;open('executivo',REL_DEMO_TAB)};destaque('Apresentar o sistema','Exemplo com 20 clientes fictícios, sempre atualizado. Não mistura com os clientes reais.',[['Painel completo de exemplo',v('Resumo'),'ok'],['Mapa gerencial',v('Mapa inteligente')],['Vendas realizadas',v('Vendas realizadas')],['Ranking de corretores',v('Ranking de corretores')],['Funil e conversões',v('Funil e conversões')]])}
   for(const id of areasDe(c)){const L=telasDe(id);cartao(areas[id][1],AREA_TXT[id]||'',()=>open(id,L[0]),L.map(t=>[rotuloTela(id,t),()=>open(id,t)]))}
   if(c[0]==='sistema'&&revAdmin())cartao('Outros sistemas','Abrem em outra janela.',()=>window.open('/marketplace360','_blank','noopener'),[['Marketplace 360',()=>window.open('/marketplace360','_blank','noopener')],['Marketplace 360 (demonstração)',()=>window.open('/marketplace360?demo','_blank','noopener')],...($('ci360CentralIaMenu')?[['Central IA',()=>$('ci360CentralIaMenu').click()]]:[])]);
  }else{
   $('titulo').textContent='Todas as centrais';$('descricao').textContent='Tudo o que o sistema tem, em um lugar só';$('breadcrumb').textContent='Início';
+  const P=[['➕','Cadastrar imóvel',['imoveis','Cadastrar imóvel']],['🗂','Funil de clientes',[revPode('leads','Funil')?'leads':'comercial','Funil']],['💬','Conversas da Íris',['ia','Conversas']],['🗺','Mapa gerencial (exemplo)',['executivo',REL_DEMO_TAB],'Mapa inteligente'],['📈','Painel completo (exemplo)',['executivo',REL_DEMO_TAB],'Resumo'],['📊','Painel da empresa',['executivo','Resumo']]].filter(x=>revPode(...x[2]));
+  if(P.length){const r=e('div','','cprincipais');for(const [ic,nome,tela,vista] of P){const b=button('',()=>{if(vista)relDemoVista=vista;open(...tela)}),i=e('span',ic);i.setAttribute('aria-hidden','true');b.append(i,e('b',nome));r.append(b)}host.append(r)}
   const rec=lerMenu('recentes').slice(0,5);if(rec.length){const r=e('div','','crecentes');r.append(e('b','Usadas por último'));for(const [a,t] of rec)revLink(r,a,t,rotuloTela(a,t)+' · '+areas[a][1]);host.append(r)}
-  for(const x of centraisVisiveis())cartao(x[1]+' '+x[2],x[3],()=>abrirCentral(x[0]),areasDe(x).map(id=>[areas[id][1],()=>open(id,telasDe(id)[0])]));
+  for(const x of centraisVisiveis())cartao(x[1]+' '+x[2],x[3],()=>abrirCentral(x[0]),areasDe(x).map(id=>[areas[id][1],()=>open(id,telasDe(id)[0])]).concat(x[0]==='imoveis'&&revPode('imoveis','Cadastrar imóvel')?[['+ Cadastrar imóvel',()=>open('imoveis','Cadastrar imóvel')]]:x[0]==='gestao'&&revPode('executivo',REL_DEMO_TAB)?[['Mapa gerencial (exemplo)',()=>{relDemoVista='Mapa inteligente';open('executivo',REL_DEMO_TAB)}]]:[]));
  }
  host.append(g);
 };
