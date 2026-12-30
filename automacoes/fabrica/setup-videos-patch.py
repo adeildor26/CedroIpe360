@@ -35,5 +35,6 @@ s=tr(s,"const canais = P.distribuicao","// assunto desligado deixa a fala menor:
 s=tr(s,"'\\n\\n✅ Use seu FGTS\\n✅ Consulte subsídio e condições de entrada\\n\\n","(quer('fgts') ? '\\n\\n✅ Use seu FGTS\\n✅ Consulte subsídio e condições de entrada' : '')+'\\n\\n")
 s=tr(s,"rate: '+' + pct + '%',","rate: '+' + pct + '%', voz: S && S.voz === 'antonio' ? 'pt-BR-AntonioNeural' : 'pt-BR-FranciscaNeural', segundos,")
 s=tr(s,"roteiro: 'imagens-v2'","roteiro: HUMOR ? 'humor-v1' : 'imagens-v2'")
+s=tr(s,": /fgts|entrada/i.test(gancho) ?",": HUMOR && /parede|sof[aá]|geladeira|mudan[cç]a/i.test(gancho) ? F('decorados', gancho) || F('areas-de-lazer', gancho)\n  : /fgts|entrada/i.test(gancho) ?")
 j['jsCode']=s
 json.dump(f,open('depois.json','w'),ensure_ascii=False); print('PATCH OK',len(s))
