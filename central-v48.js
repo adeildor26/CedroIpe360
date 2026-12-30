@@ -1254,10 +1254,10 @@ async function setupCartoes(quais,aoSalvar={}){
   acessos:['Acessos e liberação','Quem entra, o que cada pessoa vê, contas de demonstração e módulos.',async h=>{
    const bloco=(tit,txt,L)=>{const v=L.filter(x=>revPode(x[1],x[2]));if(!v.length)return;const d=e('div');d.style.cssText='border-bottom:1px solid #e2e8f0;padding:12px 0';const a=e('div','','actions');a.style.marginTop='8px';v.forEach((x,i)=>a.append(button(x[0],()=>open(x[1],x[2]),i?'sec':'ok')));d.append(e('b',tit),e('p',txt,'muted'),a);h.append(d)};
    bloco('1. Liberar uma pessoa','Informe nome, e-mail, WhatsApp e cargo. O sistema gera uma mensagem com o link do primeiro acesso, onde a pessoa cria a própria senha. O link vale 48 horas.',[['Liberar pessoa','administracao','Usuários']]);
-   bloco('2. Escolher o que cada pessoa vê','Cada cargo já vem com um padrão. Dá para marcar ou tirar telas de uma pessoa só.',[['Alterar permissões','administracao','Permissões']]);
+   bloco('2. Escolher o que cada cargo e cada pessoa vê','Cada cargo começa no básico. O ADM da empresa libera mais para o cargo inteiro ou só para uma pessoa.',[['Configurar acessos','administracao','Permissões']]);
    bloco('3. Contas de demonstração','Acesso com prazo e dados fictícios, para mostrar o sistema a um interessado.',[['Abrir contas DEMO','saas','Contas DEMO'],['Abrir contas DEMO','equipes','Contas DEMO']]);
    bloco('4. Módulos de cada empresa','O que a empresa contratou. Módulo desligado some do menu de todos dela.',[['Licença da empresa','saas','Licenças'],['Pacotes','saas','Pacotes'],['Módulos avulsos e cortesias','saas',typeof REV_EXTRAS==='undefined'?'Módulos':REV_EXTRAS]]);
-   h.append(e('h4','O que cada cargo vê em '+EMPRESA));
+   await cargosDaEmpresa(T);h.append(e('h4','O que cada cargo vê em '+EMPRESA));
    tabelaUsuarios(h,['Cargo','Centrais','Clientes','O que faz'],Object.keys(NOME_CARGO).map(c=>{const A=new Set(areasDoCargo(c));return [NOME_CARGO[c],CENTRAIS.filter(x=>x[0]!=='sistema'&&x[4].some(a=>A.has(a))).map(x=>x[2]).join(', '),CARGO_CLIENTES[c],CARGO_PODE[c]]}));
   }],
   videos:['Setup dos Vídeos','Estilo, voz, ritmo e assuntos dos vídeos da fábrica.',async(h,de)=>{const [m,D]=await Promise.all([import('./videos-setup360.js?v=1'),ver('ci360_video_config_ver')]);m.videosSetup({db,T,D,e,button,host:h,fechar:d=>{if(d?.config){de();aviso('Setup dos Vídeos salvo. Vale para os próximos vídeos.')}else cs.videos.mudar(false)}})}],
@@ -1880,7 +1880,9 @@ const CARGO_PODE={administrador:'Tudo, inclusive usuários e campanhas de WhatsA
 const CARGO_PADRAO=Object.fromEntries(Object.entries(CARGO_AREAS).map(([k,v])=>[k,[...v]]));
 const areaExiste=(id,mods)=>!!areas[id]&&!['saas','mapas','midia'].includes(id)&&(!AREA_MOD[id]||mods.has(AREA_MOD[id]));
 let PERM_ABRIR='';
-const areasDoCargo=(c,mods=MODS)=>Object.keys(areas).filter(id=>(['administrador','diretoria'].includes(c)||(CARGO_PADRAO[c]||[]).includes(id))&&(!AREA_MOD[id]||(AREA_MOD[id]!=='plataforma'&&mods.has(AREA_MOD[id]))));
+let CARGO_EMP={}; // V319: padrão por cargo definido pelo ADM da empresa
+const cargosDaEmpresa=async emp=>{const {data}=await db.rpc('ci360_cargos_areas',{p_empresa:emp});CARGO_EMP=data&&typeof data==='object'&&!Array.isArray(data)?data:{}};
+const areasDoCargo=(c,mods=MODS)=>Object.keys(areas).filter(id=>(c!=='administrador'&&CARGO_EMP[c]?CARGO_EMP[c].includes(id):['administrador','diretoria'].includes(c)||(CARGO_PADRAO[c]||[]).includes(id))&&(!AREA_MOD[id]||(AREA_MOD[id]!=='plataforma'&&mods.has(AREA_MOD[id]))));
 // V224: uma tela só para todas as empresas que a pessoa administra
 let USU_EMPRESA='';
 async function minhasEmpresas(){const {data}=await db.rpc('ci360_empresas_que_administro');return data?.length?data:[{imobiliaria_id:T,nome:EMPRESA,cargo:CARGO,site:location.origin}]}
@@ -1975,6 +1977,7 @@ async function permissoesEmpresa(){
  const m0=emp.find(m=>m.imobiliaria_id===USU_EMPRESA)||emp.find(m=>m.imobiliaria_id===T)||emp[0];
  if(emp.length>1){const f=select(emp.map(m=>[m.imobiliaria_id,m.nome]));f.style.width='auto';f.value=m0.imobiliaria_id;f.setAttribute('aria-label','Empresa');f.onchange=()=>{USU_EMPRESA=f.value;open('administracao','Permissões')};topo.append(e('span','Empresa: '),f)}
  const mm=m0.imobiliaria_id===T?null:await db.rpc('ci360_meus_modulos',{p_empresa:m0.imobiliaria_id}),mods=mm?new Set(mm.data||[]):MODS;if(!host.isConnected)return;
+ await cargosDaEmpresa(m0.imobiliaria_id);
  const d=await usuariosDados(host,[m0]);
  if(d){
   const mostra=ADMIN_PLATAFORMA&&m0.imobiliaria_id===PLATAFORMA_ID,ativos=d.usuarios.filter(u=>u.ativo);
@@ -2005,8 +2008,9 @@ async function permissoesEmpresa(){
    return [u.nome,(NOME_CARGO[u.cargo]||u.cargo)+(proprias.has(u.id)?' (personalizado)':''),CARGO_CLIENTES[u.cargo]||'Cargo sem regra definida',u.cargo==='administrador'?'Tudo':lista.join(', '),c]}));
   if(PERM_ABRIR){const u=ativos.find(x=>x.id===PERM_ABRIR);PERM_ABRIR='';if(u&&podeMexer(u))alterar(u)}
  }
- const q=panel('Padrão de cada cargo · '+m0.nome);
- tabelaUsuarios(q,['Cargo','Clientes que vê','O que pode fazer','Menus liberados'],Object.keys(NOME_CARGO).map(c=>[NOME_CARGO[c],CARGO_CLIENTES[c],CARGO_PODE[c],areasDoCargo(c,mods).map(nomeArea).join(', ')]));
+ const q=panel('O que cada cargo vê · '+m0.nome);
+ const basico=c=>{const g=CARGO_EMP;CARGO_EMP={};const L=areasDoCargo(c,mods);CARGO_EMP=g;return L};
+ import('./cargos-setup360.js?v=1').then(m=>{if(q.isConnected)m.cargosSetup({db,e,button,host:q,aviso,empresa:m0.imobiliaria_id,nomeEmpresa:m0.nome,cargos:Object.entries(NOME_CARGO).filter(x=>x[0]!=='administrador'),clientes:CARGO_CLIENTES,centrais:CENTRAIS.filter(x=>x[0]!=='sistema').map(x=>[x[2],x[4]]).concat([['Sistema',['integracoes']]]),nomeArea,basico,atual:CARGO_EMP,mods:id=>areaExiste(id,mods),pode:m0.cargo==='administrador',aoSalvar:(d,t)=>{open('administracao','Permissões');aviso(t)}})}).catch(()=>aviso('Não foi possível abrir o padrão dos cargos. Atualize a página.'));
 }
 
 // ===== V219: Cadastro de imóveis por data e galeria (tela de imóveis) =====
