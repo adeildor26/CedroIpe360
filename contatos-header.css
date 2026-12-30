@@ -18,3 +18,10 @@ html body > header :is(#navZap, #navZapTecnico, .head-contacts .head-phone):focu
   outline: 2px solid hsl(153 58% 43%);
   outline-offset: 3px;
 }
+
+/* V289: rótulo limpo no botão, sem símbolo repetido. */
+html body > header .head-contacts .wa-mark { display: none !important; }
+html body > header .head-contacts .head-phone { gap: 5px !important; font-weight: 700 !important; }
+@media (max-width: 640px) { html body > header .brand small { letter-spacing: 0 !important; white-space: normal !important; line-height: 1.3 !important; } }
+
+html body > header .head-contacts > :only-child { grid-column: 1 / -1 !important; }
