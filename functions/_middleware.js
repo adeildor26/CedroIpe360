@@ -19,7 +19,7 @@ const texto = v => String(v ?? '').replace(/\s+/g, ' ').trim();
 const reais = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
 async function fotoFixa(context, url, id) {
-  const chave = new Request(url.origin + '/foto/v287/' + id.toLowerCase()), cache = caches.default;
+  const chave = new Request(url.origin + '/foto/v288/' + id.toLowerCase()), cache = caches.default;
   const guardada = await cache.match(chave);
   if (guardada) return guardada;
   const r = await fetch(new URL('/api/catalogo?id=' + id, url), { headers: { accept: 'application/json' } });
@@ -79,12 +79,12 @@ function paginaRegiao(url, marca, lista, slug) {
     comVaga.length && [`Quais têm opção de vaga de garagem?`, `${nomes(comVaga)}. A vaga pode não valer para todas as unidades, por isso confirme antes.`]
   ].filter(Boolean);
   const zap = 'https://wa.me/' + marca.tel.replace(/\D/g, '') + '?text=' + encodeURIComponent('Olá! Vi no site os apartamentos ' + r.em + ' e quero mais informações.');
+  const primeira = itens.find(i => i.f);
   const dados = { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'CollectionPage', name: titulo, url: endereco, description: desc, mainEntity: { '@type': 'ItemList', numberOfItems: itens.length, itemListElement: itens.map((i, n) => ({ '@type': 'ListItem', position: n + 1, name: i.t, url: url.origin + '/imovel?id=' + i.id })) } },
+    { '@type': 'CollectionPage', name: titulo, url: endereco, description: desc, primaryImageOfPage: primeira ? { '@type': 'ImageObject', contentUrl: fotoDe(url, primeira), url: fotoDe(url, primeira) } : undefined, mainEntity: { '@type': 'ItemList', numberOfItems: itens.length, itemListElement: itens.map((i, n) => ({ '@type': 'ListItem', position: n + 1, name: i.t, url: url.origin + '/imovel?id=' + i.id, image: i.f ? fotoDe(url, i) : undefined })) } },
     { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Apartamentos', item: url.origin + '/' }, { '@type': 'ListItem', position: 2, name: r.nome, item: endereco }] }
   ] };
-  const primeira = itens.find(i => i.f);
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titulo)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(endereco)}"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="${esc(marca.nome)}"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(endereco)}">${primeira ? `<meta property="og:image" content="${esc(url.origin)}/foto/${primeira.id}">` : ''}<script type="application/ld+json">${JSON.stringify(dados).replace(/</g, '\\u003c')}</script><style>
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titulo)}</title>${FOTO_GRANDE}${ICONE(marca)}<meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(endereco)}"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="${esc(marca.nome)}"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(endereco)}">${primeira ? `<meta property="og:image" content="${esc(url.origin)}/foto/${primeira.id}"><meta name="twitter:card" content="summary_large_image">` : ''}<script type="application/ld+json">${JSON.stringify(dados).replace(/</g, '\\u003c')}</script><style>
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#102747;background:#fafbff}a{color:#087a50}a:focus-visible{outline:3px solid #d4ac58;outline-offset:3px}
 .w{width:min(1160px,calc(100% - 32px));margin:auto}header{background:#0b2355}header .w{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:76px}header a{color:#fff;text-decoration:none;font-weight:700}header .n{font-size:20px}
 .b{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:10px;background:#087a50;color:#fff;text-decoration:none;font-weight:700}
@@ -92,7 +92,7 @@ h1{font-size:clamp(28px,4.4vw,42px);line-height:1.15;margin:36px 0 12px;max-widt
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:20px;margin:28px 0 0;padding:0;list-style:none}.g a{display:block;height:100%;background:#fff;border:1px solid #dce4ec;border-radius:14px;overflow:hidden;color:inherit;text-decoration:none}.g a:hover{border-color:#087a50}.g img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#e8eef3}.g div{padding:14px 16px 18px}.g h3{margin:0;font-size:18px}.g p{margin:4px 0 0;color:#4b5d78;font-size:15px}.g strong{display:block;margin-top:10px;font-size:19px;color:#0b2355}
 .q h3{font-size:17px;margin:18px 0 4px}.q p{margin:0;max-width:72ch}.l{display:flex;flex-wrap:wrap;gap:10px}.l a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid #afcfc0;border-radius:10px;background:#fff;text-decoration:none;font-weight:600}
 footer{margin-top:52px;padding:26px 0;background:#0b2355;color:#e4ebf0;font-size:14px}footer a{color:#fff}
-</style></head><body><header><div class="w"><a class="n" href="/">${esc(marca.nome)}</a><a href="/#imoveis">Todos os imóveis</a></div></header><main class="w"><h1>Apartamentos novos ${esc(r.em)}</h1><p class="i">${esc(r.abre)}</p><p class="r">${itens.length} empreendimentos${faixa ? ', ' + faixa : ''}${barato ? ', com preços a partir de ' + esc(reais(barato.p)) : ''}.</p><a class="b" href="${esc(zap)}">Falar no WhatsApp</a><ul class="g">${itens.map((i, n) => `<li><a href="/imovel?id=${i.id}">${i.f ? `<img src="/foto/${i.id}?v=287" alt="${esc(i.t + ', ' + i.b)}" width="400" height="300"${n > 2 ? ' loading="lazy"' : ''}>` : ''}<div><h3>${esc(i.t)}</h3><p>${esc([i.b, i.c !== 'São Paulo' ? i.c : ''].filter(Boolean).join(', '))}</p><p>${esc([quartosTxt(i.d), areaTxt(i.a), i.s].filter(Boolean).join(' · '))}</p><strong>${i.p > 0 ? 'A partir de ' + esc(reais(i.p)) : 'Consulte o valor'}</strong></div></a></li>`).join('')}</ul>${perguntas.length ? `<section class="q"><h2>Dúvidas comuns</h2>${perguntas.map(p => `<h3>${esc(p[0])}</h3><p>${esc(p[1])}</p>`).join('')}</section>` : ''}<h2>Veja outras regiões</h2><nav class="l" aria-label="Outras regiões">${linksRegioes(lista, slug)}</nav></main><footer><div class="w"><strong>${esc(marca.nome)}</strong><p>Adeildo, comercial: <a href="${esc(zap)}">(11) 99810-5322</a><br>Tavares e equipe técnica, CRECI-SP 317363: <a href="https://wa.me/5511940382866">(11) 94038-2866</a></p><p>Empresa responsável: ADEILDO RODRIGUES. Valores, unidades e condições sujeitos à confirmação. <a href="/privacidade.html">Privacidade</a></p></div></footer></body></html>`;
+</style></head><body><header><div class="w"><a class="n" href="/">${esc(marca.nome)}</a><a href="/#imoveis">Todos os imóveis</a></div></header><main class="w"><h1>Apartamentos novos ${esc(r.em)}</h1><p class="i">${esc(r.abre)}</p><p class="r">${itens.length} empreendimentos${faixa ? ', ' + faixa : ''}${barato ? ', com preços a partir de ' + esc(reais(barato.p)) : ''}.</p><a class="b" href="${esc(zap)}">Falar no WhatsApp</a><ul class="g">${itens.map((i, n) => `<li><a href="/imovel?id=${i.id}">${i.f ? `<img src="/foto/${i.id}" alt="${esc(i.t + ', ' + i.b)}" width="400" height="300"${n > 2 ? ' loading="lazy"' : ''}>` : ''}<div><h3>${esc(i.t)}</h3><p>${esc([i.b, i.c !== 'São Paulo' ? i.c : ''].filter(Boolean).join(', '))}</p><p>${esc([quartosTxt(i.d), areaTxt(i.a), i.s].filter(Boolean).join(' · '))}</p><strong>${i.p > 0 ? 'A partir de ' + esc(reais(i.p)) : 'Consulte o valor'}</strong></div></a></li>`).join('')}</ul>${perguntas.length ? `<section class="q"><h2>Dúvidas comuns</h2>${perguntas.map(p => `<h3>${esc(p[0])}</h3><p>${esc(p[1])}</p>`).join('')}</section>` : ''}<h2>Veja outras regiões</h2><nav class="l" aria-label="Outras regiões">${linksRegioes(lista, slug)}</nav></main><footer><div class="w"><strong>${esc(marca.nome)}</strong><p>Adeildo, comercial: <a href="${esc(zap)}">(11) 99810-5322</a><br>Tavares e equipe técnica, CRECI-SP 317363: <a href="https://wa.me/5511940382866">(11) 94038-2866</a></p><p>Empresa responsável: ADEILDO RODRIGUES. Valores, unidades e condições sujeitos à confirmação. <a href="/privacidade.html">Privacidade</a></p></div></footer></body></html>`;
 }
 
 function blocoEmpreendimentos(lista, marca) {
@@ -107,19 +107,28 @@ async function mapaDoSite(context, url, marca) {
   const r = await fetch(new URL('/api/catalogo', url), { headers: { accept: 'application/json' } });
   if (!r.ok) return new Response('Catalogo indisponivel', { status: 503, headers: { 'retry-after': '600' } });
   const lista = await r.json();
-  const locais = [url.origin + '/'].concat((Array.isArray(lista) ? lista : []).filter(i => uuid.test(i.id)).map(i => url.origin + '/imovel?id=' + i.id));
-  if (marca.regioes) locais.push(...regioesCom(await listaEmpreendimentos(context, url, 8000)).map(r => url.origin + '/apartamentos/' + r.slug));
-  return arquivo('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + locais.map(l => '<url><loc>' + esc(l) + '</loc></url>').join('\n') + '\n</urlset>\n', 'application/xml');
+  const comId = (Array.isArray(lista) ? lista : []).filter(i => uuid.test(i.id)), temFoto = i => i.capa_url || (i.imagens || [])[0];
+  const locais = [{ l: url.origin + '/', f: [] }].concat(comId.map(i => ({ l: url.origin + '/imovel?id=' + i.id, f: temFoto(i) ? [fotoDe(url, i)] : [] })));
+  if (marca.regioes) locais.push(...regioesCom(await listaEmpreendimentos(context, url, 8000)).map(r => ({ l: url.origin + '/apartamentos/' + r.slug, f: r.itens.filter(i => i.f).map(i => fotoDe(url, i)) })));
+  return arquivo('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
+    + locais.map(p => '<url><loc>' + esc(p.l) + '</loc>' + p.f.map(f => '<image:image><image:loc>' + esc(f) + '</image:loc></image:image>').join('') + '</url>').join('\n') + '\n</urlset>\n', 'application/xml');
 }
 
+// V288 (Google): libera foto grande na pesquisa e aponta a foto principal de cada página
+const FOTO_GRANDE = '<meta name="robots" content="max-image-preview:large">';
+const ICONE = marca => marca && marca.regioes ? '<link rel="icon" type="image/png" sizes="192x192" href="/assets/cedroipe-icone-192.png"><link rel="icon" type="image/png" sizes="48x48" href="/assets/cedroipe-icone-48.png"><link rel="apple-touch-icon" href="/assets/cedroipe-icone-192.png">' : '';
+const fotoDe = (url, i) => url.origin + '/foto/' + i.id;
+
 function inicioParaBusca(resposta, url, marca, lista) {
+  const capa = lista.find(i => i.f && i.id === 'df65a89c-33ca-4658-8e2d-a1bf8b3bbc99') || lista.find(i => i.f);
   const titulo = 'Apartamentos novos em São Paulo | ' + marca.nome;
   const desc = 'Apartamentos novos e na planta em São Paulo, com opções do Minha Casa, Minha Vida. Veja fotos, faça a simulação e fale pelo WhatsApp. ' + marca.nome + '.';
   const dados = { '@context': 'https://schema.org', '@type': 'RealEstateAgent', name: marca.nome, url: url.origin + '/', areaServed: { '@type': 'City', name: 'São Paulo' } };
   if (marca.tel) dados.telephone = marca.tel;
+  if (capa) dados.image = fotoDe(url, capa);
+  if (marca.regioes) dados.logo = url.origin + '/assets/cedroipe-logo.png';
   if (marca.redes) dados.sameAs = marca.redes;
-  const tags = `<link rel="canonical" href="${esc(url.origin)}/"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">`
+  const tags = `${FOTO_GRANDE}${ICONE(marca)}${capa ? `<meta property="og:image" content="${esc(fotoDe(url, capa))}"><meta name="twitter:card" content="summary_large_image">` : ''}<link rel="canonical" href="${esc(url.origin)}/"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">`
     + `<meta property="og:site_name" content="${esc(marca.nome)}"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url.origin)}/">`
     + `<script type="application/ld+json">${JSON.stringify(dados).replace(/</g, '\\u003c')}</script>`;
   return new HTMLRewriter()
@@ -198,6 +207,7 @@ export async function onRequest(context) {
       { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Apartamentos', item: url.origin + '/' }, { '@type': 'ListItem', position: 2, name: texto(i.titulo), item: canonica }] }
     ] };
     const tags = [
+      MARCAS[url.hostname] ? FOTO_GRANDE + ICONE(MARCAS[url.hostname]) : '',
       `<meta property="og:type" content="website">`,
       MARCAS[url.hostname] ? `<link rel="canonical" href="${esc(url.origin + '/imovel?id=' + id)}">` : '',
       `<meta property="og:title" content="${esc(titulo)}">`,
