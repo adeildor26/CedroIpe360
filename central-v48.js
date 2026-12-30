@@ -36,7 +36,7 @@ const groups=[
  ['Comercial e Atendimento',[
   ['leads','Captação de Leads','Funil|Disparos WhatsApp|Resumo|Temperatura|Qualificação|Recuperação'],
   ['hunter','Íris Hunter','Hoje|Google Maps|Captados|Trabalho do agente|Fontes|Histórico'],
-  ['ia','Atendimento com IA','Resumo|Conversas|Redes sociais|Campanhas|Portais|Setup da Íris'],
+  ['ia','Atendimento com IA','Resumo|Conversas|Redes sociais|Campanhas|Portais|Central de Setup'],
   ['comercial','Gestão Comercial e Funil','Funil|Disparos WhatsApp|Resumo|Oportunidades|Conversões'],
   ['prospeccao','Prospecção Inteligente','Painel geral|Prospectos do dia|Oportunidades quentes|Base completa|Funil|Agenda|Mapa|Histórico|Relatórios|Configurações'],
   ['agenda','Agenda e Visitas','Resumo|Visitas|Compromissos|Publicações'],
@@ -1247,6 +1247,24 @@ function autoAtualizar(host,fn){
   try{await fn()}catch{}
  },10000);
 }
+// V305: Setups. Ficam minimizados no fim de cada tela e reunidos na Central de Setup, sem criar item de menu
+async function setupCartoes(quais,aoSalvar={}){
+ const k=[area,tab,T].join('|'),ativa=()=>[area,tab,T].join('|')===k,U=await import('./setup-ui360.js?v=1');if(!ativa())return {};
+ const ver=async f=>{const {data,error}=await db.rpc(f,{p_empresa:T});if(error)throw error;return data},cs={};
+ const L={
+  iris:['Setup do atendimento da Íris','Fotos, preço, simulação, redes sociais e campanhas.',async h=>{const m=await import('./iris-setup360.js?v=4');await m.irisSetup({db,T,EMPRESA,e,button,panel:()=>{const d=e('div');h.append(d);return d},ativa})}],
+  kanban:['Setup do Kanban','O que fazer com cliente parado e campanha sem resposta.',async(h,de)=>{const [m,D]=await Promise.all([import('./kanban-setup360.js?v=2'),ver('ci360_kanban_config_ver')]);m.kanbanSetup({db,T,D,e,button,host:h,fechar:d=>{if(d?.config){aoSalvar.kanban?.(d);de();aviso('Setup do Kanban salvo.')}else cs.kanban.mudar(false)}})}],
+  hunter:['Setup da Íris Hunter','Quem procurar todo dia: compradores, imóveis ou parceiros.',async h=>{const [m,D]=await Promise.all([import('./hunter-setup360.js?v=1'),ver('ci360_hunter_config_ver')]);m.hunterSetup({db,T,D,e,button,host:h})}]
+ };
+ for(const id of quais)cs[id]=U.cartao({e,button,id,titulo:L[id][0],texto:L[id][1],carregar:L[id][2]});
+ return cs;
+}
+async function centralSetup(){
+ $('descricao').textContent='Como o sistema trabalha para a sua empresa';const c=$('conteudo');
+ try{const cs=await setupCartoes(['iris','kanban','hunter']),L=Object.values(cs);if(!L.length)return;const bar=e('div','','actions');bar.style.margin='0 0 14px';
+  bar.append(button('Maximizar tudo',()=>L.forEach(x=>x.mudar(true)),'sec'),button('Minimizar tudo',()=>L.forEach(x=>x.mudar(false)),'sec'));c.append(...L,bar);
+ }catch{aviso('Não foi possível abrir a Central de Setup. Atualize a página.')}
+}
 async function funil(){
  const p=panel('Funil de clientes');
  const bar=e('div','','actions');
@@ -1254,12 +1272,13 @@ async function funil(){
  const origem=select([['','Todas as origens']]);origem.style.width='auto';
  bar.append(button('+ Cadastrar lead',()=>cadastrarLead(()=>carregar(true)),'ok'),busca,origem,button('Atualizar',()=>carregar(),'sec'));
  // V304: Setup do Kanban e filtro de quem precisa de ação
- let KB=null,KM={};const setup=e('div'),situ=select([['','Todos os clientes'],['*','Precisam de ação']]);situ.style.width='auto';situ.setAttribute('aria-label','Situação do cliente');origem.after(situ);
- bar.append(button('Setup do Kanban',async()=>{if(setup.firstChild){setup.replaceChildren();return}try{const m=await import('./kanban-setup360.js?v=1');if(!KB)await situacao();if(!KB){aviso('Não foi possível abrir o Setup do Kanban.');return}m.kanbanSetup({db,T,D:KB,e,button,host:setup,fechar:d=>{setup.replaceChildren();if(d?.config){KB=d;desenhar();aviso('Setup do Kanban salvo.')}}})}catch{aviso('Não foi possível abrir o Setup do Kanban. Atualize a página.')}},'sec'));
- async function situacao(){const {data}=await db.rpc('ci360_kanban_config_ver',{p_empresa:T});if(data)KB=data;if(!situ.options[2])try{KM=(await import('./kanban-setup360.js?v=1')).MOTIVOS;for(const k in KM)situ.add(new Option(KM[k],k))}catch{}}
+ let KB=null,KM={};const situ=select([['','Todos os clientes'],['*','Precisam de ação']]);situ.style.width='auto';situ.setAttribute('aria-label','Situação do cliente');origem.after(situ);
+ async function situacao(){const {data}=await db.rpc('ci360_kanban_config_ver',{p_empresa:T});if(data)KB=data;if(!situ.options[2])try{KM=(await import('./kanban-setup360.js?v=2')).MOTIVOS;for(const k in KM)situ.add(new Option(KM[k],k))}catch{}}
  const disp=e('div');p.append(disp);minhaDisponibilidade(disp);
  const board=e('div','','kanban');
- p.append(e('p','Arraste o cartão para mudar a etapa. Clique no cartão para abrir a ficha: assumir, anotar, marcar retorno ou passar para outro corretor.','muted'),bar,setup,board);
+ p.append(e('p','Arraste o cartão para mudar a etapa. Clique no cartão para abrir a ficha: assumir, anotar, marcar retorno ou passar para outro corretor.','muted'),bar,board);
+ setupCartoes(['kanban'],{kanban:d=>{KB=d;desenhar()}}).then(c=>{if(c.kanban&&p.isConnected)p.after(c.kanban)}).catch(()=>{});
+ let colMin=new Set();try{colMin=new Set(JSON.parse(localStorage.getItem('ci360:kanban-min:'+T)||'[]'))}catch{}
  let rows=[];const limite={};
  async function carregar(quieto){
   if(quieto!==true)board.replaceChildren(e('p','Carregando clientes...'));
@@ -1280,7 +1299,7 @@ async function funil(){
   else{situacao().then(desenhar);aviso(r.nome+' → '+etapa);if(['Visita agendada','Proposta enviada','Ganho','Perdido'].includes(etapa)){aviso(r.nome+' → '+etapa+'. Preencha os dados na ficha para entrar no relatório.');fichaCliente(id,()=>carregar(true))}}
  }
  function desenhar(){
-  board.replaceChildren();
+  const larg=[];board.replaceChildren();
   $('indicadores').replaceChildren();
   metric('Clientes',rows.length);
   metric('Novos',rows.filter(r=>r.status==='Novo').length);
@@ -1295,8 +1314,9 @@ async function funil(){
    const lista=vis.filter(r=>r.status===et);
    if(et==='Concluído'&&!lista.length)continue;
    const col=e('section','','kcol');col.dataset.etapa=et;
-   const head=e('header','','khead');head.append(e('b',et),e('span',String(lista.length),'tag'));col.append(head);
-   const body=e('div','','kbody');
+   const head=e('header','','khead');const min=colMin.has(et),bm=button(min?'+':'–',()=>{min?colMin.delete(et):colMin.add(et);try{localStorage.setItem('ci360:kanban-min:'+T,JSON.stringify([...colMin]))}catch{}desenhar()},'sec kmin');bm.setAttribute('aria-expanded',String(!min));bm.setAttribute('aria-label',(min?'Maximizar ':'Minimizar ')+et);bm.title=min?'Maximizar':'Minimizar';
+   head.append(e('b',et),e('span',String(lista.length),'tag'),bm);col.append(head);if(min)col.classList.add('kmini');larg.push(min?'58px':'minmax(var(--kcol,150px),1fr)');
+   const body=e('div','','kbody');body.hidden=min;
    col.ondragover=ev=>{ev.preventDefault();col.classList.add('alvo')};
    col.ondragleave=()=>col.classList.remove('alvo');
    col.ondrop=ev=>{ev.preventDefault();col.classList.remove('alvo');mover(ev.dataTransfer.getData('text/plain'),et)};
@@ -1320,6 +1340,7 @@ async function funil(){
    if(lista.length>max)body.append(button('Ver mais '+(lista.length-max),()=>{limite[et]=max+40;desenhar()},'sec'));
    col.append(body);board.append(col);
   }
+  board.style.gridTemplateColumns=larg.join(' ');
  }
  function detalhe(r){fichaCliente(r.id,()=>carregar(true))}
  busca.oninput=desenhar;origem.onchange=situ.onchange=desenhar;
@@ -2529,7 +2550,7 @@ async function biblioteca(holder){
 // V121: comentários das redes (quem comentou QUERO recebe resposta e link do WhatsApp; vira lead quando manda a mensagem)
 async function comentarios(){
  const p=panel('Comentários das redes');
- p.append(e('p','A cada 5 minutos o sistema lê os comentários dos posts publicados. Quem comenta QUERO ou pergunta valor, entrada ou FGTS recebe a resposta escolhida no Setup da Íris, com o link do WhatsApp. Quem demonstra interesse entra no CRM.','muted'));
+ p.append(e('p','A cada 5 minutos o sistema lê os comentários dos posts publicados. Quem comenta QUERO ou pergunta valor, entrada ou FGTS recebe a resposta escolhida na Central de Setup, com o link do WhatsApp. Quem demonstra interesse entra no CRM.','muted'));
  const r=await db.rpc('ci360_comentarios_listar',{p_empresa:T});
  if(r.error){p.append(e('p','Não foi possível carregar: '+r.error.message));return}
  const lista=r.data||[];
@@ -2542,7 +2563,7 @@ async function comentarios(){
  if(!lista.length)p.append(e('p','Nenhum comentário lido ainda.','muted'));else{const w=e('div','','tabela');w.append(t);p.append(w)}
  // V130: mensagens recebidas no Direct (Instagram) e Messenger
  const q=panel('Mensagens no Direct e Messenger');
- q.append(e('p','A cada 5 minutos o sistema lê as mensagens novas. A Íris responde quem pergunta sobre imóvel e ignora propaganda. O Setup da Íris liga ou desliga essa resposta.','muted'));
+ q.append(e('p','A cada 5 minutos o sistema lê as mensagens novas. A Íris responde quem pergunta sobre imóvel e ignora propaganda. A Central de Setup liga ou desliga essa resposta.','muted'));
  const rm=await db.rpc('ci360_mensagens_listar',{p_empresa:T});
  const ms=rm.data||[];
  metric('Mensagens no direct',ms.length);metric('Direct que virou lead',ms.filter(x=>x.status==='virou_lead').length);
@@ -2670,13 +2691,13 @@ function render(){
  if(area==='ia'&&tab==='Redes sociais'){$('descricao').textContent='Comentários e Direct respondidos pela Íris';comentarios();return}
  if(area==='ia'&&tab==='Campanhas'){$('descricao').textContent='Quem recebeu, quem respondeu e o que disse';disparosWhatsApp();return}
  if(area==='ia'&&tab==='Portais'){const k=[area,tab,T].join('|');$('descricao').textContent='Clientes que vieram dos portais';import('./portais360.js?v=6').then(m=>m.portais({db,T,tab:'Resultado',e,button,panel,metric,open:(a,t)=>a==='portais'&&t==='Resultado'?open('ia','Portais'):open(a,t),ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir os Portais. Atualize a página.'));return}
- if(area==='ia'&&tab==='Setup da Íris'){const k=[area,tab,T].join('|');$('descricao').textContent='Como a Íris atende os clientes da empresa';import('./iris-setup360.js?v=3').then(m=>m.irisSetup({db,T,EMPRESA,e,button,panel,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Setup da Íris. Atualize a página.'));return}
+ if(area==='ia'&&tab==='Central de Setup'){centralSetup();return}
  if(area==='agenda'&&(tab==='Visitas'||tab==='Compromissos')){visitasTela();return}
  if(area==='negociacoes'&&['Propostas','Negociações','Fechamentos'].includes(tab)){negociosTela();return}
  const n=(fn)=>queueOK?fila.filter(fn).length:null;
 
  if(area==='portais'){const k=[area,tab,T].join('|');$('descricao').textContent='Anúncios e contatos do ZAP, VivaReal, OLX e Chaves na Mão';import('./portais360.js?v=6').then(m=>m.portais({db,T,tab,e,button,panel,metric,open,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir os Portais. Atualize a página.'));return}
- if(area==='hunter'){const k=[area,tab,T].join('|');$('descricao').textContent='Oportunidades do dia';import('./hunter360.js?v=10').then(m=>m.hunter({db,T,tab,e,button,open,panel,metric,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir o Íris Hunter. Atualize a página.'));return}
+ if(area==='hunter'){const k=[area,tab,T].join('|');$('descricao').textContent='Oportunidades do dia';import('./hunter360.js?v=11').then(m=>m.hunter({db,T,tab,e,button,open,panel,metric,ativa:()=>[area,tab,T].join('|')===k})).then(()=>setupCartoes(['hunter'])).then(c=>{if(c.hunter&&[area,tab,T].join('|')===k)$('conteudo').append(c.hunter)}).catch(()=>aviso('Não foi possível abrir o Íris Hunter. Atualize a página.'));return}
  if(area==='prospeccao'){const k=[area,tab,T].join('|');$('descricao').textContent='Empresas para oferecer os nossos sistemas';import('./prospeccao360.js?v=1').then(m=>m.prospeccao({db,T,tab,e,button,panel,metric,open,ativa:()=>[area,tab,T].join('|')===k})).catch(()=>aviso('Não foi possível abrir a Prospecção. Atualize a página.'));return}
  if(area==='executivo'&&tab==='Resumo'){painelInteligente();return}
  if(area==='executivo'){
@@ -3094,7 +3115,7 @@ const REV_BLOCOS=[
  ['REV004','Atendimento IA e humano','leads',['Operação da equipe','Acompanhamento e conversas'],'Conferir transferência, histórico, SLA e entrega real.'],
  ['REV005','Equipes e distribuição','equipes',['Corretores','Hierarquia','Metas','Desempenho'],'Separar cadastro de corretor, vínculo de login e rodízio.'],
  ['REV006','Imóveis e empreendimentos','imoveis',['Cadastrar imóvel','Catálogo','Importar','Fotos','Plantas','Vídeos'],'Homologar cadastro, mídia, aprovação e publicação.'],
- ['REV007','Simuladores financeiros','ia',['Setup da Íris'],'Simulador 30/35 anos e 60 parcelas: validar cálculo e WhatsApp.'],
+ ['REV007','Simuladores financeiros','ia',['Central de Setup'],'Simulador 30/35 anos e 60 parcelas: validar cálculo e WhatsApp.'],
  ['REV008','Marketing orgânico e pago','marketing',['Acompanhamento de resultados','Tráfego pago','Campanhas'],'Meta parcial; Google Ads, CPC/CPL e atribuição: validar.'],
  ['REV009','Redes sociais','redes',['Publicações','TikTok','Conexões','Interações','Facebook','Instagram'],'Conferir métricas, agendamento e permissões.'],
  ['REV010','Fábrica de vídeos','studio',['Criar vídeos','Biblioteca','Produção','Aprovações','Agenda'],'Conferir render MP4, acervo e fila.'],
@@ -3824,7 +3845,7 @@ function lic009Simular(id,t,d){
   if(t==='Desempenho'||t==='Metas')panel('Resultados por responsável').append(rel('Ranking de corretores'),rel('Gerências'));break}
  case 'ia':{
   metric('Carteira',l.length);metric('Assistentes','Íris e Ravi');metric('Canais de teste','4');
-  if(t==='Setup da Íris'){lic009Tabela('Assistentes virtuais',['Assistente','Especialidade','Fluxo'],[['Íris','Atendimento comercial','Qualificação e agenda'],['Ravi','Simulação financeira','Cenários de exemplo']]);lic009Form('Simulação de atendimento',[['Nome fictício'],['Interesse','text',['Comprar','Alugar','Agendar visita']],['Renda de exemplo','number']])}
+  if(t==='Central de Setup'){lic009Tabela('Assistentes virtuais',['Assistente','Especialidade','Fluxo'],[['Íris','Atendimento comercial','Qualificação e agenda'],['Ravi','Simulação financeira','Cenários de exemplo']]);lic009Form('Simulação de atendimento',[['Nome fictício'],['Interesse','text',['Comprar','Alugar','Agendar visita']],['Renda de exemplo','number']])}
   else if(t==='SLA')panel('Atendimento e tempo de resposta').append(rel('Atendimento e SLA'));
   else{lic009Tabela('Conversas de exemplo',['Cliente','Canal','Etapa','Responsável'],l.slice(0,12).map((x,i)=>[x.nome,['WhatsApp','Site','Instagram','Facebook'][i%4],x.status,i%3?'Íris':'Corretor Demo '+(i%9+1)]));const p=panel('Histórico ilustrativo');p.append(e('p','Íris: Olá! Qual região você busca?'),e('p','Cliente Demo: Zona Leste, apartamento com dois quartos.'),e('p','Íris: Posso ajudar na qualificação e organizar uma visita.'))}
   break}

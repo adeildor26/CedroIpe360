@@ -1,4 +1,5 @@
 // V304: Setup do Kanban. Cada empresa escolhe o que fazer com cliente parado. Nenhuma regra envia mensagem.
+import { secao } from './setup-ui360.js?v=1';
 export const MOTIVOS = { campanha: 'Não respondeu à campanha', novo: 'Novo sem atendimento', atendimento: 'Atendimento parado', visita: 'Visita sem retorno', proposta: 'Proposta parada' };
 const LINHAS = [
   ['campanha', 'Recebeu campanha e não respondeu', 1], ['novo', 'Cliente novo sem atendimento', 1], ['atendimento', 'Em atendimento, sem conversa', 1],
@@ -15,9 +16,9 @@ const MODELOS = {
 
 export function kanbanSetup({ db, T, D, e, button, host, fechar }) {
   let vez = 0;
-  const caixa = e('div', '', 'panel'), css = e('style'), form = e('form'), mods = e('div', '', 'kbs-m'), lista = e('div'), radios = {}, linhas = {};
+  const caixa = e('div'), css = e('style'), form = e('form'), mods = e('div', '', 'kbs-m'), lista = e('div'), radios = {}, linhas = {};
   css.textContent = '.kbs-m{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin:14px 0}.kbs-m label{display:grid;gap:6px;border:1px solid #cbd5e1;border-radius:12px;padding:14px;cursor:pointer;align-content:start}.kbs-m label:has(input:checked){border-color:#0f766e;box-shadow:0 0 0 2px #0f766e}.kbs-m input{width:auto;margin:0 8px 0 0}.kbs-l{display:grid;grid-template-columns:minmax(0,1.5fr) 130px minmax(0,1.3fr) 90px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #e2e8f0}.kbs-l input,.kbs-l select{width:100%;box-sizing:border-box}.kbs-l label{display:flex;gap:8px;align-items:center}.kbs-l label input{width:70px}@media(max-width:640px){.kbs-l{grid-template-columns:1fr 1fr}.kbs-l>b{grid-column:1/-1}}';
-  caixa.append(css, e('h3', 'Setup do Kanban'), e('p', 'Escolha o que fazer com cliente parado. Nenhuma regra envia mensagem ao cliente: para falar com ele, use Nova campanha, que pede a sua aprovação.', 'muted'));
+  caixa.append(css, e('p', 'Escolha o que fazer com cliente parado. Nenhuma regra envia mensagem ao cliente: para falar com ele, use Nova campanha, que pede a sua aprovação.', 'muted'));
   mods.setAttribute('role', 'radiogroup'); mods.setAttribute('aria-label', 'Modelo do Kanban');
   for (const [k, [n, t]] of [...Object.entries(MODELOS), ['personalizado', ['Personalizado', 'Você escolhe os dias e a ação.']]]) {
     const l = e('label'), b = e('b'), r = e('input'); r.type = 'radio'; r.name = 'kbs'; radios[k] = r; b.append(r, document.createTextNode(n)); l.append(b, e('span', t)); mods.append(l);
@@ -32,7 +33,7 @@ export function kanbanSetup({ db, T, D, e, button, host, fechar }) {
   const aut = e('select'); aut.add(new Option('Mostrar no Kanban', 'mostrar')); aut.add(new Option('Esconder do Kanban', 'ocultar')); aut.style.maxWidth = '320px';
   const la = e('label', 'Clientes sem autorização de contato'); la.style.cssText = 'display:grid;gap:6px;margin:16px 0'; la.append(aut, e('small', 'Eles continuam salvos. Só fale se o cliente procurar a empresa.'));
   const est = e('p'), ok = e('button', 'Salvar e usar'), ac = e('div', '', 'actions'); est.setAttribute('role', 'status'); ok.type = 'submit'; ac.append(ok, button('Fechar', fechar, 'sec'));
-  form.append(mods, lista, la, e('p', 'O número ao lado mostra quantos clientes entram na regra hoje. Quem tem retorno marcado para o futuro não entra. Retorno e mudança de etapa acontecem uma vez por dia, às 9h15.', 'muted'), ac, est); caixa.append(form); host.replaceChildren(caixa);
+  form.append(secao(e, 'kb-modelo', 'Modelo', true, mods), secao(e, 'kb-regras', 'Regras de cliente parado', true, lista), secao(e, 'kb-aut', 'Clientes sem autorização', false, la), e('p', 'O número ao lado mostra quantos clientes entram na regra hoje. Quem tem retorno marcado para o futuro não entra. Retorno e mudança de etapa acontecem uma vez por dia, às 9h15.', 'muted'), ac, est); caixa.append(form); host.replaceChildren(caixa);
   const ler = () => ({ semaut: aut.value, regras: Object.fromEntries(LINHAS.map(([k]) => [k, { dias: +linhas[k].n.value, acao: linhas[k].s.value }])) });
   const preenche = R => { for (const [k] of LINHAS) { linhas[k].n.value = R[k].dias; linhas[k].s.value = R[k].acao; } };
   const marca = () => { const a = ler().regras; const m = Object.keys(MODELOS).find(m => LINHAS.every(([k]) => a[k].dias === MODELOS[m][2][k].dias && a[k].acao === MODELOS[m][2][k].acao)); radios[m || 'personalizado'].checked = true; };

@@ -1,4 +1,5 @@
 // V300: Setup da Íris. Cada empresa escolhe um modelo pronto ou monta o seu.
+import { secao } from './setup-ui360.js?v=1';
 const MODELOS = [
   ['basico', 'Básico', 'Pronto para usar: envia fotos, mostra preço e faz até 3 simulações.'],
   ['completo', 'Completo', 'Tudo do Básico e mais fotos: até 10 de cada imóvel.'],
@@ -66,7 +67,7 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
   const extra = e('div', '', 'iris-g'), camposExtra = {};
   for (const [k, rot, ops] of RESPOSTAS) { const s = e('select'); for (const [v, t] of ops) s.add(new Option(t, v)); sel[k] = s; s.onchange = () => desenha(); camposExtra[k] = campo(rot, s); extra.append(camposExtra[k]); }
   const caixa = e('div'), linhas = e('div'), mais = button('+ Nova resposta', () => { linha('', ''); }, 'sec');
-  caixa.append(e('h3', 'Respostas da sua empresa'), e('p', 'Ensine a Íris a responder do seu jeito. Até 10 respostas.', 'muted'), linhas, mais);
+  caixa.append(e('p', 'Ensine a Íris a responder do seu jeito. Até 10 respostas.', 'muted'), linhas, mais);
   function linha(q, a) {
     if (linhas.children.length >= 10) { estado.textContent = 'O limite é de 10 respostas.'; return; }
     const d = e('div', '', 'iris-r'), i = e('input'), t = e('textarea'); i.type = 'text'; i.maxLength = 80; i.value = q; i.placeholder = 'Quando perguntar sobre... Ex.: animais'; i.setAttribute('aria-label', 'Quando o cliente perguntar sobre');
@@ -80,7 +81,7 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
     const L = [['eu', 'Oi, quero apartamento na região']];
     L.push(['', (f ? 'Olá, sou a ' + n + '. Tenho estas opções:' : 'Oi! Sou a ' + n + ' 😊 Que bom te ver por aqui! Olha só:') + '\n🏢 Residencial Exemplo: 2 quartos' + (preco ? ', a partir de R$ 000.000' : '') + '\n' + (sel.corretor.value === 'logo' ? chama : fo === 'nao' ? 'É para morar ou investir?' : 'Quer que eu te mande as fotos?')]);
     L.push(['eu', 'Manda fotos'], ['', fo === 'nao' ? 'As fotos são enviadas pelo corretor. ' + chama : 'Já te mando!\n[' + ({ muitas: 'até 10', auto: 'até 6', principais: '3' }[fo]) + ' fotos: ' + (tipos || 'nenhuma categoria marcada') + ']']);
-    cats.hidden = fo === 'nao';
+    secFotos.hidden = fo === 'nao';
     for (const [k, , , canal] of RESPOSTAS) camposExtra[k].hidden = !liga[canal].checked;
     if (!preco) L.push(['eu', 'Qual o valor?'], ['', 'O corretor passa o valor atualizado. ' + chama]);
     L.push(['eu', 'Quanto fica a parcela?'], ['', sel.simulacao.value === 'sim' ? 'Faço uma estimativa para você! Qual é a renda da família?' : 'Quem faz a simulação é o corretor. ' + chama]);
@@ -94,7 +95,8 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
   }
   const estado = e('p', ''), salvar = button('Salvar e usar', () => form.requestSubmit()), acoes = e('div', '', 'actions');
   estado.setAttribute('role', 'status'); acoes.append(salvar, button('Desfazer', () => { preenche(); estado.textContent = ''; }, 'sec'));
-  grade.append(esq, chat); form.append(modelos, canais, extra, cats, grade, caixa, e('p', 'A empresa é responsável pelas opções e textos que escolher. Cada mudança fica registrada com data e usuário. A Íris nunca inventa preço ou imóvel, não promete crédito e para quando o cliente pede.', 'muted'), acoes, estado);
+  grade.append(esq, chat); const secFotos = secao(e, 'iris-fotos', 'Fotos que ela pode enviar', false, cats);
+  form.append(secao(e, 'iris-modelo', 'Modelo de atendimento', true, modelos), secao(e, 'iris-canais', 'Canais, redes sociais e campanhas', false, canais, extra), secFotos, secao(e, 'iris-conversa', 'Como ela conversa', false, grade), secao(e, 'iris-respostas', 'Respostas da sua empresa', false, caixa), e('p', 'A empresa é responsável pelas opções e textos que escolher. Cada mudança fica registrada com data e usuário. A Íris nunca inventa preço ou imóvel, não promete crédito e para quando o cliente pede.', 'muted'), acoes, estado);
   p.append(css, form); nome.oninput = frase.oninput = desenha; preenche();
   if (C.atualizado_em) estado.textContent = 'Última mudança: ' + new Date(C.atualizado_em).toLocaleString('pt-BR');
 

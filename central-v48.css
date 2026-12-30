@@ -91,7 +91,9 @@ label.chk input:disabled+span{color:#176b49;font-weight:600}
 .kcol.alvo{background:#dcebe4;outline:2px dashed #16845b}
 .khead{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 10px;background:none;border:0}
 .kbody{display:grid;gap:8px}
-@media(max-width:760px){.kanban{grid-auto-columns:minmax(230px,1fr)}}
+@media(max-width:760px){.kanban{grid-auto-columns:minmax(230px,1fr);--kcol:230px}}
+.khead{gap:6px}.khead b{flex:1}.khead .kmin{margin:0;padding:0;width:28px;height:28px;min-height:28px;line-height:1;flex:none;font-size:1.05rem}
+.kmini .khead{flex-direction:column-reverse;justify-content:flex-end;padding:4px 0}.kmini .khead b{writing-mode:vertical-rl;flex:none;white-space:nowrap}
 .kcard{overflow-wrap:anywhere;min-width:0;background:white;border:1px solid #dce4eb;border-radius:8px;padding:10px;cursor:grab;display:grid;gap:4px;font-size:13px}
 .kcard:hover{border-color:#16334e;box-shadow:0 2px 8px #15213a14}
 .kcard.arrastando{opacity:.45}
