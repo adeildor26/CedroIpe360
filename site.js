@@ -10,7 +10,7 @@ const area=v=>v==null?'Consulte':Number(v).toLocaleString('pt-BR',{maximumFracti
 // HF-045: commercial facts from approved API fields.
 const options=(i,k)=>{const fields={quartos:'dormitorios_opcoes',banheiros:'banheiros_opcoes',vagas:'vagas_opcoes'};const a=i[fields[k]];if(Array.isArray(a)&&a.length)return [...new Set(a.filter(v=>v!==null&&v!==''&&Number.isInteger(Number(v))&&Number(v)>=(k==='quartos'?1:0)).map(Number))].sort((a,b)=>a-b);const v=i[k];return v!=null&&v!==''&&Number.isInteger(Number(v))&&Number(v)>=(k==='quartos'?1:0)?[Number(v)]:[];};
 const optionText=(i,k)=>options(i,k).join(' e ')||null;
-const bedroomLabel=i=>optionText(i,'quartos')?optionText(i,'quartos')+' dormitório(s)':'Dormitórios em atualização';
+const bedroomLabel=i=>optionText(i,'quartos')?optionText(i,'quartos')+(optionText(i,'quartos')==='1'?' dormitório':' dormitórios'):'Dormitórios em atualização';
 const areaRange=i=>Number(i.area_min)>0?(area(i.area_min)+(Number(i.area_max)>Number(i.area_min)?' a '+area(i.area_max):'')):(Number(i.area_max)>0?area(i.area_max):null);
 const fieldValues=(i,k)=>['quartos','banheiros','vagas'].includes(k)?options(i,k):[i[k]];
 const completeness=i=>Number(Number(i.preco)>0)*4+Number(options(i,'quartos').length>0)*2+Number(!!areaRange(i))+Number(!!i.imagens?.length);
@@ -96,7 +96,7 @@ function renderLaunches(items){
  const buttons=[];
 
  for(const [key,label] of [
-  ['todos','Todos os imoveis'],
+  ['todos','Todos os imóveis'],
   ['planta','Na planta'],
   ['usados','Usados'],
   ['prontos','Prontos'],
@@ -158,10 +158,10 @@ function renderLaunches(items){
   sec.prepend(faixa);
  }
  bairro.add(new Option('Todos os bairros',''));
- quartos.add(new Option('Todos os dormitorios',''));
- ordem.add(new Option('Ordenacao padrao',''));
- ordem.add(new Option('Menor preco','asc'));
- ordem.add(new Option('Maior preco','desc'));
+ quartos.add(new Option('Todos os dormitórios',''));
+ ordem.add(new Option('Ordenação padrão',''));
+ ordem.add(new Option('Menor preço','asc'));
+ ordem.add(new Option('Maior preço','desc'));
 
  const bairros=[...new Set(items.map(i=>i.bairro).filter(Boolean))].sort();
  for(const v of bairros)bairro.add(new Option(v,v));
@@ -174,12 +174,12 @@ function renderLaunches(items){
  }
 
  const nums=[...new Set(items.flatMap(bedrooms))].sort((a,b)=>a-b);
- for(const v of nums)quartos.add(new Option(v+' dormitorio(s)',String(v)));
+ for(const v of nums)quartos.add(new Option(v+(v===1?' dormitório':' dormitórios'),String(v)));
 
  construtora.setAttribute('aria-label','Construtora');
  bairro.setAttribute('aria-label','Bairro');
- quartos.setAttribute('aria-label','Dormitorios');
- ordem.setAttribute('aria-label','Ordenar por preco');
+ quartos.setAttribute('aria-label','Dormitórios');
+ ordem.setAttribute('aria-label','Ordenar por preço');
 
  construtora.addEventListener('change',()=>{const u=new URL(location.href);if(construtora.value)u.searchParams.set('construtora',slugC(construtora.value));else u.searchParams.delete('construtora');history.replaceState(null,'',u)});
  for(const e of [construtora,bairro,quartos,ordem]){
@@ -229,7 +229,7 @@ function renderLaunches(items){
 
   prev.type=next.type='button';
   prev.setAttribute('aria-label','Anterior');
-  next.setAttribute('aria-label','Proxima foto');
+  next.setAttribute('aria-label','Próxima foto');
 
   overlay.append(count,name,sub,link);
   visual.append(photo,overlay,prev,next);
@@ -348,8 +348,8 @@ function renderLaunches(items){
    pager.replaceChildren();
 
    const prev=node('button','Anterior');
-   const next=node('button','Proxima');
-   const count=node('span','Pagina '+(page+1)+' de '+pages);
+   const next=node('button','Próxima');
+   const count=node('span','Página '+(page+1)+' de '+pages);
 
    prev.type=next.type='button';
    prev.disabled=page===0;
