@@ -3211,7 +3211,15 @@ function QUICK_DIA(){return [
  ['negociacoes','Propostas','Propostas'],
  ['marketing','Criar campanha','Criar campanha'],['studio','Criar vídeos','Fábrica de vídeos'],
  ['redes','Publicações','Publicações nas redes'],['equipes','Corretores','Gestão de corretores']]}
+// V310: Central de Setup no topo, para achar rápido sem crescer o menu
+function botaoSetup(){
+ let b=$('btnSetup');const pode=authorized&&['administrador','diretoria'].includes(CARGO)&&revPode('ia','Central de Setup');
+ if(!pode){if(b)b.hidden=true;return}
+ if(!b){b=button('⚙ Central de Setup',()=>{open('ia','Central de Setup');scrollTo(0,0)},'sec');b.id='btnSetup';$('refresh').before(b)}
+ b.hidden=false;b.setAttribute('aria-current',area==='ia'&&tab==='Central de Setup'?'page':'false');
+}
 function revMenu(){
+ botaoSetup();
  const nav=$('menu'),q=String($('buscaMenu').value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
  const norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const match=x=>!q||(cedro?q.split(/\s+/).every(w=>norm(x).includes(w)):norm(x).includes(q));
