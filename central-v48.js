@@ -1258,10 +1258,10 @@ async function setupCartoes(quais,aoSalvar={}){
   acessos:['Acessos e liberação','Quem entra, o que cada pessoa vê, contas de demonstração e módulos.',async h=>{
    const bloco=(tit,txt,L)=>{const v=L.filter(x=>revPode(x[1],x[2]));if(!v.length)return;const d=e('div');d.style.cssText='border-bottom:1px solid #e2e8f0;padding:12px 0';const a=e('div','','actions');a.style.marginTop='8px';v.forEach((x,i)=>a.append(button(x[0],()=>open(x[1],x[2]),i?'sec':'ok')));d.append(e('b',tit),e('p',txt,'muted'),a);h.append(d)};
    bloco('1. Liberar uma pessoa','Informe nome, e-mail, WhatsApp e cargo. O sistema gera uma mensagem com o link do primeiro acesso, onde a pessoa cria a própria senha. O link vale 48 horas.',[['Liberar pessoa','administracao','Usuários']]);
-   bloco('2. Escolher o que cada pessoa vê','Cada cargo já vem com um padrão. Dá para marcar ou tirar telas de uma pessoa só.',[['Alterar permissões','administracao','Permissões']]);
+   bloco('2. Escolher o que cada cargo e cada pessoa vê','Cada cargo começa no básico. O ADM da empresa libera mais para o cargo inteiro ou só para uma pessoa.',[['Configurar acessos','administracao','Permissões']]);
    bloco('3. Contas de demonstração','Acesso com prazo e dados fictícios, para mostrar o sistema a um interessado.',[['Abrir contas DEMO','saas','Contas DEMO'],['Abrir contas DEMO','equipes','Contas DEMO']]);
    bloco('4. Módulos de cada empresa','O que a empresa contratou. Módulo desligado some do menu de todos dela.',[['Licença da empresa','saas','Licenças'],['Pacotes','saas','Pacotes'],['Módulos avulsos e cortesias','saas',typeof REV_EXTRAS==='undefined'?'Módulos':REV_EXTRAS]]);
-   h.append(e('h4','O que cada cargo vê em '+EMPRESA));
+   await cargosDaEmpresa(T);h.append(e('h4','O que cada cargo vê em '+EMPRESA));
    tabelaUsuarios(h,['Cargo','Centrais','Clientes','O que faz'],Object.keys(NOME_CARGO).map(c=>{const A=new Set(areasDoCargo(c));return [NOME_CARGO[c],CENTRAIS.filter(x=>x[0]!=='sistema'&&x[4].some(a=>A.has(a))).map(x=>x[2]).join(', '),CARGO_CLIENTES[c],CARGO_PODE[c]]}));
   }],
   videos:['Setup dos Vídeos','Estilo, voz, ritmo e assuntos dos vídeos da fábrica.',async(h,de)=>{const [m,D]=await Promise.all([import('./videos-setup360.js?v=1'),ver('ci360_video_config_ver')]);m.videosSetup({db,T,D,e,button,host:h,fechar:d=>{if(d?.config){de();aviso('Setup dos Vídeos salvo. Vale para os próximos vídeos.')}else cs.videos.mudar(false)}})}],
@@ -1884,7 +1884,9 @@ const CARGO_PODE={administrador:'Tudo, inclusive usuários e campanhas de WhatsA
 const CARGO_PADRAO=Object.fromEntries(Object.entries(CARGO_AREAS).map(([k,v])=>[k,[...v]]));
 const areaExiste=(id,mods)=>!!areas[id]&&!['saas','mapas','midia'].includes(id)&&(!AREA_MOD[id]||mods.has(AREA_MOD[id]));
 let PERM_ABRIR='';
-const areasDoCargo=(c,mods=MODS)=>Object.keys(areas).filter(id=>(['administrador','diretoria'].includes(c)||(CARGO_PADRAO[c]||[]).includes(id))&&(!AREA_MOD[id]||(AREA_MOD[id]!=='plataforma'&&mods.has(AREA_MOD[id]))));
+let CARGO_EMP={}; // V319: padrão por cargo definido pelo ADM da empresa
+const cargosDaEmpresa=async emp=>{const {data}=await db.rpc('ci360_cargos_areas',{p_empresa:emp});CARGO_EMP=data&&typeof data==='object'&&!Array.isArray(data)?data:{}};
+const areasDoCargo=(c,mods=MODS)=>Object.keys(areas).filter(id=>(c!=='administrador'&&CARGO_EMP[c]?CARGO_EMP[c].includes(id):['administrador','diretoria'].includes(c)||(CARGO_PADRAO[c]||[]).includes(id))&&(!AREA_MOD[id]||(AREA_MOD[id]!=='plataforma'&&mods.has(AREA_MOD[id]))));
 // V224: uma tela só para todas as empresas que a pessoa administra
 let USU_EMPRESA='';
 async function minhasEmpresas(){const {data}=await db.rpc('ci360_empresas_que_administro');return data?.length?data:[{imobiliaria_id:T,nome:EMPRESA,cargo:CARGO,site:location.origin}]}
@@ -1979,6 +1981,7 @@ async function permissoesEmpresa(){
  const m0=emp.find(m=>m.imobiliaria_id===USU_EMPRESA)||emp.find(m=>m.imobiliaria_id===T)||emp[0];
  if(emp.length>1){const f=select(emp.map(m=>[m.imobiliaria_id,m.nome]));f.style.width='auto';f.value=m0.imobiliaria_id;f.setAttribute('aria-label','Empresa');f.onchange=()=>{USU_EMPRESA=f.value;open('administracao','Permissões')};topo.append(e('span','Empresa: '),f)}
  const mm=m0.imobiliaria_id===T?null:await db.rpc('ci360_meus_modulos',{p_empresa:m0.imobiliaria_id}),mods=mm?new Set(mm.data||[]):MODS;if(!host.isConnected)return;
+ await cargosDaEmpresa(m0.imobiliaria_id);
  const d=await usuariosDados(host,[m0]);
  if(d){
   const mostra=ADMIN_PLATAFORMA&&m0.imobiliaria_id===PLATAFORMA_ID,ativos=d.usuarios.filter(u=>u.ativo);
@@ -2009,8 +2012,9 @@ async function permissoesEmpresa(){
    return [u.nome,(NOME_CARGO[u.cargo]||u.cargo)+(proprias.has(u.id)?' (personalizado)':''),CARGO_CLIENTES[u.cargo]||'Cargo sem regra definida',u.cargo==='administrador'?'Tudo':lista.join(', '),c]}));
   if(PERM_ABRIR){const u=ativos.find(x=>x.id===PERM_ABRIR);PERM_ABRIR='';if(u&&podeMexer(u))alterar(u)}
  }
- const q=panel('Padrão de cada cargo · '+m0.nome);
- tabelaUsuarios(q,['Cargo','Clientes que vê','O que pode fazer','Menus liberados'],Object.keys(NOME_CARGO).map(c=>[NOME_CARGO[c],CARGO_CLIENTES[c],CARGO_PODE[c],areasDoCargo(c,mods).map(nomeArea).join(', ')]));
+ const q=panel('O que cada cargo vê · '+m0.nome);
+ const basico=c=>{const g=CARGO_EMP;CARGO_EMP={};const L=areasDoCargo(c,mods);CARGO_EMP=g;return L};
+ import('./cargos-setup360.js?v=1').then(m=>{if(q.isConnected)m.cargosSetup({db,e,button,host:q,aviso,empresa:m0.imobiliaria_id,nomeEmpresa:m0.nome,cargos:Object.entries(NOME_CARGO).filter(x=>x[0]!=='administrador'),clientes:CARGO_CLIENTES,centrais:CENTRAIS.filter(x=>x[0]!=='sistema').map(x=>[x[2],x[4]]).concat([['Sistema',['integracoes']]]),nomeArea,basico,atual:CARGO_EMP,mods:id=>areaExiste(id,mods),pode:m0.cargo==='administrador',aoSalvar:(d,t)=>{open('administracao','Permissões');aviso(t)}})}).catch(()=>aviso('Não foi possível abrir o padrão dos cargos. Atualize a página.'));
 }
 
 // ===== V219: Cadastro de imóveis por data e galeria (tela de imóveis) =====
@@ -3434,7 +3438,7 @@ render=function(){
 function instalarRascunhosDemo(){
  const demoId='7bb36f3a-ccc9-4fe9-a65c-2607d8ce17cb';
  if(!lic008Dados?.liberada||T!==demoId||$('btnRascunhosDemo'))return;
- const abrir=button('Cadastros de teste',abrirRascunhosDemo,'sec');
+ const abrir=button('Quero comprar',demoComprar,'ok');
  abrir.id='btnRascunhosDemo';
  const cores=button('Cores da demonstração',abrirCoresDemo,'sec');
  cores.id='btnCoresDemo';
@@ -3662,6 +3666,9 @@ async function abrirTemaVitrine(){
 }
 
 /* LIC008 - licencas reais, Auth existente, DEMO isolada */
+let DEMO360=null; // V319
+const demoCtx=()=>({db,e,button,aviso,dados:lic008Dados,aoSalvar:x=>{if(lic008Dados){Object.assign(lic008Dados,x);lic008DesenharDemo(lic008TelaAtual)}}});
+const demoComprar=()=>DEMO360?.comprar(demoCtx());
 let lic008Dados=null,lic008Timer=null,lic008Busy=false,lic008TelaAtual='Resumo';
 const lic008Fmt=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'—';
 const lic008Moeda=x=>Number(x||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -3757,7 +3764,7 @@ async function lic008EntrarDemo(){
  const r=await db.rpc('ci360_lic008_acesso');
  if(r.error)return false; // fluxo antigo continua recusando vínculos DEMO inativos
  if(!r.data?.demo)return false;
- if(!r.data.liberada){lic008Bloquear(r.data.motivo||'Licença indisponível.');return true}
+ if(!r.data.liberada){lic008Bloquear(r.data.motivo||'Licença indisponível.');if(/vencida/i.test(r.data.motivo||'')){$('loginStatus').textContent='Seu teste terminou.';import('./demo360.js?v=1').then(m=>m.comprar({db,e,button,dados:r.data,fim:true})).catch(()=>{})}return true}
  lic008Dados=r.data;T='7bb36f3a-ccc9-4fe9-a65c-2607d8ce17cb';EMPRESA='Imobiliária Modelo Demo';CARGO='atendimento';
  ADMIN_PLATAFORMA=false;MODS=new Set();authorized=true;
  $('login').hidden=true;$('app').hidden=false;
@@ -3765,6 +3772,7 @@ async function lic008EntrarDemo(){
  document.querySelector('header small').textContent='Demonstração · somente leitura';
  $('buscaMenu').hidden=true;
  for(const a of $('sidebar').querySelectorAll('a'))a.hidden=true;
+ try{DEMO360=await import('./demo360.js?v=1')}catch{}
  instalarRascunhosDemo();lic008DesenharDemo();
  $('refresh').onclick=async()=>{await lic008AtualizarDemo();if(lic008Dados)lic008DesenharDemo(lic008TelaAtual)};
  clearInterval(lic008Timer);lic008Timer=setInterval(()=>lic008AtualizarDemo().catch(()=>lic008Bloquear('Sessão indisponível.')),15000);
@@ -3773,7 +3781,7 @@ async function lic008EntrarDemo(){
 const lic008RenderAnterior=render;
 render=function(){
  if(lic008Dados?.liberada)return lic008DesenharDemo(lic008TelaAtual);
- if(area==='saas'&&tab==='Contas DEMO')return lic008TelaContas();
+ if(area==='saas'&&tab==='Contas DEMO'){if(!revAdmin())return aviso('Acesso exclusivo da administracao.');seq++;for(const id of ['submenus','indicadores','conteudo','aviso'])$(id).replaceChildren();$('titulo').textContent='Contas DEMO';$('breadcrumb').textContent='Planos e Licenças / Contas DEMO';$('descricao').textContent='Teste grátis de 15 ou 30 dias, até 5 imóveis, com pedido de compra';for(const t of revTabs('saas'))revLink($('submenus'),'saas',t);const h=$('conteudo'),v=seq;import('./demo360.js?v=1').then(m=>{if(v===seq)return m.contasDemo({db,e,button,host:h,aviso})}).catch(()=>aviso('Não foi possível abrir. Atualize a página.'));return}
  return lic008RenderAnterior();
 };
 /* FIM LIC008 */
@@ -3795,7 +3803,7 @@ const lic009Legacy={
 };
 const lic009Normal=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function lic009Modulos(){
- const list=[['executivo','Painel Executivo',[...new Set([...REL002_TABS,...areas.executivo[2].split('|')])].join('|')],...groups.flatMap(g=>g[1])];
+ const list=[['executivo','Painel Executivo',[...new Set([...REL002_TABS,...areas.executivo[2].split('|')])].join('|')],...groups.flatMap(g=>g[1])].filter(x=>!['saas','integracoes','prospeccao'].includes(x[0]));
  return Object.fromEntries(list.map(([id,label,str])=>[id,{id,label,tabs:[...new Set([...str.split('|').filter(Boolean),...(lic009Extras[id]||[])])]}]));
 }
 const lic009Key=(id,t)=>id+'::'+t;
@@ -3818,7 +3826,7 @@ function lic009Menu(id,t){
  if(matches('Painel executivo resumo geral'))sub(nav,mods.executivo,'Resumo','Painel Executivo');
  details(nav,'exec','Relatórios Gerenciais',d=>mods.executivo.tabs.forEach(x=>{if(matches('Relatórios Gerenciais '+x))sub(d,mods.executivo,x)}),id==='executivo');
  for(const [name,items] of groups)details(nav,'g:'+name,name,d=>{
-  for(const a of items){const m=mods[a[0]];
+  for(const a of items){const m=mods[a[0]];if(!m)continue;
    details(d,'a:'+m.id,m.label,inner=>m.tabs.forEach(x=>{if(matches(name+' '+m.label+' '+x))sub(inner,m,x)}),id===m.id);
   }
  },true);
@@ -3902,7 +3910,8 @@ function lic009Simular(id,t,d){
   else negociacoesResumo();function negociacoesResumo(){negoc();panel('Análise financeira').append(rel('Negociações e VGV'),rel('Vendas realizadas'))}break}
  case 'imoveis':{
   metric('Imóveis de exemplo',im.length);metric('Categorias',new Set(im.map(x=>x.tipo)).size);
-  if(['Cadastrar imóvel','Importar'].includes(t))lic009Form('Cadastro de imóvel — teste',[['Título fictício'],['Bairro'],['Categoria','text',['Novo','Usado','Aluguel']],['Preço ilustrativo','number'],['Área (m²)','number'],['Quartos','number']]);
+  if(DEMO360&&['Cadastrar imóvel','Catálogo'].includes(t)){DEMO360.meusImoveis({...demoCtx(),host:$('conteudo'),form:t==='Cadastrar imóvel',abrirCompra:demoComprar});if(t==='Catálogo')catalog()}
+  else if(['Cadastrar imóvel','Importar'].includes(t))lic009Form('Cadastro de imóvel — teste',[['Título fictício'],['Bairro'],['Categoria','text',['Novo','Usado','Aluguel']],['Preço ilustrativo','number'],['Área (m²)','number'],['Quartos','number']]);
   else if(['Fotos','Plantas','Vídeos'].includes(t))lic009Tabela('Acervo demonstrativo — sem mídia real',['Empreendimento','Tipo de acervo','Situação de exemplo'],im.map(x=>[x.nome,t,'Revisão ilustrativa']));
   else catalog();break}
  case 'mercado':{
@@ -3976,6 +3985,7 @@ lic008DesenharDemo=function(tela='Resumo'){
  aviso('Demonstração — dados fictícios e ações simuladas. A operação real não pode ser alterada.');
  lic009Simular(id,t,lic008Dados);
 };
+{const antes=lic008DesenharDemo;lic008DesenharDemo=function(tela='Resumo'){antes(tela);if(lic008Dados?.liberada&&DEMO360){$('ciFaixaDemo')?.remove();const h=e('div');h.id='ciFaixaDemo';$('indicadores').before(h);DEMO360.faixa({e,button,host:h,dados:lic008Dados,abrir:demoComprar})}}}
 const lic009BloqueioOriginal=lic008Bloquear;
 lic008Bloquear=function(motivo){$('buscaMenu').hidden=true;$('buscaMenu').value='';$('buscaMenu').oninput=menu;return lic009BloqueioOriginal(motivo)};
 /* FIM LIC009 */
@@ -4046,6 +4056,7 @@ render=function(){
  }else{
   $('titulo').textContent='Todas as centrais';$('descricao').textContent='Tudo o que o sistema tem, em um lugar só';$('breadcrumb').textContent='Início';
   const P=[['➕','Cadastrar imóvel',['imoveis','Cadastrar imóvel']],['🗂','Funil de clientes',[revPode('leads','Funil')?'leads':'comercial','Funil']],['💬','Conversas da Íris',['ia','Conversas']],['🗺','Mapa gerencial (exemplo)',['executivo',REL_DEMO_TAB],'Mapa inteligente'],['📈','Painel completo (exemplo)',['executivo',REL_DEMO_TAB],'Resumo'],['📊','Painel da empresa',['executivo','Resumo']],['💰','Custos do sistema',['saas',CUSTOS_TAB]]].filter(x=>revPode(...x[2]));
+  if(revPode('saas','Contas DEMO')){const q=e('div');host.append(q);import('./demo360.js?v=1').then(m=>m.avisoCompra({db,e,button,host:q,abrir:()=>open('saas','Contas DEMO')})).catch(()=>{})}
   if(P.length){const r=e('div','','cprincipais');for(const [ic,nome,tela,vista] of P){const b=button('',()=>{if(vista)relDemoVista=vista;open(...tela)}),i=e('span',ic);i.setAttribute('aria-hidden','true');b.append(i,e('b',nome));r.append(b)}host.append(r)}
   {const q=e('div');host.append(q);import('./iris-vigia360.js?v=1').then(m=>{if(q.isConnected)m.quadroStatus({e,button,host:q})}).catch(()=>{})}
   const rec=lerMenu('recentes').slice(0,5);if(rec.length){const r=e('div','','crecentes');r.append(e('b','Usadas por último'));for(const [a,t] of rec)revLink(r,a,t,rotuloTela(a,t)+' · '+areas[a][1]);host.append(r)}

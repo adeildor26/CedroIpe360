@@ -56,7 +56,7 @@ try:
 except Exception as x: print('github',x)
 lim=(hoje-dt.timedelta(days=62)).isoformat(); e['ia']={k:v for k,v in e['ia'].items() if k>=lim}; e['sha']={k:v for k,v in e['sha'].items() if v['dia']>=lim}
 ia=[dict(zip(('dia','fluxo','slug','modelo'),k.split('|')),chamadas=v[0],entrada=v[1],cache=v[2],saida=v[3]) for k,v in e['ia'].items()]
-CH=re.search(r"apikey['\"]?\s*:\s*['\"]([^'\"]+)",open(D+'vigia.py').read()); H={'apikey':CH.group(1)} if CH else {}
+H={'apikey':re.search(r"\bPUB\s*=\s*['\"]([^'\"]+)",open(D+'vigia.py').read()).group(1)}
 print('gravou',pega('https://wrumtnnumqnchbrjagil.supabase.co/rest/v1/rpc/ci360_custo_pulso',{'p_token':open(D+'token').read().strip(),'p_dados':{'ia':ia,'medidas':med}},H))
 json.dump(e,open(EST+'.n','w')); os.replace(EST+'.n',EST)
 for x in ia: print(x)
