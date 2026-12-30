@@ -22,7 +22,7 @@ const nomeCerto = t => NOMES[t] || t;
 const reais = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
 async function fotoFixa(context, url, id) {
-  const chave = new Request(url.origin + '/foto/v288/' + id.toLowerCase()), cache = caches.default;
+  const chave = new Request(url.origin + '/foto/v290/' + id.toLowerCase()), cache = caches.default;
   const guardada = await cache.match(chave);
   if (guardada) return guardada;
   const r = await fetch(new URL('/api/catalogo?id=' + id, url), { headers: { accept: 'application/json' } });
@@ -30,7 +30,7 @@ async function fotoFixa(context, url, id) {
   if (!origem) return new Response('Foto indisponivel', { status: r.ok ? 404 : 503 });
   const f = await fetch(origem), tipo = f.headers.get('content-type') || '';
   if (!f.ok || !tipo.startsWith('image/')) return new Response('Foto indisponivel', { status: 503 });
-  const saida = new Response(f.body, { headers: { 'content-type': tipo, 'cache-control': 'public, max-age=86400' } });
+  const saida = new Response(f.body, { headers: { 'content-type': tipo, 'cache-control': 'public, max-age=3600, s-maxage=86400' } });
   context.waitUntil(cache.put(chave, saida.clone()));
   return saida;
 }
