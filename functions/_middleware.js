@@ -36,7 +36,7 @@ async function fotoFixa(context, url, id) {
 }
 
 async function listaEmpreendimentos(context, url, limite = 1500) {
-  const chave = new Request(url.origin + '/__lista-seo-v289'), cache = caches.default;
+  const chave = new Request(url.origin + '/__lista-seo-v293'), cache = caches.default;
   const guardada = await cache.match(chave);
   if (guardada) return guardada.json();
   const r = await fetch(new URL('/api/catalogo', url), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(limite) });
@@ -53,7 +53,7 @@ const ZL = SP('Cidade Antônio Estêvão de Carvalho', 'Itaquera', 'Parque Artur
 const REGIOES = {
   'zona-leste': { nome: 'Zona Leste', em: 'na Zona Leste de São Paulo', abre: 'Compare apartamentos novos em Itaquera, Penha, Mooca, São Mateus, Vila Ema e outros bairros da Zona Leste.', tem: i => i.id === TIQUATIRA || ZL(i) },
   'zona-sul': { nome: 'Zona Sul', em: 'na Zona Sul de São Paulo', abre: 'Compare apartamentos novos em Santo Amaro, Vila Olímpia, Vila Mariana, Saúde, Vila das Mercês e outros bairros da Zona Sul.', tem: SP('Campo Belo', 'Campo Grande', 'Indianópolis', 'Jardim Celeste', 'Moema', 'Panamby', 'Paraíso', 'Santo Amaro', 'Saúde', 'Vila Andrade', 'Vila das Mercês', 'Vila do Castelo', 'Vila Mariana', 'Vila Olímpia', 'Vila Vermelha') },
-  'zona-oeste': { nome: 'Zona Oeste', em: 'na Zona Oeste de São Paulo', abre: 'Compare apartamentos novos em Pinheiros, Butantã, Caxingui, Rio Pequeno, Alto da Lapa e Vila dos Remédios.', tem: SP('Alto da Lapa', 'Butantã', 'Caxingui', 'Pinheiros', 'Rio Pequeno', 'Vila dos Remédios') },
+  'zona-oeste': { nome: 'Zona Oeste', em: 'na Zona Oeste de São Paulo', abre: 'Compare apartamentos novos em Pinheiros, Butantã, Rio Pequeno, Alto da Lapa e Vila dos Remédios.', tem: SP('Alto da Lapa', 'Butantã', 'Caxingui', 'Pinheiros', 'Rio Pequeno', 'Vila dos Remédios') },
   'zona-norte': { nome: 'Zona Norte', em: 'na Zona Norte de São Paulo', abre: 'Compare apartamentos novos no Bairro do Limão, no Jaçanã e no Parque São Domingos.', tem: SP('Bairro do Limão', 'Jaçanã', 'Parque São Domingos') },
   'centro': { nome: 'Centro', em: 'no Centro de São Paulo', abre: 'Compare apartamentos novos na Bela Vista, no Brás e em Campos Elíseos.', tem: SP('Bela Vista', 'Brás', 'Campos Elíseos') },
   'itaquera': { nome: 'Itaquera', em: 'em Itaquera e região', abre: 'Compare apartamentos novos em Itaquera, no Parque do Carmo e em Artur Alvim. O Arena Kazzas Itaquera 3 fica em frente ao metrô Corinthians-Itaquera e o Arena Kazzas Itaquera 4, a poucos passos.', tem: SP('Cidade Antônio Estêvão de Carvalho', 'Itaquera', 'Parque Artur Alvim', 'Parque do Carmo') },
