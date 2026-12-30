@@ -6,6 +6,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 // V247 (Google): robots.txt, sitemap.xml, endereço oficial, título e descrição de busca. Nada muda no visual.
 const MARCAS = {
   'cedroipeimoveis.pages.dev': { nome: 'CedroIpê Imóveis', regioes: true, tel: '+5511998105322', google: 'google2ec5e10ffde0787c.html', redes: ['https://www.instagram.com/cedroipe/', 'https://www.facebook.com/profile.php?id=61597879689200'] },
+  'seo-teste.cedroipeimoveis.pages.dev': { nome: 'CedroIpê Imóveis', regioes: true, tel: '+5511998105322' },
   'madami-kazzas.pages.dev': { nome: 'Madami Corretora de Imóveis' },
   'eduardo-miguel.pages.dev': { nome: 'Eduardo Miguel' },
   'planoego.pages.dev': { nome: 'Plano&GO' }
