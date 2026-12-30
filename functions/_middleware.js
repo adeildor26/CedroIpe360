@@ -36,10 +36,10 @@ async function listaEmpreendimentos(context, url) {
   const chave = new Request(url.origin + '/__lista-seo'), cache = caches.default;
   const guardada = await cache.match(chave);
   if (guardada) return guardada.json();
-  const r = await fetch(new URL('/api/catalogo', url), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(2500) });
+  const r = await fetch(new URL('/api/catalogo', url), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(1500) });
   if (!r.ok) return [];
   const lista = (await r.json()).filter(i => uuid.test(i.id) && i.titulo).map(i => ({ id: i.id, t: texto(i.titulo), b: texto(i.bairro), c: texto(i.cidade) }));
-  context.waitUntil(cache.put(chave, new Response(JSON.stringify(lista), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=1800' } })));
+  context.waitUntil(cache.put(chave, new Response(JSON.stringify(lista), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=21600' } })));
   return lista;
 }
 
