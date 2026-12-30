@@ -38,7 +38,12 @@ function valid(m){
   &&(image.test(p)||video.test(p));
 }
 
+// V285: capas escolhidas à mão (começo do nome do arquivo). Só muda a ordem das fotos, nada é apagado.
+const CAPAS=[
+ '46f7b79a2b00a339' // Plano Bosque do Carmo: piscina
+];
 function priority(m){
+ if(CAPAS.some(c=>String(m.storage_path).split('/').pop().startsWith(c)))return -1;
  const t=norm(m.categoria+' '+m.descricao);
  if(video.test(m.storage_path))return 90;
  if(/capa/.test(t))return 0;
