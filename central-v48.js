@@ -162,6 +162,7 @@ async function loadQueue(){
 async function refresh(){
  if(!authorized)return;
  $('refresh').disabled=true;
+ if(CENTRAL&&usaCentrais())render(); // V313: as centrais aparecem na hora
  aviso('Consultando os dados autorizados...');
  try{
   const [l,c,s,a,t]=await Promise.all([
