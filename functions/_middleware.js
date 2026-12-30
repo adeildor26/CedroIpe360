@@ -176,14 +176,15 @@ export async function onRequest(context) {
   try {
     const r = await fetch(new URL('/api/catalogo?id=' + id, url), { headers: { accept: 'application/json' } });
     if (!r.ok) return resposta;
-    const i = (await r.json())[0];
-    if (!i) return resposta;
+    const achados = await r.json(), i = achados[0];
+    // V294: imóvel fora do catálogo responde 404, para o Google tirar da pesquisa
+    if (!i) return Array.isArray(achados) && marca ? new Response(resposta.body, { status: 404, headers: resposta.headers }) : resposta;
     i.titulo = nomeCerto(texto(i.titulo));
     const preco = Number(i.preco) > 0 ? 'A partir de ' + Number(i.preco).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }) : 'Consulte condições';
     // V248: nome + tipo + quartos + bairro, do jeito que o cliente pesquisa no Google
-    const dorm = String(i.dormitorios_texto || i.quartos || '').trim();
+    const dorm = String(i.dormitorios_texto || i.quartos || '').trim().replace(/ e (?=.* e )/g, ', ');
     const oque = [i.tipo || 'Imóvel', dorm ? `de ${dorm} ${dorm === '1' ? 'quarto' : 'quartos'}` : ''].filter(Boolean).join(' ');
-    const onde = [i.bairro, i.cidade].filter(Boolean).join(', ');
+    const onde = [...new Set([i.bairro, i.cidade].filter(Boolean))].join(', ');
     const nomeMarca = (MARCAS[url.hostname] || {}).nome;
     const titulo = `${i.titulo}: ${oque.toLowerCase()}${onde ? ' em ' + onde : ''}${nomeMarca ? ' | ' + nomeMarca : ''}`;
     const situacao = /revis|penden/i.test(i.status || '') ? null : i.status;
