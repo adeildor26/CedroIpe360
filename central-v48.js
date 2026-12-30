@@ -1187,7 +1187,7 @@ async function setupCartoes(quais,aoSalvar={}){
  const ver=async f=>{const {data,error}=await db.rpc(f,{p_empresa:T});if(error)throw error;return data},cs={};
  const L={
   iris:['Setup do atendimento da Íris','Fotos, preço, simulação, redes sociais e campanhas.',async h=>{const m=await import('./iris-setup360.js?v=4');await m.irisSetup({db,T,EMPRESA,e,button,panel:()=>{const d=e('div');h.append(d);return d},ativa})}],
-  kanban:['Setup do Kanban','O que fazer com cliente parado e campanha sem resposta.',async(h,de)=>{const [m,D]=await Promise.all([import('./kanban-setup360.js?v=2'),ver('ci360_kanban_config_ver')]);m.kanbanSetup({db,T,D,e,button,host:h,fechar:d=>{if(d?.config){aoSalvar.kanban?.(d);de();aviso('Setup do Kanban salvo.')}else cs.kanban.mudar(false)}})}],
+  kanban:['Setup do Kanban','O que fazer com cliente parado e campanha sem resposta.',async(h,de)=>{const [m,D]=await Promise.all([import('./kanban-setup360.js?v=3'),ver('ci360_kanban_config_ver')]);m.kanbanSetup({db,T,D,e,button,host:h,fechar:d=>{if(d?.config){aoSalvar.kanban?.(d);de();aviso('Setup do Kanban salvo.')}else cs.kanban.mudar(false)}})}],
   acessos:['Acessos e liberação','Quem entra, o que cada pessoa vê, contas de demonstração e módulos.',async h=>{
    const bloco=(tit,txt,L)=>{const v=L.filter(x=>revPode(x[1],x[2]));if(!v.length)return;const d=e('div');d.style.cssText='border-bottom:1px solid #e2e8f0;padding:12px 0';const a=e('div','','actions');a.style.marginTop='8px';v.forEach((x,i)=>a.append(button(x[0],()=>open(x[1],x[2]),i?'sec':'ok')));d.append(e('b',tit),e('p',txt,'muted'),a);h.append(d)};
    bloco('1. Liberar uma pessoa','Informe nome, e-mail, WhatsApp e cargo. O sistema gera uma mensagem com o link do primeiro acesso, onde a pessoa cria a própria senha. O link vale 48 horas.',[['Liberar pessoa','administracao','Usuários']]);
@@ -1197,6 +1197,7 @@ async function setupCartoes(quais,aoSalvar={}){
    h.append(e('h4','O que cada cargo vê em '+EMPRESA));
    tabelaUsuarios(h,['Cargo','Centrais','Clientes','O que faz'],Object.keys(NOME_CARGO).map(c=>{const A=new Set(areasDoCargo(c));return [NOME_CARGO[c],CENTRAIS.filter(x=>x[0]!=='sistema'&&x[4].some(a=>A.has(a))).map(x=>x[2]).join(', '),CARGO_CLIENTES[c],CARGO_PODE[c]]}));
   }],
+  videos:['Setup dos Vídeos','Estilo, voz, ritmo e assuntos dos vídeos da fábrica.',async(h,de)=>{const [m,D]=await Promise.all([import('./videos-setup360.js?v=1'),ver('ci360_video_config_ver')]);m.videosSetup({db,T,D,e,button,host:h,fechar:d=>{if(d?.config){de();aviso('Setup dos Vídeos salvo. Vale para os próximos vídeos.')}else cs.videos.mudar(false)}})}],
   hunter:['Setup da Íris Hunter','Quem procurar todo dia: compradores, imóveis ou parceiros.',async h=>{const [m,D]=await Promise.all([import('./hunter-setup360.js?v=1'),ver('ci360_hunter_config_ver')]);m.hunterSetup({db,T,D,e,button,host:h})}]
  };
  for(const id of quais)cs[id]=U.cartao({e,button,id,titulo:L[id][0],texto:L[id][1],carregar:L[id][2]});
@@ -1204,7 +1205,7 @@ async function setupCartoes(quais,aoSalvar={}){
 }
 async function centralSetup(){
  $('descricao').textContent='Como o sistema trabalha para a sua empresa';const c=$('conteudo');
- try{const cs=await setupCartoes(['iris','kanban','hunter',...(revPode('administracao','Usuários')?['acessos']:[])]),L=Object.values(cs);if(!L.length)return;const bar=e('div','','actions');bar.style.margin='0 0 14px';
+ try{const cs=await setupCartoes(['iris','kanban','hunter',...(revPode('studio','Criar vídeos')?['videos']:[]),...(revPode('administracao','Usuários')?['acessos']:[])]),L=Object.values(cs);if(!L.length)return;const bar=e('div','','actions');bar.style.margin='0 0 14px';
   bar.append(button('Maximizar tudo',()=>L.forEach(x=>x.mudar(true)),'sec'),button('Minimizar tudo',()=>L.forEach(x=>x.mudar(false)),'sec'));c.append(...L,bar);
  }catch{aviso('Não foi possível abrir a Central de Setup. Atualize a página.')}
 }
@@ -1221,7 +1222,7 @@ async function funil(){
  try{const g=JSON.parse(localStorage.getItem(chaveDias)||'{}');for(const et of ETAPAS)if([0,...PRAZOS].includes(g[et]))DIAS[et]=g[et]}catch{}
  const DICA={'Novo':'Chegou e ninguém assumiu','Em atendimento':'Corretor ou Íris conversando','Visita agendada':'Visita marcada','Proposta enviada':'Esperando resposta','Ganho':'Comprou','Perdido':'Não fechou','Descartado':'Pediu para sair','Concluído':'Encerrado'};
  const recente=r=>{const d=diasDe(r.status);return !d||Date.now()-new Date(r.ultima_interacao_em||r.criado_em)<d*864e5||r.status==='Novo'&&r.proximo_contato_em&&new Date(r.proximo_contato_em)<new Date()};
- async function situacao(){const {data}=await db.rpc('ci360_kanban_config_ver',{p_empresa:T});if(data)KB=data;if(!situ.options[2])try{KM=(await import('./kanban-setup360.js?v=2')).MOTIVOS;for(const k in KM)situ.add(new Option(KM[k],k))}catch{}}
+ async function situacao(){const {data}=await db.rpc('ci360_kanban_config_ver',{p_empresa:T});if(data)KB=data;if(!situ.options[2])try{KM=(await import('./kanban-setup360.js?v=3')).MOTIVOS;for(const k in KM)situ.add(new Option(KM[k],k))}catch{}}
  const disp=e('div');p.append(disp);minhaDisponibilidade(disp);
  const board=e('div','','kanban'),linha=e('div','','klinha');linha.setAttribute('role','status');
  p.append(e('p','Arraste o cartão para mudar a etapa. Clique no cartão para abrir a ficha: assumir, anotar, marcar retorno ou passar para outro corretor.','muted'),bar,linha,board);
@@ -2617,6 +2618,7 @@ async function fabrica(){
   if(r.error){ok.disabled=false;aviso('Não foi possível pedir: '+r.error.message);return}
   aviso('Pedido feito! A fábrica começa em até 2 minutos. Esta tela se atualiza sozinha.');render()};
  p.append(f);
+ setupCartoes(['videos']).then(c=>{if(c.videos&&p.isConnected)p.after(c.videos)}).catch(()=>{});
  if(ativo){const t=setInterval(async()=>{if(area!=='studio'||tab!=='Criar vídeos'){clearInterval(t);return}if(!(await desenharStatus())){clearInterval(t);render()}},20000)}
 }
 
