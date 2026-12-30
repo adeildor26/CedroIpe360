@@ -2714,7 +2714,7 @@ function render(){
  menuCentralIA();
  if(area==='administracao'&&tab==='Usuários'){usuariosEmpresa();return}
  if(area==='administracao'&&tab==='Permissões'){permissoesEmpresa();return}
- if(area==='equipes'&&tab==='Contas DEMO'&&PODE_DEMO){contasDemoTela();return}
+ if(area==='equipes'&&tab==='Contas DEMO'&&PODE_DEMO){const h=$('conteudo'),v=seq;import('./demo360.js?v=1').then(m=>{if(v===seq)return m.contasDemo({db,e,button,host:h,aviso})}).catch(()=>aviso('Não foi possível abrir. Atualize a página.'));return}
  if(area==='executivo'&&tab===REL_DEMO_TAB){relatorioDemoTela();return}
  if(area==='ia'&&(tab==='Conversas'||tab==='WhatsApp')){conversasTela();return}
  if(area==='ia'&&tab==='Redes sociais'){$('descricao').textContent='Comentários e Direct respondidos pela Íris';comentarios();return}
