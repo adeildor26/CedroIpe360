@@ -53,7 +53,7 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
         if (falta) pedirChave();
         if (t) { msg.textContent = t; return; }
         msg.textContent = data.itens.length + ' encontrados até ' + data.raio + ' km do ' + data.imovel + ', do mais perto para o mais longe' + (data.precisao === 'bairro' ? ' (distância aproximada pelo bairro)' : '') + '. ' + (data.salvos ? 'Contatos salvos em Captados, com a origem. ' : 'Atenção: os contatos não foram salvos. ') + 'Você pode abrir de novo mais ' + data.restam + ' vez(es) hoje.';
-        const texto = 'Oi, tudo bem? Sou corretor de imóveis e tenho apartamentos perto daí, com uso do FGTS. Posso falar com o RH ou o responsável para deixar uma informação aos funcionários que pagam aluguel? Não tem custo para a empresa. Se não tiver interesse, é só me avisar.';
+        const texto = F.texto;
         tabela(res, ['Contato', 'Distância', 'Nome', 'Telefone', 'Endereço', 'Mapa'], data.itens.map(x => {
           const d = e('div'), n = String(x.telefone || '').replace(/\D/g, ''), cel = /^\d{2}9\d{8}$/.test(n); d.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
           if (n.length >= 10) { const l = e('a', cel ? 'Chamar no WhatsApp' : 'Ligar'); l.target = '_blank'; l.rel = 'noopener'; l.href = cel ? 'https://wa.me/55' + n + '?text=' + encodeURIComponent(texto) : 'tel:+55' + n; d.append(l); }
@@ -70,7 +70,7 @@ export async function hunter({ db, T, tab, e, button, open, panel, metric, ativa
       f.onsubmit = async ev => { ev.preventDefault(); g.disabled = true; const { error: e3 } = await db.rpc('ci360_hunter_google_guardar', { p_chave: k.value }); k.value = ''; g.disabled = false; if (e3) st.textContent = 'Não guardou: ' + e3.message; else { f.remove(); msg.textContent = 'Chave guardada no cofre. Clique em Abrir a pesquisa de hoje.'; } };
       f.append(k, g, st); res.replaceChildren(f);
     }
-    p.append(e('p', 'Rodízio diário dos empreendimentos mais perto de metrô, shopping e parque: ' + F.lista.map(x => x.titulo).join(' → ') + '. Procura empresas com muitos funcionários num raio de 5 km, onde estão possíveis compradores. Fale com o RH ou o responsável. Até 20 por dia, sem custo.', 'muted'), buscar, msg, res);
+    p.append(e('p', 'Rodízio diário dos empreendimentos mais perto de metrô, shopping e parque: ' + F.lista.map(x => x.titulo).join(' → ') + '. ' + ({ imoveis: 'Procura quem conhece proprietários que querem vender ou alugar', parcerias: 'Procura parceiros para vender junto' }[F.objetivo] || 'Procura empresas com muitos funcionários, onde estão possíveis compradores. Fale com o RH ou o responsável') + ', num raio de 5 km. Até 20 por dia, sem custo. Para mudar, use a Central de Setup.', 'muted'), buscar, msg, res);
     return;
   }
   if (tab === 'Trabalho do agente') {
