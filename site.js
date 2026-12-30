@@ -53,7 +53,7 @@ function imgUrl(i){const x=i?.imagens?.[0];return x||'assets/capa-indisponivel.s
 function mediaUrl(src){if(!src)return '';try{const u=new URL(src,location.href);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}}
 function videosHtml(i){return (Array.isArray(i.videos)?i.videos:[]).map((raw,j)=>{const url=mediaUrl(raw);if(!url)return '';try{if(new URL(url).pathname.toLowerCase().endsWith('.mp4'))return `<video controls preload="metadata" src="${esc(url)}"></video>`}catch{}return ''}).join('')}
 function contatoImovel(i,acao,tecnico=false){const nome=i.titulo||'Empreendimento';const local=[i.bairro,i.cidade].filter(Boolean).join(', ');const texto=`Olá! Tenho interesse no empreendimento ${nome}${local?' ('+local+')':''}. ${acao} Vi no site ${marca()}.`;return 'https://wa.me/'+(tecnico?cfg.whatsappTecnico:cfg.whatsappAdeildo||cfg.whatsapp)+'?text='+encodeURIComponent(texto)}
-function card(i){return `<article class="property"><button type="button" class="property-image" data-detail="${esc(i.id)}" aria-label="Ver detalhes de ${esc(i.titulo)}"><img loading="lazy" src="${esc(imgUrl(i))}" alt="Imagem do imóvel ${esc(i.titulo)}"><span class="tag">${esc(i.tipo||'Empreendimento')}</span></button><div class="property-body"><div class="property-location">${esc([i.bairro,i.cidade].filter(Boolean).join(', '))}${i.construtora?' · '+esc(i.construtora):''}</div><h3>${esc(i.titulo)}</h3><div class="property-meta"><span>⌂ ${esc(bedroomLabel(i))}</span><span>▧ ${esc(areaRange(i)||'Área em atualização')}</span></div><div class="property-bottom"><div><div><b style="font-size:1.25rem;color:#102747">${esc(priceLabel(i))}</b></div></div><button type="button" class="ci-text-button" data-detail="${esc(i.id)}">Ver detalhes</button></div><div class="ci-card-actions"><button type="button" class="btn btn-primary" data-lead="${esc(i.id)}">Falar com ${esc(window.CONFIG?.responsavel||'a equipe')} · atendimento humano</button><button type="button" class="btn btn-outline ci-sim" data-sim="${esc(i.id)}">Simular parcelas</button></div></div></article>`}
+function card(i){return `<article class="property"><button type="button" class="property-image" data-detail="${esc(i.id)}" aria-label="Ver detalhes de ${esc(i.titulo)}"><img loading="lazy" src="${esc(i.capa_leve||imgUrl(i))}" alt="Imagem do imóvel ${esc(i.titulo)}"><span class="tag">${esc(i.tipo||'Empreendimento')}</span></button><div class="property-body"><div class="property-location">${esc([i.bairro,i.cidade].filter(Boolean).join(', '))}${i.construtora?' · '+esc(i.construtora):''}</div><h3>${esc(i.titulo)}</h3><div class="property-meta"><span>⌂ ${esc(bedroomLabel(i))}</span><span>▧ ${esc(areaRange(i)||'Área em atualização')}</span></div><div class="property-bottom"><div><div><b style="font-size:1.25rem;color:#102747">${esc(priceLabel(i))}</b></div></div><button type="button" class="ci-text-button" data-detail="${esc(i.id)}">Ver detalhes</button></div><div class="ci-card-actions"><button type="button" class="btn btn-primary" data-lead="${esc(i.id)}">Falar com ${esc(window.CONFIG?.responsavel||'a equipe')} · atendimento humano</button><button type="button" class="btn btn-outline ci-sim" data-sim="${esc(i.id)}">Simular parcelas</button></div></div></article>`}
 
 function wireZap(){for(const id of ['#navZap','#ctaZap','#topZap','#stripZap','#floatZap','#mobileZap'])if($(id))$(id).href=zap();if($('#navZapTecnico'))$('#navZapTecnico').href='https://wa.me/'+cfg.whatsappTecnico;if($('#creciFooter')&&cfg.creci)$('#creciFooter').textContent='CRECI '+cfg.creci+' · '+(cfg.creciResponsavel||'');}
 // CI360_V46_R1
@@ -241,7 +241,7 @@ function renderLaunches(items){
    idx=(n+slides.length)%slides.length;
    const i=slides[idx];
 
-   photo.src=i.capa_url||imgUrl(i);
+   photo.src=(innerWidth<=760&&i.capa_leve)||i.capa_url||imgUrl(i);
    photo.alt=i.titulo;
    name.textContent=i.titulo;
    sub.textContent=[i.bairro,i.construtora,priceLabel(i)].filter(Boolean).join(' \u00b7 ');
@@ -302,7 +302,7 @@ function renderLaunches(items){
    imageLink.href=href;
 
    const image=node('img');
-   image.src=i.capa_url||imgUrl(i);
+   image.src=i.capa_leve||i.capa_url||imgUrl(i);
    image.alt=i.titulo;
    image.loading='lazy';
    image.onerror=()=>{

@@ -36,12 +36,12 @@ async function fotoFixa(context, url, id) {
 }
 
 async function listaEmpreendimentos(context, url, limite = 1500) {
-  const chave = new Request(url.origin + '/__lista-seo-v295'), cache = caches.default;
+  const chave = new Request(url.origin + '/__lista-seo-v296'), cache = caches.default;
   const guardada = await cache.match(chave);
   if (guardada) return guardada.json();
   const r = await fetch(new URL('/api/catalogo', url), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(limite) });
   if (!r.ok) return [];
-  const lista = (await r.json()).filter(i => uuid.test(i.id) && i.titulo).map(i => ({ id: i.id, t: nomeCerto(texto(i.titulo)), b: texto(i.bairro), c: texto(i.cidade), k: texto(i.construtora), s: /revis|penden/i.test(i.status || '') ? '' : texto(i.status), p: Number(i.preco) || 0, d: texto(i.dormitorios_texto || i.quartos), a: [i.area_min, i.area_max].map(Number).filter(n => n > 0), v: texto(i.vagas_texto), f: !!(i.capa_url || (i.imagens || [])[0]) }));
+  const lista = (await r.json()).filter(i => uuid.test(i.id) && i.titulo).map(i => ({ id: i.id, t: nomeCerto(texto(i.titulo)), b: texto(i.bairro), c: texto(i.cidade), k: texto(i.construtora), s: /revis|penden/i.test(i.status || '') ? '' : texto(i.status), p: Number(i.preco) || 0, d: texto(i.dormitorios_texto || i.quartos), a: [i.area_min, i.area_max].map(Number).filter(n => n > 0), v: texto(i.vagas_texto), f: !!(i.capa_url || (i.imagens || [])[0]), m: /^\/capas\/[0-9a-z]{16}\.webp$/.test(i.capa_leve || '') ? i.capa_leve : '' }));
   context.waitUntil(cache.put(chave, new Response(JSON.stringify(lista), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } })));
   return lista;
 }
@@ -95,7 +95,7 @@ h1{font-size:clamp(28px,4.4vw,42px);line-height:1.15;margin:36px 0 12px;max-widt
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:20px;margin:28px 0 0;padding:0;list-style:none}.g a{display:block;height:100%;background:#fff;border:1px solid #dce4ec;border-radius:14px;overflow:hidden;color:inherit;text-decoration:none}.g a:hover{border-color:#087a50}.g img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#e8eef3}.g div{padding:14px 16px 18px}.g h3{margin:0;font-size:18px}.g p{margin:4px 0 0;color:#4b5d78;font-size:15px}.g strong{display:block;margin-top:10px;font-size:19px;color:#0b2355}
 .q h3{font-size:17px;margin:18px 0 4px}.q p{margin:0;max-width:72ch}.l{display:flex;flex-wrap:wrap;gap:10px}.l a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid #afcfc0;border-radius:10px;background:#fff;text-decoration:none;font-weight:600}
 footer{margin-top:52px;padding:26px 0;background:#0b2355;color:#e4ebf0;font-size:14px}footer a{color:#fff}
-</style></head><body><header><div class="w"><a class="n" href="/"><img src="/assets/cedroipe-icone-192.png" alt="" width="48" height="48">${esc(marca.nome)}</a><a href="/#imoveis">Todos os imóveis</a></div></header><main class="w"><h1>Apartamentos novos ${esc(r.em)}</h1><p class="i">${esc(r.abre)}</p><p class="r">${itens.length} empreendimentos${faixa ? ', ' + faixa : ''}${barato ? ', com preços a partir de ' + esc(reais(barato.p)) : ''}.</p><a class="b" href="${esc(zap)}">Falar no WhatsApp</a><ul class="g">${itens.map((i, n) => `<li><a href="/imovel?id=${i.id}">${i.f ? `<img src="/foto/${i.id}" alt="${esc(i.t + ', ' + i.b)}" width="400" height="300"${n > 2 ? ' loading="lazy"' : ''}>` : ''}<div><h3>${esc(i.t)}</h3><p>${esc([i.b, i.c !== 'São Paulo' ? i.c : ''].filter(Boolean).join(', '))}</p><p>${esc([quartosTxt(i.d), areaTxt(i.a), i.s].filter(Boolean).join(' · '))}</p><strong>${i.p > 0 ? 'A partir de ' + esc(reais(i.p)) : 'Consulte o valor'}</strong></div></a></li>`).join('')}</ul>${perguntas.length ? `<section class="q"><h2>Dúvidas comuns</h2>${perguntas.map(p => `<h3>${esc(p[0])}</h3><p>${esc(p[1])}</p>`).join('')}</section>` : ''}<h2>Veja outras regiões</h2><nav class="l" aria-label="Outras regiões">${linksRegioes(lista, slug)}</nav></main><footer><div class="w"><strong>${esc(marca.nome)}</strong><p>Adeildo, comercial: <a href="${esc(zap)}">(11) 99810-5322</a><br>Tavares e equipe técnica, CRECI-SP 317363: <a href="https://wa.me/5511940382866">(11) 94038-2866</a></p><p>Empresa responsável: ADEILDO RODRIGUES. Valores, unidades e condições sujeitos à confirmação. <a href="/privacidade.html">Privacidade</a></p></div></footer></body></html>`;
+</style></head><body><header><div class="w"><a class="n" href="/"><img src="/assets/cedroipe-icone-192.png" alt="" width="48" height="48">${esc(marca.nome)}</a><a href="/#imoveis">Todos os imóveis</a></div></header><main class="w"><h1>Apartamentos novos ${esc(r.em)}</h1><p class="i">${esc(r.abre)}</p><p class="r">${itens.length} empreendimentos${faixa ? ', ' + faixa : ''}${barato ? ', com preços a partir de ' + esc(reais(barato.p)) : ''}.</p><a class="b" href="${esc(zap)}">Falar no WhatsApp</a><ul class="g">${itens.map((i, n) => `<li><a href="/imovel?id=${i.id}">${i.f ? `<img src="${i.m || '/foto/' + i.id}" alt="${esc(i.t + ', ' + i.b)}" width="400" height="300"${n > 2 ? ' loading="lazy"' : ''}>` : ''}<div><h3>${esc(i.t)}</h3><p>${esc([i.b, i.c !== 'São Paulo' ? i.c : ''].filter(Boolean).join(', '))}</p><p>${esc([quartosTxt(i.d), areaTxt(i.a), i.s].filter(Boolean).join(' · '))}</p><strong>${i.p > 0 ? 'A partir de ' + esc(reais(i.p)) : 'Consulte o valor'}</strong></div></a></li>`).join('')}</ul>${perguntas.length ? `<section class="q"><h2>Dúvidas comuns</h2>${perguntas.map(p => `<h3>${esc(p[0])}</h3><p>${esc(p[1])}</p>`).join('')}</section>` : ''}<h2>Veja outras regiões</h2><nav class="l" aria-label="Outras regiões">${linksRegioes(lista, slug)}</nav></main><footer><div class="w"><strong>${esc(marca.nome)}</strong><p>Adeildo, comercial: <a href="${esc(zap)}">(11) 99810-5322</a><br>Tavares e equipe técnica, CRECI-SP 317363: <a href="https://wa.me/5511940382866">(11) 94038-2866</a></p><p>Empresa responsável: ADEILDO RODRIGUES. Valores, unidades e condições sujeitos à confirmação. <a href="/privacidade.html">Privacidade</a></p></div></footer></body></html>`;
 }
 
 function blocoEmpreendimentos(lista, marca) {
@@ -158,6 +158,11 @@ export async function onRequest(context) {
       if (!lista.length) return new Response('Indisponivel, tente de novo em instantes.', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '600' } });
       const html = paginaRegiao(url, marca, lista, regiao[1]);
       return html ? new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', 'x-content-type-options': 'nosniff' } }) : new Response('Pagina nao encontrada', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
+    if (/^\/capas\/[0-9a-z]{16}\.webp$/.test(url.pathname)) {
+      const r = await next(), c = new Response(r.body, r);
+      if (r.ok) c.headers.set('cache-control', 'public, max-age=31536000, immutable');
+      return c;
     }
     if (INTERNAS.test(url.pathname)) {
       const r = await next(), c = new Response(r.body, r);
