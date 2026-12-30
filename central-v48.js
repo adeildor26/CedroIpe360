@@ -3158,7 +3158,7 @@ function lerMenu(k){
 }
 function gravarMenu(k,itens){try{localStorage.setItem(chaveMenu(k),JSON.stringify(itens))}catch{aviso('O navegador não permitiu salvar as preferências do menu.')}}
 function marcarMenu(k){
- if(!authorized||T!==PLATAFORMA_ID||!revPode(area,tab))return;
+ if(!authorized||!revPode(area,tab))return;
  const itens=lerMenu(k),fora=itens.filter(([a,t])=>a!==area||t!==tab);
  if(k==='recentes'||fora.length===itens.length)fora.unshift([area,tab]);
  gravarMenu(k,k==='recentes'?fora.slice(0,5):fora);
@@ -3984,11 +3984,11 @@ const CENTRAIS=[
  ['vendas','🤝','Vendas','Negociações, contratos e pós-venda',['comercial','negociacoes','documentos','posvenda']],
  ['captacao','🎯','Captação','Íris Hunter, prospecção e parceiros',['hunter','prospeccao','parceiros']],
  ['imoveis','🏢','Imóveis','Cadastro, portais e regiões',['imoveis','portais','mercado']],
- ['marketing','📣','Marketing','Campanhas, vídeos e redes sociais',['marketing','studio','redes','conteudo']],
+ ['marketing','📣','Marketing','Campanhas, vídeos e redes sociais',['marketing','midia','studio','redes','conteudo']],
  ['gestao','📊','Gestão','Resultados, equipe e financeiro',['executivo','equipes','financeiro','administracao','juridico']],
  ['sistema','🛠','Sistema','Licenças, empresas e integrações',['saas','integracoes']]
 ];
-const AREA_TXT={leads:'Funil, campanhas de WhatsApp e recuperação de clientes.',ia:'O que a Íris respondeu e como ela trabalha.',agenda:'Visitas, compromissos e publicações.',comercial:'Funil de vendas e conversões.',negociacoes:'Propostas em aberto e vendas fechadas.',documentos:'Contratos, documentos e assinaturas.',posvenda:'Relacionamento depois da venda.',hunter:'Contatos novos para chamar todo dia.',prospeccao:'Base de empresas e oportunidades.',parceiros:'Construtoras e importações.',imoveis:'Cadastro, fotos, plantas e vídeos.',portais:'Anúncios na OLX, ZAP, VivaReal e Chaves na Mão.',mercado:'Bairros, preços e mobilidade.',marketing:'Criar, aprovar e acompanhar campanhas.',studio:'Criar vídeos, aprovar e agendar.',redes:'Publicações, conexões e interações.',conteudo:'O que dá mais resultado nas redes.',executivo:'Painel geral e relatórios.',equipes:'Corretores, metas e desempenho.',financeiro:'Receitas, despesas e comissões.',administracao:'Usuários, permissões e sites.',juridico:'LGPD, garantias e pendências.',saas:'Empresas, pacotes e licenças.',integracoes:'Situação dos serviços conectados.'};
+const AREA_TXT={midia:'Anúncios pagos e aprovações.',leads:'Funil, campanhas de WhatsApp e recuperação de clientes.',ia:'O que a Íris respondeu e como ela trabalha.',agenda:'Visitas, compromissos e publicações.',comercial:'Funil de vendas e conversões.',negociacoes:'Propostas em aberto e vendas fechadas.',documentos:'Contratos, documentos e assinaturas.',posvenda:'Relacionamento depois da venda.',hunter:'Contatos novos para chamar todo dia.',prospeccao:'Base de empresas e oportunidades.',parceiros:'Construtoras e importações.',imoveis:'Cadastro, fotos, plantas e vídeos.',portais:'Anúncios na OLX, ZAP, VivaReal e Chaves na Mão.',mercado:'Bairros, preços e mobilidade.',marketing:'Criar, aprovar e acompanhar campanhas.',studio:'Criar vídeos, aprovar e agendar.',redes:'Publicações, conexões e interações.',conteudo:'O que dá mais resultado nas redes.',executivo:'Painel geral e relatórios.',equipes:'Corretores, metas e desempenho.',financeiro:'Receitas, despesas e comissões.',administracao:'Usuários, permissões e sites.',juridico:'LGPD, garantias e pendências.',saas:'Empresas, pacotes e licenças.',integracoes:'Situação dos serviços conectados.'};
 let CENTRAL=/^#(ads_state=|meta=ok)/.test(location.hash)?'':'inicio'; // V312: abre em Todas as centrais
 const chaveCurto='ci360:menu-completo',menuCurto=()=>{try{return localStorage.getItem(chaveCurto)!=='1'}catch{return true}};
 const telasDe=id=>revTabs(id).filter(t=>revPode(id,t)&&!(id==='saas'&&!revAdmin()));
