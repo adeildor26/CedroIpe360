@@ -1,4 +1,4 @@
-// V315: status do sistema em todas as telas. O vigia do servidor confere tudo a cada 15 min e testa a Íris todo dia às 8h.
+// V315: status do sistema em todas as telas. O vigia do servidor confere tudo a cada 15 min e testa a Íris todo dia às 7h.
 const S = {
   no_ar: ['ok', 'Íris no ar', 'O WhatsApp está conectado e o robô está respondendo.'],
   desconectada: ['ruim', 'Íris parada', 'O WhatsApp da empresa está desconectado. Nenhum cliente está sendo respondido.', 'Para voltar, abra o WhatsApp no celular da empresa, em Aparelhos conectados, e conecte de novo com o código que o suporte gerar.'],
@@ -44,6 +44,6 @@ export function abrirStatus({ e, button }) {
     d.append(e('p', 'Última mensagem de cliente: ' + dt(I.ultima_cliente) + ' · Última resposta: ' + dt(I.ultima_iris) + ' · Esperando agora: ' + (I.esperando ?? 0)));
     d.append(e('h4', 'Paradas recentes do WhatsApp')); if (!I.quedas?.length) d.append(e('p', 'Nenhuma parada desde que o vigia foi ligado.', 'muted')); for (const q of I.quedas || []) d.append(e('p', q.motivo + ': ' + dt(q.inicio) + ' até ' + (q.fim ? dt(q.fim) : 'agora')));
   }
-  d.append(e('p', 'Tudo é conferido a cada 15 minutos. O teste com pergunta é todo dia às 8h e não manda mensagem para cliente.', 'muted'));
+  d.append(e('p', 'Tudo é conferido a cada 15 minutos. O teste com pergunta é todo dia às 7h e não manda mensagem para cliente.', 'muted'));
   const a = e('div', '', 'actions'); a.append(button('Fechar', () => d.close(), 'sec')); d.append(a); d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
