@@ -36,7 +36,7 @@ async function fotoFixa(context, url, id) {
 }
 
 async function listaEmpreendimentos(context, url, limite = 1500) {
-  const chave = new Request(url.origin + '/__lista-seo-v293'), cache = caches.default;
+  const chave = new Request(url.origin + '/__lista-seo-v295'), cache = caches.default;
   const guardada = await cache.match(chave);
   if (guardada) return guardada.json();
   const r = await fetch(new URL('/api/catalogo', url), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(limite) });
