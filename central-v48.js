@@ -1274,7 +1274,8 @@ async function funil(){
  // V304: Setup do Kanban e filtro de quem precisa de ação
  let KB=null,KM={};const situ=select([['','Todos os clientes'],['*','Precisam de ação']]);situ.style.width='auto';situ.setAttribute('aria-label','Situação do cliente');origem.after(situ);
  // V307: cada etapa tem o seu período, a sua rolagem e a sua explicação. Abre em 7 dias; negócio em andamento abre completo
- const FIXAS=['Em atendimento','Visita agendada','Proposta enviada'],DIAS={},diasDe=et=>DIAS[et]??(FIXAS.includes(et)?0:7);
+ const FIXAS=['Em atendimento','Visita agendada','Proposta enviada'],PRAZOS=[1,2,3,5,7,14,30],DIAS={},chaveDias='ci360:kanban-dias:'+T,diasDe=et=>DIAS[et]??(FIXAS.includes(et)?0:7);
+ try{const g=JSON.parse(localStorage.getItem(chaveDias)||'{}');for(const et of ETAPAS)if([0,...PRAZOS].includes(g[et]))DIAS[et]=g[et]}catch{}
  const DICA={'Novo':'Chegou e ninguém assumiu','Em atendimento':'Corretor ou Íris conversando','Visita agendada':'Visita marcada','Proposta enviada':'Esperando resposta','Ganho':'Comprou','Perdido':'Não fechou','Descartado':'Pediu para sair','Concluído':'Encerrado'};
  const recente=r=>{const d=diasDe(r.status);return !d||Date.now()-new Date(r.ultima_interacao_em||r.criado_em)<d*864e5||r.status==='Novo'&&r.proximo_contato_em&&new Date(r.proximo_contato_em)<new Date()};
  async function situacao(){const {data}=await db.rpc('ci360_kanban_config_ver',{p_empresa:T});if(data)KB=data;if(!situ.options[2])try{KM=(await import('./kanban-setup360.js?v=2')).MOTIVOS;for(const k in KM)situ.add(new Option(KM[k],k))}catch{}}
@@ -1318,7 +1319,7 @@ async function funil(){
    const col=e('section','','kcol');col.dataset.etapa=et;
    const head=e('header','','khead');const min=colMin.has(et),bm=button(min?'+':'–',()=>{min?colMin.delete(et):colMin.add(et);try{localStorage.setItem('ci360:kanban-min:'+T,JSON.stringify([...colMin]))}catch{}desenhar()},'sec');bm.classList.add('kmin');bm.setAttribute('aria-expanded',String(!min));bm.setAttribute('aria-label',(min?'Maximizar ':'Minimizar ')+et);bm.title=min?'Maximizar':'Minimizar';
    head.append(e('b',et),e('span',String(lista.length),'tag'),bm);col.append(head);if(min)col.classList.add('kmini');larg.push(min?'58px':'minmax(var(--kcol,150px),1fr)');
-   const info=e('div','','kinfo'),pe=select([['7','7 dias'],['14','14 dias'],['30','30 dias'],['0','Todos']]);pe.value=String(diasDe(et));pe.disabled=livre;pe.setAttribute('aria-label','Período de '+et);pe.onchange=()=>{DIAS[et]=Number(pe.value);desenhar()};
+   const info=e('div','','kinfo'),pe=select([...PRAZOS.map(d=>[String(d),d===1?'1 dia':d+' dias']),['0','Todos']]);pe.value=String(diasDe(et));pe.disabled=livre;pe.setAttribute('aria-label','Período de '+et);pe.onchange=()=>{DIAS[et]=Number(pe.value);try{localStorage.setItem(chaveDias,JSON.stringify(DIAS))}catch{}desenhar()};
    info.append(e('small',DICA[et]),pe);if(fora)info.append(e('small',fora+(fora===1?' mais antigo escondido':' mais antigos escondidos')));info.hidden=min;col.append(info);
    const body=e('div','','kbody');body.hidden=min;if(!lista.length)body.append(e('p','Nenhum cliente aqui.','kvazio'));
    col.ondragover=ev=>{ev.preventDefault();col.classList.add('alvo')};
