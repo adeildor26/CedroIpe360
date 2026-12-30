@@ -40,7 +40,10 @@ function valid(m){
 
 // V285: capas escolhidas à mão (começo do nome do arquivo). Só muda a ordem das fotos, nada é apagado.
 const CAPAS=[
- '46f7b79a2b00a339' // Plano Bosque do Carmo: piscina
+ '46f7b79a2b00a339', // Plano Bosque do Carmo: piscina
+ '3de4275b4903861535', // Meu Plano Itaquera: piscina
+ 'de4c8e3d2a48f67f', // Mundopark: fachada
+ 'e07cc02a858d3626' // Plano&Mais Penha: fachada
 ];
 function priority(m){
  if(CAPAS.some(c=>String(m.storage_path).split('/').pop().startsWith(c)))return -1;
