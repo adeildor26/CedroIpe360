@@ -2,7 +2,7 @@ import {createClient} from
 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 // V103: a empresa vem do login (administrador ou gerente), não fica mais fixa na CedroIpê
-let T=null,EMPRESA='',CARGO='';
+let T=null,EMPRESA='',CARGO='',SITE_EMPRESA=null;
 // V104: módulos contratados. Cada área do menu depende de um módulo; 'plataforma' = só a administração da CedroIpê
 const PLATAFORMA_ID='b3e02226-6602-4775-8d7a-6155b2c0f993';
 let MODS=new Set(),ADMIN_PLATAFORMA=false,ADM_PLAT_GERAL=false;
@@ -2972,17 +2972,22 @@ async function entrar(){
  }
  // Mais de uma empresa: usa a escolhida antes nesta aba, senão a primeira
  let escolha=null;try{escolha=sessionStorage.getItem('ci360_central_empresa')}catch{}
- const emp=r.data.find(x=>x.imobiliaria_id===escolha)||r.data[0];
- T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;ADM_PLAT_GERAL=r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador');
+ // V338: no site de um cliente abre só a empresa daquele site; na matriz, o ADM começa pela própria empresa
+ const DO_SITE=Object.entries({'madami-kazzas.pages.dev':'1cd6e553-95b9-475d-8cfe-bbde0719e831','eduardo-miguel.pages.dev':'792d5abb-57a7-4886-8dff-3bfdf5d5edfe','planoego.pages.dev':'c085dca5-f697-48bc-bcee-6207e58a8e02'}).find(([h])=>location.hostname===h||location.hostname.endsWith('.'+h))?.[1];
+ SITE_EMPRESA=DO_SITE||null;
+ const minhas=DO_SITE?r.data.filter(x=>x.imobiliaria_id===DO_SITE):r.data;
+ if(!minhas.length){$('loginStatus').textContent='Seu acesso não é desta empresa. Entre pelo site da sua empresa.';return}
+ const emp=minhas.find(x=>x.imobiliaria_id===escolha)||minhas.find(x=>x.imobiliaria_id===PLATAFORMA_ID)||minhas[0];
+ T=emp.imobiliaria_id;EMPRESA=emp.nome;CARGO=emp.cargo;ADM_PLAT_GERAL=!DO_SITE&&r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador');
  const marca=document.querySelector('header b');if(marca)marca.textContent=EMPRESA.toUpperCase();
  const sub=document.querySelector('header small');if(sub)sub.textContent=(NOME_CARGO[CARGO]||CARGO)+' · V160c';
- if(r.data.length>1){
-  const s=select(r.data.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
+ if(minhas.length>1){
+  const s=select(minhas.map(x=>[x.imobiliaria_id,x.nome]));s.value=T;s.style.width='auto';
   s.onchange=()=>{try{sessionStorage.setItem('ci360_central_empresa',s.value)}catch{}location.reload()};
   $('refresh').before(s);
  }
  ADMIN_PLATAFORMA=T===PLATAFORMA_ID&&CARGO==='administrador';
- if(r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador')&&!document.getElementById('btnSites')){const b=e('button','🌐 Sites públicos');b.id='btnSites';b.onclick=abrirSitesPublicos;$('refresh').before(b)}
+ if(!DO_SITE&&r.data.some(x=>x.imobiliaria_id===PLATAFORMA_ID&&x.cargo==='administrador')&&!document.getElementById('btnSites')){const b=e('button','🌐 Sites públicos');b.id='btnSites';b.onclick=abrirSitesPublicos;$('refresh').before(b)}
  if(ADMIN_PLATAFORMA&&!revTabs('administracao').includes('Sites públicos'))areas.administracao[2]+='|Sites públicos';
  if(ADMIN_PLATAFORMA&&!revTabs('equipes').includes('Responsabilidade'))areas.equipes[2]=areas.equipes[2].replace('Corretores','Corretores|Responsabilidade');
  const mm=await db.rpc('ci360_meus_modulos',{p_empresa:T});
@@ -3319,7 +3324,7 @@ function fab011Tela(){
   const n=++req,ref=dia.value;loading=true;st.textContent='Consultando '+ref+'...';
   if(ultimaData!==ref){dados=[];desenhar();}
   try{
-   const r=await db.rpc('ci360_minhas_empresas');if(r.error)throw r.error;
+   const r=await db.rpc('ci360_minhas_empresas');if(r.error)throw r.error;if(SITE_EMPRESA)r.data=(r.data||[]).filter(x=>x.imobiliaria_id===SITE_EMPRESA);
    const lista=(r.data||[]).filter(x=>['administrador','diretoria','superintendencia','gerente'].includes(x.cargo)&&(ADMIN_PLATAFORMA&&empresa===PLATAFORMA_ID||x.imobiliaria_id===empresa));
    const rs=await Promise.all(lista.map(async x=>{try{const z=await db.rpc('ci360_fabrica_controle_v1',{p_empresa:x.imobiliaria_id,p_dia:ref});return {id:x.imobiliaria_id,nome:x.nome,data:z.error?null:z.data,erro:z.error?.message||'Sem resposta'};}catch(err){return {id:x.imobiliaria_id,nome:x.nome,erro:err.message};}}));
    if(!ativo()||n!==req)return;dados=rs;ultimaData=ref;const old=emp.value;emp.replaceChildren(new Option('Todas as empresas autorizadas',''),...rs.map(x=>new Option(x.nome,x.id)));emp.value=old;if(emp.selectedIndex<0)emp.value='';
