@@ -2701,7 +2701,7 @@ function render(){
  if(tab==='Criar campanha'){if(liberada('marketing')){$('descricao').textContent='Campanhas pagas (Google Ads, Facebook e Instagram) e campanha de conteúdo';adsHome();const c=panel('Campanha de conteúdo (sem verba)');c.append(e('p','Para anúncios com orçamento use o formulário completo acima. Abaixo fica a campanha manual de conteúdo orgânico.'))}formDraft('campanha');return}
  if(tab==='Criar roteiro'){formDraft('video');return}
  if(area==='parceiros'&&tab!=='Importações'){construtorasTela();return}
- if(area==='imoveis'&&tab==='Cadastrar imóvel'){if(!revPode('imoveis','Cadastrar imóvel')){aviso('Seu cargo não permite cadastrar imóvel.');return}const k=[area,tab,T].join('|');$('descricao').textContent='Dados, fotos e publicação no site';import('./cadastro-imovel360.js?v=1').then(m=>{if([area,tab,T].join('|')===k)m.cadastroImovel({db,T,e,button,panel,open:(a,t)=>{open(a,t);if(t==='Catálogo')refresh()}})}).catch(()=>aviso('Não foi possível abrir o cadastro. Atualize a página.'));return}
+ if(area==='imoveis'&&tab==='Cadastrar imóvel'){if(!revPode('imoveis','Cadastrar imóvel')){aviso('Seu cargo não permite cadastrar imóvel.');return}const k=[area,tab,T].join('|');$('descricao').textContent='Dados, fotos e publicação no site';import('./cadastro-imovel360.js?v=2').then(m=>{if([area,tab,T].join('|')===k)m.cadastroImovel({db,T,e,button,panel,open:(a,t)=>{open(a,t);if(t==='Catálogo')refresh()}})}).catch(()=>aviso('Não foi possível abrir o cadastro. Atualize a página.'));return}
  if((area==='imoveis'&&tab==='Importar')||(area==='parceiros'&&tab==='Importações')){importacoesTela();return}
  if((area==='imoveis'&&tab!=='Resumo')||tab==='Biblioteca'){cadastroPorData();return}
 
@@ -3365,13 +3365,13 @@ addEventListener('popstate',ev=>{const s=ev.state,d=[...document.querySelectorAl
  if(!s||s.ci!==1)return;navIdx=s.i;navIndo=true;try{if(s.c)abrirCentral(s.c);else open(s.a,s.t)}finally{navIndo=false}});
 const irNovidade=k=>{if(!k)return;if(k.startsWith('lead:'))return fichaCliente(k.slice(5),()=>{});if(k==='demo')return open(revPode('saas','Contas DEMO')?'saas':'equipes','Contas DEMO');if(k==='imoveis')return open('imoveis','Catálogo');abrirCentral(k)};
 let distAbrir=false; // V325: Meu dia, distribuir clientes e Marketing por tarefa
-const comDia=(host,f,x={})=>{const q=e('div');host.append(q);import('./meudia360.js?v=3').then(m=>{if(q.isConnected)return m[f]({db,T,e,button,host:q,aviso,ficha:id=>fichaCliente(id,()=>{}),abrir:open,pode:revPode,lidera:lideraEquipe(),...x})}).catch(()=>{})},temFunil=()=>revPode('leads','Funil')||revPode('comercial','Funil'),podeDist=()=>['administrador','diretoria'].includes(CARGO)&&temFunil();
+const comDia=(host,f,x={})=>{const q=e('div');host.append(q);import('./meudia360.js?v=4').then(m=>{if(q.isConnected)return m[f]({db,T,e,button,host:q,aviso,ficha:id=>fichaCliente(id,()=>{}),abrir:open,pode:revPode,lidera:lideraEquipe(),...x})}).catch(()=>{})},temFunil=()=>revPode('leads','Funil')||revPode('comercial','Funil'),podeDist=()=>['administrador','diretoria'].includes(CARGO)&&temFunil();
 function abrirCentral(id){CENTRAL=id;const c=CENTRAIS.find(x=>x[0]===id);area=(c&&areasDe(c)[0])||area;tab='';$('buscaMenu').value='';menu();render();scrollTo(0,0)}
 const menuV311=menu,renderV311=render,openV311=open;
 open=function(id,t){CENTRAL='';if(usaCentrais()&&menuCurto())$('buscaMenu').value='';return openV311(id,t)};
 menu=function(){
  if(CENTRAL&&usaCentrais())tab='';
- menuV311();if(usaCentrais()&&!vigiaLigado){vigiaLigado=true;import('./meudia360.js?v=3').then(m=>m.ligaSino({db,empresa:()=>T,e,button,aviso,antes:$('refresh'),abrir:()=>{novasAbrir=true;abrirCentral('inicio')}})).catch(()=>{});import('./iris-vigia360.js?v=1').then(m=>m.vigiaIris({db,T,e,button,antes:$('btnSetup')||$('refresh'),topo:document.querySelector('main>header')})).catch(()=>{vigiaLigado=false})}
+ menuV311();if(usaCentrais()&&!vigiaLigado){vigiaLigado=true;import('./meudia360.js?v=4').then(m=>m.ligaSino({db,empresa:()=>T,e,button,aviso,antes:$('refresh'),abrir:()=>{novasAbrir=true;abrirCentral('inicio')}})).catch(()=>{});import('./iris-vigia360.js?v=1').then(m=>m.vigiaIris({db,T,e,button,antes:$('btnSetup')||$('refresh'),topo:document.querySelector('main>header')})).catch(()=>{vigiaLigado=false})}
  const nav=$('menu'),side=$('sidebar'),curto=usaCentrais()&&menuCurto(),q=$('buscaMenu').value.trim();
  side.classList.toggle('mcurto',curto);if(!usaCentrais())return;
  const troca=button(curto?'Ver menu completo':'Usar menu por centrais',()=>{try{localStorage.setItem(chaveCurto,curto?'1':'0')}catch{}$('buscaMenu').value='';menu()});troca.classList.add('mtroca');
@@ -3394,6 +3394,7 @@ render=function(){
   $('titulo').textContent=c[2];$('descricao').textContent=c[3];const b=button('← Todas as centrais',()=>abrirCentral('inicio'));b.classList.add('mvolta');$('breadcrumb').replaceChildren(b,document.createTextNode(' / '+c[2]));
   // V312: o que mais se procura vem primeiro
   const destaque=(tit,txt,L)=>{const x=e('section','','ccartao cdestaque');x.append(e('h3',tit),e('p',txt));const d=e('div','','clinks');for(const [n,f,k] of L)d.append(button(n,f,k||'sec'));x.append(d);host.append(x)};
+  if(c[0]==='equipe')comDia(host,'licenca');
   if(c[0]==='equipe'&&lideraEquipe()||c[0]==='resultados'&&(revPode('leads','Funil')||revPode('comercial','Funil'))){const q=e('div');host.append(q);import('./equipe360.js?v=5').then(m=>{if(q.isConnected)return m.centralEquipe({modo:c[0],lidera:lideraEquipe(),irResultados:()=>abrirCentral('resultados'),ficha:id=>fichaCliente(id,()=>{}),adm:['administrador','diretoria'].includes(CARGO),irFunil:()=>open(revPode('leads','Funil')?'leads':'comercial','Funil'),db,T,EMPRESA,e,button,host:q,aviso,fone:foneTela,abrir:(t,id)=>{USU_EMPRESA=T;PERM_ABRIR=id||'';open('administracao',t)},convite:async(p,site)=>{const {data,error}=await db.rpc('ci360_acesso_link_criar',{p_empresa:T,p_email:p.email});if(error||!data?.token)throw new Error(error?.message||'Link não gerado.');return mensagemConvite({nome:p.nome,_e:{nome:EMPRESA,site:site||location.origin}},data.token)}})}).catch(()=>aviso('Não foi possível abrir. Atualize a página.'))}
   if(c[0]==='atendimento'&&podeDist()){comDia(host,'distribuir',{abrir:distAbrir});distAbrir=false;comDia(host,'triagem')}
   if(c[0]==='marketing')comDia(host,'marketing');
