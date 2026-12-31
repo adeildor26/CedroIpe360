@@ -58,7 +58,7 @@ export function marketing(x) {
 export async function triagem(x) {
   const { db, T, e, button, host, aviso } = x; estilo(e); const rpc = async (f, p) => { const { data, error } = await db.rpc(f, { p_empresa: T, ...p }); if (error) throw new Error(error.message); return data; };
   let D; try { D = await rpc('ci360_triagem_ver'); } catch { return; } if (!host.isConnected || !D?.length) return;
-  const NOME = { conferir: 'A conferir', pessoal: 'Pessoais', teste: 'Testes e equipe' }; let vista = D.some(k => k.tipo === 'conferir') ? 'conferir' : 'pessoal', busca = '', max = 10;
+  const NOME = { conferir: 'A conferir', pessoal: 'Pessoais', corretor: 'Corretores parceiros', teste: 'Testes e equipe' }; let vista = D.some(k => k.tipo === 'conferir') ? 'conferir' : 'pessoal', busca = '', max = 10;
   const { d, c, s } = secao(e, 'triagem', '', false); host.append(d);
   const marca = async (ids, tipo, frase) => { try { await rpc('ci360_triagem_marcar', { p_ids: ids, p_tipo: tipo }); D = await rpc('ci360_triagem_ver') || []; desenha(); aviso(frase); } catch (y) { aviso(y.message); } };
   function desenha() {
@@ -68,7 +68,7 @@ export async function triagem(x) {
     const l = e('div', '', 'md'), i = e('input'); i.type = 'search'; i.placeholder = 'Buscar pelo nome'; i.value = busca; i.setAttribute('aria-label', 'Buscar contato pelo nome'); i.style.margin = '0'; i.oninput = () => { busca = i.value; lista(); }; m.append(i, l);
     const lista = () => {
       const L = D.filter(k => k.tipo === vista && (k.nome || '').toLowerCase().includes(busca.trim().toLowerCase())); l.replaceChildren(); if (!L.length) return l.append(e('p', busca ? 'Nenhum contato com esse nome.' : 'Nada aqui.', 'muted'));
-      for (const k of L.slice(0, max)) { const y = cartao(x, '👤', k.nome || 'Sem nome', (k.msg ? '“' + k.msg + '” · ' : '') + new Date(k.dia).toLocaleDateString('pt-BR')), g = e('div', '', 'md-a'); g.append(button('É cliente', () => marca([k.id], 'cliente', k.nome + ' voltou para a lista de clientes.'), 'ok')); if (vista === 'conferir') g.append(button('Contato pessoal', () => marca([k.id], 'pessoal', k.nome + ' ficou como contato pessoal.'), 'sec')); y.append(g); l.append(y); }
+      for (const k of L.slice(0, max)) { const y = cartao(x, '👤', k.nome || 'Sem nome', (k.msg ? '“' + k.msg + '” · ' : '') + new Date(k.dia).toLocaleDateString('pt-BR')), g = e('div', '', 'md-a'); g.append(button('É cliente', () => marca([k.id], 'cliente', k.nome + ' voltou para a lista de clientes.'), 'ok')); if (vista === 'conferir') g.append(button('Contato pessoal', () => marca([k.id], 'pessoal', k.nome + ' ficou como contato pessoal.'), 'sec')); if (vista !== 'corretor' && vista !== 'teste') g.append(button('É corretor', () => marca([k.id], 'corretor', k.nome + ' ficou como corretor parceiro.'), 'sec')); y.append(g); l.append(y); }
       if (L.length > max) { const w = e('div', '', 'md-a'); w.append(button('Ver mais ' + (L.length - max), () => { max = 999; lista(); }, 'sec')); l.append(w); }
     }; lista();
   } desenha();
