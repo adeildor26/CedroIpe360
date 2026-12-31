@@ -129,6 +129,12 @@ export async function novidades(x) {
 // Sino no topo: confere de tempos em tempos e avisa quando chega algo novo
 export function ligaSino({ db, empresa, e, button, aviso, abrir, antes }) {
   if (sino || !antes) return; estilo(e); sino = button('🔔 Novidades', abrir, 'sec'); sino.id = 'btnNovidades'; antes.before(sino);
-  const olha = async () => { if (document.hidden) return; const { data, error } = await db.rpc('ci360_novidades', { p_empresa: empresa() }); if (error || !data) return; if (ultimas >= 0 && data.novas > ultimas) aviso('🔔 ' + (data.itens.find(k => k.nova)?.tit || 'Chegou uma novidade') + '.'); ultimas = data.novas; pintaSino(data.novas); };
+  const olha = async () => { if (document.hidden) return; db.rpc('ci360_acesso_registrar', { p_empresa: empresa() }).then(() => {}, () => {}); const { data, error } = await db.rpc('ci360_novidades', { p_empresa: empresa() }); if (error || !data) return; if (ultimas >= 0 && data.novas > ultimas) aviso('🔔 ' + (data.itens.find(k => k.nova)?.tit || 'Chegou uma novidade') + '.'); ultimas = data.novas; pintaSino(data.novas); };
   olha(); setInterval(olha, 120000);
+}
+
+// V331: o ADM de cada empresa vê o tamanho do pacote, as vagas e a validade
+export async function licenca({ db, T, e, host }) {
+  const { data: D, error } = await db.rpc('ci360_minha_licenca', { p_empresa: T }); if (error || !D?.gestor || D.plataforma || !host.isConnected) return; const f = D.fim ? Math.ceil((new Date(D.fim) - Date.now()) / 864e5) : null, cheio = D.usadas >= D.limite || D.imoveis >= D.imoveis_limite || f != null && f <= 30, x = e('section', '', 'ccartao'); x.id = 'mdLicenca'; x.style.cssText = 'border-left:5px solid ' + (cheio ? '#d97706' : '#15855a') + ';margin-bottom:14px';
+  x.append(e('h3', 'Seu pacote: ' + D.tamanho), e('p', D.usadas + ' de ' + D.limite + ' pessoas · ' + D.imoveis + ' de ' + D.imoveis_limite + ' imóveis · ' + (D.fim ? (f <= 0 ? 'venceu em ' : 'válido até ') + new Date(D.fim).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : 'sem data para vencer') + (cheio ? '. Para aumentar ou renovar, fale com a administração do sistema.' : '.'))); host.append(x);
 }
