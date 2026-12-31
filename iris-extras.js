@@ -368,3 +368,29 @@
     return f0.call(eu, u, Object.assign({}, o, { body: JSON.stringify(b) })).then(function (r) { return r.ok ? r : f0.call(eu, u, o); }); // se recusar, manda do jeito antigo: nunca perde o contato
   };
 })();
+
+/* V333: guarda por onde a pessoa chegou (rede, busca ou link) e manda junto com o chat, o formulário e o botão do WhatsApp. Não identifica a pessoa. */
+(function () {
+  if (window.__ciOrigem) return; window.__ciOrigem = 1;
+  var NOME = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', linkedin: 'LinkedIn', google: 'Google', bing: 'Bing', olx: 'OLX', whatsapp: 'WhatsApp' }, K = 'ci360_origem';
+  function acha() {
+    var q = new URLSearchParams(location.search), u = (q.get('utm_source') || '').toLowerCase(), h = '', a = navigator.userAgent, m;
+    var fix = { ig: 'instagram', fb: 'facebook', meta: 'instagram' }; if (u) { u = fix[u] || u; return NOME[u] ? u : ''; }
+    if (q.get('gclid') || q.get('gbraid') || q.get('wbraid')) return 'google'; if (q.get('ttclid')) return 'tiktok';
+    try { h = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {} if (h === location.hostname) h = '';
+    if (/Instagram/i.test(a) || /instagram\.com$/.test(h)) return 'instagram'; if (/FBAN|FBAV/.test(a) || /(facebook\.com|fb\.com|fb\.me)$/.test(h)) return 'facebook'; if (/musical_ly|BytedanceWebview|TikTok/i.test(a) || /tiktok\.com$/.test(h)) return 'tiktok';
+    if ((m = h.match(/(youtube|linkedin|bing|google|olx|whatsapp)\.[a-z.]+$/))) return m[1]; if (/youtu\.be$/.test(h)) return 'youtube'; if (/lnkd\.in$/.test(h)) return 'linkedin'; if (q.get('fbclid')) return 'facebook'; return '';
+  }
+  var src = ''; try { src = sessionStorage.getItem(K) || ''; } catch (e) {} if (!NOME[src]) { src = acha(); if (src) try { sessionStorage.setItem(K, src); } catch (e) {} } if (!src) return;
+  var f0 = window.fetch;
+  window.fetch = function (u, o) {
+    var eu = this, b = null; try { if (/ci360-site-chat/.test(String(u && u.url || u)) && o && typeof o.body === 'string') b = JSON.parse(o.body); } catch (e) { b = null; } if (!b) return f0.apply(eu, arguments);
+    if (b.acao === 'contato_iris') b.interesse = String(b.interesse || 'Imóveis').slice(0, 130) + ' [via ' + src + ']';
+    else if (b.mensagem && !/[?&]utm_source=/.test(b.pagina || '')) { var p = String(b.pagina || location.href).split('#')[0].slice(0, 250); b.pagina = p + (p.indexOf('?') < 0 ? '?' : '&') + 'utm_source=' + src; } else return f0.apply(eu, arguments);
+    return f0.call(eu, u, Object.assign({}, o, { body: JSON.stringify(b) })).then(function (r) { return r.ok ? r : f0.call(eu, u, o); });
+  };
+  document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest && ev.target.closest('a[href*="wa.me/"],a[href*="api.whatsapp.com/send"]'); if (!a || src === 'whatsapp') return;
+    try { var w = new URL(a.href), t = w.searchParams.get('text') || ''; if (!t || /vim pelo (Instagram|Facebook|TikTok|YouTube|LinkedIn|Google|Bing|OLX)/i.test(t)) return; w.searchParams.set('text', t + ' (Vim pelo ' + NOME[src] + ')'); a.href = w.href.replace(/\+/g, '%20'); } catch (e) {}
+  }, true);
+})();
