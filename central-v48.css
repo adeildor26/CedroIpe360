@@ -175,3 +175,6 @@ label.pubswitch input:disabled+.pubswitch-trilho{opacity:.6}
 /* V324: nome completo e o que tem dentro, no menu lateral */
 #menu .mcentral .mnome{display:grid;gap:1px;min-width:0;line-height:1.25}#menu .mcentral .mnome small{font-size:12px;font-weight:400;color:#c3d0dc}#menu .mcentral{padding:8px 12px}
 @media(max-width:780px){#menu .mcentral .mnome small{display:none}}
+
+/* V330: Voltar e Fechar sempre à mão */
+#navTela{position:sticky;top:0;z-index:40;display:flex;gap:8px;padding:8px 0;margin:0 0 4px;background:#f3f5f8}#navTela[hidden]{display:none}#navTela button{margin:0;min-height:40px}#navTela button[hidden]{display:none}

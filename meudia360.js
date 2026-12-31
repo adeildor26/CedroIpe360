@@ -2,7 +2,7 @@
 import { estilo as estiloBase } from './setup-ui360.js?v=1';
 const CSS = `.md{display:grid;gap:10px}.md h4{margin:10px 0 0;font-size:1rem}.md p{margin:0}.md-a{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.md-a button{margin:0}
 .md-k{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #d5dee6;border-radius:12px;padding:10px 14px;flex-wrap:wrap}.md-k>span{font-size:1.4rem;flex:none}.md-k>div{flex:1 1 170px;min-width:0;display:grid;gap:2px}.md-k b{overflow-wrap:anywhere}.md-k>.md-a{display:flex;flex:0 1 auto}.md-k>.md-a[hidden]{display:none}.md-k>.md-r{flex:1 1 100%;border-top:1px solid #e2e8f0;padding-top:10px}.md-k small{color:#526273;font-size:.88rem}.md-k button{margin:0}.md-k input{width:22px;height:22px;flex:none;margin:0}.md-k select{flex:0 1 190px;min-width:0;margin:0}.md-k[data-c=r]{border-color:#dc2626}.md-k[data-c=a]{border-color:#d97706}
-.md-n{border:1px solid #d5dee6;border-radius:10px;padding:10px 14px;background:#f8fafc}.md-n[data-c=ok]{border-color:#157f4f;background:#f0fdf4}.md-box{margin:0 0 16px}.md-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:10px}`;
+.md-n{border:1px solid #d5dee6;border-radius:10px;padding:10px 14px;background:#f8fafc}.md-n[data-c=ok]{border-color:#157f4f;background:#f0fdf4}.md-box{margin:0 0 16px}.md-nova{border-color:#0f766e;background:#f0fdfa}#btnNovidades.md-sino{background:#0f766e;color:#fff;border-color:#0f766e}.md-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:10px}`;
 const estilo = e => { estiloBase(); if (!document.getElementById('md-css')) { const s = e('style', CSS); s.id = 'md-css'; document.head.append(s); } };
 const ha = d => d < 1 ? 'desde hoje' : d === 1 ? 'há 1 dia' : 'há ' + d + ' dias', dias = t => Math.max(0, Math.floor((Date.now() - new Date(t)) / 864e5)), pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 const cartao = ({ e, button }, ic, t, s, b, fn, cor, tipo) => { const k = e('div', '', 'md-k'), i = e('span', ic), d = e('div'); i.setAttribute('aria-hidden', 'true'); if (cor) k.dataset.c = cor; d.append(e('b', t), e('small', s)); k.append(i, d); if (b) { const x = button(b, fn, tipo || 'sec'); x.setAttribute('aria-label', b + ': ' + t); k.append(x); } return k; };
@@ -109,4 +109,26 @@ export async function carteira(x) {
     m.append(e('h4', falta ? 'Contatos de hoje (' + Math.min(falta, F.length) + ')' : 'Meta de hoje feita: ' + D.feitos_hoje + ' contatos')); const l = e('div', '', 'md'); m.append(l);
     if (!falta) l.append(e('p', 'Amanhã aparecem mais ' + D.limite + '. Chamar aos poucos protege o seu número no WhatsApp.', 'muted')); else if (!F.length) l.append(e('p', 'Nenhum contato na fila agora.', 'muted')); else { const n = Math.min(falta, F.length); l.append(...F.slice(0, 3).map(cartaoC)); if (n > 3) { const w = e('div', '', 'md-a'); w.append(button('Ver os ' + n + ' de hoje', () => { l.replaceChildren(...F.slice(0, n).map(cartaoC)); }, 'sec')); l.append(w); } }
   } desenha();
+}
+
+// V330: Novidades da Íris. Cadastros, acessos, clientes, imóveis e mudanças do sistema, conforme o cargo de cada um.
+let sino = null, ultimas = -1;
+const quandoN = t => { const m = Math.round((Date.now() - new Date(t)) / 6e4), d = new Date(t); return m < 1 ? 'agora' : m < 60 ? 'há ' + m + ' min' : d.toDateString() === new Date().toDateString() ? 'hoje às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+const pintaSino = n => { if (!sino) return; sino.textContent = '🔔 ' + (n ? pl(n, 'novidade', 'novidades') : 'Novidades'); sino.classList.toggle('md-sino', n > 0); };
+export async function novidades(x) {
+  const { db, T, e, button, host, irPara } = x; estilo(e); const pega = async () => { const { data, error } = await db.rpc('ci360_novidades', { p_empresa: T }); return error ? null : data; };
+  let D = await pega(); if (!D || !host.isConnected) return; ultimas = D.novas; pintaSino(D.novas);
+  const { d, c, s } = secao(e, 'novas', '', D.novas > 0); d.id = 'mdNovas'; if (x.abrir) d.open = true; host.append(d); let n = 4;
+  const desenha = () => {
+    s.textContent = '🔔 Novidades da Íris' + (D.novas ? ' (' + pl(D.novas, 'nova', 'novas') + ')' : ''); const m = e('div', '', 'md'), a = e('div', '', 'md-a'); c.replaceChildren(m); if (!D.itens.length) return m.append(e('p', 'Nada novo nos últimos 7 dias.', 'muted'));
+    for (const k of D.itens.slice(0, n)) { const y = cartao(x, k.ic, k.tit, k.txt + ' · ' + quandoN(k.em), k.ir && k.ir !== 'inicio' ? 'Ver' : '', () => irPara(k.ir)); if (k.nova) y.classList.add('md-nova'); m.append(y); }
+    if (D.itens.length > n) a.append(button('Ver mais ' + (D.itens.length - n), () => { n = 99; desenha(); }, 'sec'));
+    if (D.novas) a.append(button('Marcar como lidas', async () => { const r = await db.rpc('ci360_novidades_ler', { p_empresa: T }); if (!r.error) { D = { novas: 0, itens: D.itens.map(k => ({ ...k, nova: false })) }; ultimas = 0; pintaSino(0); desenha(); } }, 'sec')); if (a.childElementCount) m.append(a);
+  }; desenha(); if (x.abrir) d.scrollIntoView({ block: 'start' });
+}
+// Sino no topo: confere de tempos em tempos e avisa quando chega algo novo
+export function ligaSino({ db, empresa, e, button, aviso, abrir, antes }) {
+  if (sino || !antes) return; estilo(e); sino = button('🔔 Novidades', abrir, 'sec'); sino.id = 'btnNovidades'; antes.before(sino);
+  const olha = async () => { if (document.hidden) return; const { data, error } = await db.rpc('ci360_novidades', { p_empresa: empresa() }); if (error || !data) return; if (ultimas >= 0 && data.novas > ultimas) aviso('🔔 ' + (data.itens.find(k => k.nova)?.tit || 'Chegou uma novidade') + '.'); ultimas = data.novas; pintaSino(data.novas); };
+  olha(); setInterval(olha, 120000);
 }
