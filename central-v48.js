@@ -1541,7 +1541,7 @@ async function fichaCliente(id,depois=()=>{}){
   const {data:r,error}=await db.rpc('ci360_lead_ficha',{p_empresa:T,p_lead:id});d.replaceChildren();
   if(error||!r){d.append(e('p','Não foi possível abrir: '+(error?.message||'cliente não encontrado')),button('Fechar',()=>d.close(),'sec'));return}
   msg.hidden=true;const encerrado=['Ganho','Perdido','Descartado','Concluído'].includes(r.status);
-  d.append(e('h3',r.nome||'Cliente'),msg);
+  {const x=button('✕ Fechar',()=>d.close(),'sec');x.style.cssText='float:right;margin:0';d.append(x)}d.append(e('h3',r.nome||'Cliente'),msg);
   const g=e('div','','grid'),linha=(l,v)=>{if(v){const x=e('p');x.style.margin='0';x.append(e('b',l+': '),document.createTextNode(v));g.append(x)}};
   linha('WhatsApp',r.telefone?foneTela(r.telefone):'Não informado');linha('Empreendimento',r.empreendimento);linha('Origem',r.origem);linha('Chegou em',quando(r.criado_em));linha('Última conversa',r.ultima?quando(r.ultima):'');linha('Valor',r.valor?Number(r.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'');linha('Retorno',r.retorno?quando(r.retorno):'');
   linha('Corretor',r.corretor?r.corretor+(r.motivo?' ('+OCUPADO_TXT[r.motivo].toLowerCase()+')':''):(r.espera?'Esperando um corretor livre':'Nenhum ainda'));
@@ -4026,14 +4026,27 @@ const usaCentrais=()=>authorized&&!lic008Dados?.liberada;
 let app360=null;const TEM_APP=!!document.querySelector('link[rel=manifest]');
 if(TEM_APP)import('./app360.js?v=1').then(m=>{app360=m;m.iniciar();if(authorized)botoesCelular()}).catch(()=>{});
 function botoesCelular(){if(!app360)return;const vis=usaCentrais()?centraisVisiveis().map(c=>c[0]):[],L=[['inicio','☀️','Meu dia'],['atendimento','💬','Clientes'],['imoveis','🏢','Imóveis'],['marketing','📣','Marketing'],['resultados','🧭','Resultados'],['equipe','👥','Equipe']].filter(x=>vis.length&&(x[0]==='inicio'||vis.includes(x[0]))).slice(0,4),q=!!$('buscaMenu').value.trim()||document.activeElement===$('buscaMenu');app360.botoes({app:$('app'),itens:L,atual:CENTRAL||(CENTRAIS.find(c=>c[4].includes(area))||[])[0],ir:abrirCentral,menuAberto:q})}
+// V330: Voltar e Fechar em todas as telas. Usa o histórico do navegador, então o voltar do celular também funciona
+let navIdx=0,navIndo=false,novasAbrir=false;
+const navChave=s=>s?(s.c||s.a+'/'+s.t):'';
+function navMarca(){
+ if(!authorized||!usaCentrais())return;const s={ci:1,c:CENTRAL,a:area,t:CENTRAL?'':tab},h=history.state;
+ if(!h||h.ci!==1||navChave(h)!==navChave(s)){if(h&&h.ci===1&&!navIndo){navIdx=h.i+1;history.pushState({...s,i:navIdx},'')}else{navIdx=h&&h.ci===1?h.i:0;history.replaceState({...s,i:navIdx},'')}}else navIdx=h.i;
+ let n=$('navTela');if(!n){n=e('nav');n.id='navTela';n.setAttribute('aria-label','Navegação');const w=document.querySelector('.workspace');w.prepend(n)}
+ const v=button('← Voltar',()=>{if(navIdx>0)history.back();else abrirCentral('inicio')},'sec'),f=button('✕ Fechar',()=>abrirCentral('inicio'),'sec');n.replaceChildren(v,f);n.hidden=CENTRAL==='inicio'&&!navIdx;f.hidden=CENTRAL==='inicio';f.title='Fecha esta tela e volta para o Início';
+}
+addEventListener('popstate',ev=>{const s=ev.state,d=[...document.querySelectorAll('dialog[open]')].pop();if(!authorized)return;
+ if(d){d.close();history.pushState({ci:1,c:CENTRAL,a:area,t:CENTRAL?'':tab,i:navIdx},'');return}
+ if(!s||s.ci!==1)return;navIdx=s.i;navIndo=true;try{if(s.c)abrirCentral(s.c);else open(s.a,s.t)}finally{navIndo=false}});
+const irNovidade=k=>{if(!k)return;if(k.startsWith('lead:'))return fichaCliente(k.slice(5),()=>{});if(k==='demo')return open(revPode('saas','Contas DEMO')?'saas':'equipes','Contas DEMO');if(k==='imoveis')return open('imoveis','Catálogo');abrirCentral(k)};
 let distAbrir=false; // V325: Meu dia, distribuir clientes e Marketing por tarefa
-const comDia=(host,f,x={})=>{const q=e('div');host.append(q);import('./meudia360.js?v=2').then(m=>{if(q.isConnected)return m[f]({db,T,e,button,host:q,aviso,ficha:id=>fichaCliente(id,()=>{}),abrir:open,pode:revPode,lidera:lideraEquipe(),...x})}).catch(()=>{})},temFunil=()=>revPode('leads','Funil')||revPode('comercial','Funil'),podeDist=()=>['administrador','diretoria'].includes(CARGO)&&temFunil();
+const comDia=(host,f,x={})=>{const q=e('div');host.append(q);import('./meudia360.js?v=3').then(m=>{if(q.isConnected)return m[f]({db,T,e,button,host:q,aviso,ficha:id=>fichaCliente(id,()=>{}),abrir:open,pode:revPode,lidera:lideraEquipe(),...x})}).catch(()=>{})},temFunil=()=>revPode('leads','Funil')||revPode('comercial','Funil'),podeDist=()=>['administrador','diretoria'].includes(CARGO)&&temFunil();
 function abrirCentral(id){CENTRAL=id;const c=CENTRAIS.find(x=>x[0]===id);area=(c&&areasDe(c)[0])||area;tab='';$('buscaMenu').value='';menu();render();scrollTo(0,0)}
 const menuV311=menu,renderV311=render,openV311=open;
 open=function(id,t){CENTRAL='';if(usaCentrais()&&menuCurto())$('buscaMenu').value='';return openV311(id,t)};
 menu=function(){
  if(CENTRAL&&usaCentrais())tab='';
- menuV311();if(usaCentrais()&&!vigiaLigado){vigiaLigado=true;import('./iris-vigia360.js?v=1').then(m=>m.vigiaIris({db,T,e,button,antes:$('btnSetup')||$('refresh'),topo:document.querySelector('main>header')})).catch(()=>{vigiaLigado=false})}
+ menuV311();if(usaCentrais()&&!vigiaLigado){vigiaLigado=true;import('./meudia360.js?v=3').then(m=>m.ligaSino({db,empresa:()=>T,e,button,aviso,antes:$('refresh'),abrir:()=>{novasAbrir=true;abrirCentral('inicio')}})).catch(()=>{});import('./iris-vigia360.js?v=1').then(m=>m.vigiaIris({db,T,e,button,antes:$('btnSetup')||$('refresh'),topo:document.querySelector('main>header')})).catch(()=>{vigiaLigado=false})}
  const nav=$('menu'),side=$('sidebar'),curto=usaCentrais()&&menuCurto(),q=$('buscaMenu').value.trim();
  side.classList.toggle('mcurto',curto);botoesCelular();if(!usaCentrais())return;
  const troca=button(curto?'Ver menu completo':'Usar menu por centrais',()=>{try{localStorage.setItem(chaveCurto,curto?'1':'0')}catch{}$('buscaMenu').value='';menu()});troca.classList.add('mtroca');
@@ -4068,6 +4081,7 @@ render=function(){
   if(c[0]==='sistema'&&revAdmin())cartao('Outros sistemas','Abrem em outra janela.',()=>window.open('/marketplace360','_blank','noopener'),[['Marketplace 360',()=>window.open('/marketplace360','_blank','noopener')],['Marketplace 360 (demonstração)',()=>window.open('/marketplace360?demo','_blank','noopener')],...($('ci360CentralIaMenu')?[['Central IA',()=>$('ci360CentralIaMenu').click()]]:[])]);
  }else{
   $('titulo').textContent='Todas as centrais';$('descricao').textContent='Tudo o que o sistema tem, em um lugar só';$('breadcrumb').textContent='Início';
+  comDia(host,'novidades',{irPara:irNovidade,abrir:novasAbrir});novasAbrir=false;
   if(temFunil())comDia(host,'meuDia',{distribuir:podeDist()?()=>{distAbrir=true;abrirCentral('atendimento')}:null});
   if(temFunil())comDia(host,'carteira',{empresa:EMPRESA,eu:''});
   const P=[['➕','Cadastrar imóvel',['imoveis','Cadastrar imóvel']],['🗂','Funil de clientes',[revPode('leads','Funil')?'leads':'comercial','Funil']],['💬','Conversas da Íris',['ia','Conversas']],['🗺','Mapa gerencial (exemplo)',['executivo',REL_DEMO_TAB],'Mapa inteligente'],['📈','Painel completo (exemplo)',['executivo',REL_DEMO_TAB],'Resumo'],['📊','Painel da empresa',['executivo','Resumo']],['💰','Custos do sistema',['saas',CUSTOS_TAB]]].filter(x=>revPode(...x[2]));
@@ -4079,5 +4093,6 @@ render=function(){
  }
  if(c&&['resultados','marketing'].includes(c[0])){const x=e('details','','su-sec');x.append(e('summary',c[0]==='marketing'?'Ver tudo de Marketing':'Todos os relatórios'));g.style.padding='14px';x.append(g);host.append(x)}else host.append(g);
 };
+const renderV330=render;render=function(){const x=renderV330();try{navMarca()}catch{}return x};
 
 init();
