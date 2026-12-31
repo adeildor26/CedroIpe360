@@ -11,6 +11,8 @@ const OPCOES = [
   ['preco', 'Preço', [['sim', 'Mostra "a partir de"'], ['nao', 'Não mostra, o corretor informa']]],
   ['simulacao', 'Simulação', [['sim', 'Faz até 3 por dia'], ['nao', 'Não faz, chama o corretor']]],
   ['composicao', 'Composição de renda', [['sim', 'Explica que dá para somar a renda'], ['nao', 'Não comenta']]],
+  ['perfil', 'Perguntar quem é a pessoa', [['sim', 'Pergunta se quer comprar, vender ou se é corretor'], ['nao', 'Não pergunta']]],
+  ['parceria', 'Parceria com outro corretor', [['50', 'Diz que faz 50/50 nos imóveis usados'], ['combinar', 'Diz que a equipe combina']]],
   ['corretor', 'Chamar o corretor', [['visita', 'Quando o cliente pedir'], ['logo', 'Logo na primeira resposta']]],
   ['tom', 'Jeito de falar', [['amigavel', 'Simpático e próximo'], ['formal', 'Formal e cordial']]]
 ];
@@ -48,7 +50,7 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
   esq.append(campo('Nome da assistente', nome));
   for (const [k, rot, ops] of OPCOES) {
     const s = e('select'); for (const [v, t] of ops) s.add(new Option(t, v)); sel[k] = s;
-    s.onchange = () => { if (k !== 'composicao') radios.personalizado.checked = true; desenha(); };
+    s.onchange = () => { if (!['composicao', 'perfil', 'parceria'].includes(k)) radios.personalizado.checked = true; desenha(); };
     esq.append(campo(rot, s));
   }
   const frase = e('textarea'); frase.rows = 2; frase.maxLength = 200; frase.placeholder = 'Ex.: Plantão todos os dias, das 9h às 18h.';
@@ -86,6 +88,7 @@ export async function irisSetup({ db, T, EMPRESA, e, button, panel, ativa }) {
     if (!preco) L.push(['eu', 'Qual o valor?'], ['', 'O corretor passa o valor atualizado. ' + chama]);
     L.push(['eu', 'Quanto fica a parcela?'], ['', sel.simulacao.value === 'sim' ? 'Faço uma estimativa para você! Qual é a renda da família?' : 'Quem faz a simulação é o corretor. ' + chama]);
     if (sel.simulacao.value === 'sim' && sel.composicao.value === 'sim') L.push(['eu', 'Acho que não vou conseguir pagar'], ['', 'Calma, tem jeito! Dá para somar a renda com alguém, como esposo, pais ou irmãos, para ajudar na aprovação. Tem alguém que somaria com você? Quem confirma é o banco.']);
+    if (sel.perfil.value === 'sim') L.push(['eu', 'Sou corretor'], ['', (sel.parceria.value === '50' ? 'Que bom! Nos imóveis usados trabalhamos com parceria 50/50. ' : 'Que bom! A parceria a equipe combina com você. ') + 'Seu cliente procura usado ou lançamento?']);
     const r = respostas().find(x => x.quando && x.responda); if (r) L.push(['eu', r.quando + '?'], ['', r.responda]);
     chat.replaceChildren(e('b', 'Exemplo de conversa'), ...L.map(([c, t]) => e('p', t, c))); chat.firstChild.style.cssText = 'display:block;margin-bottom:10px';
   }
