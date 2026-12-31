@@ -397,3 +397,27 @@
   }
   vigia();
 })();
+
+/* V332: no formulário rápido, a pessoa diz se quer comprar, vender ou se é corretor. O perfil segue junto do interesse. */
+(function () {
+  if (window.__ciPerfil) return; window.__ciPerfil = 1;
+  var TXT = { comprar: ' (quero comprar)', corretor: ' (sou corretor)', vender: ' (quero vender meu imóvel)' };
+  function poe() {
+    [].forEach.call(document.querySelectorAll('label > input[type=tel]'), function (i) {
+      var l = i.parentNode, c = l.parentNode; if (!c || l.closest('form [name=telefone]') || i.name === 'telefone' || c.querySelector('[data-ci-perfil]') || !/Autorizo/.test(c.textContent)) return;
+      var n = document.createElement('label'), s = document.createElement('select'); s.setAttribute('data-ci-perfil', '1'); s.style.cssText = 'display:block;width:100%;padding:.6em;box-sizing:border-box;margin:.25em 0;border:1px solid #a5929a;background:#fff;color:#241c21;font:inherit';
+      [['', 'Escolha'], ['comprar', 'Quero comprar'], ['corretor', 'Sou corretor'], ['vender', 'Quero vender meu imóvel']].forEach(function (o) { s.add(new Option(o[1], o[0])); });
+      n.appendChild(document.createTextNode('Você quer')); n.appendChild(s); l.after(n);
+    });
+  }
+  var t = 0; new MutationObserver(function () { clearTimeout(t); t = setTimeout(poe, 150); }).observe(document.documentElement, { childList: true, subtree: true }); poe();
+  var f0 = window.fetch;
+  window.fetch = function (u, o) {
+    var eu = this, b; try { b = o && typeof o.body === 'string' && o.body.indexOf('contato_iris') > 0 ? JSON.parse(o.body) : null; } catch (e) { b = null; }
+    if (!b || b.acao !== 'contato_iris') return f0.apply(eu, arguments);
+    var v = ''; [].forEach.call(document.querySelectorAll('[data-ci-perfil]'), function (s) { if (s.value && s.offsetParent) v = s.value; });
+    if (!v) return f0.apply(eu, arguments);
+    b.interesse = String(b.interesse || 'Imóveis').slice(0, 90) + TXT[v];
+    return f0.call(eu, u, Object.assign({}, o, { body: JSON.stringify(b) })).then(function (r) { return r.ok ? r : f0.call(eu, u, o); }); // se recusar, manda do jeito antigo: nunca perde o contato
+  };
+})();
